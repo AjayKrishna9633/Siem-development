@@ -133,6 +133,10 @@ services:
       # Its own self-signed certificate, made by the installer (install.sh enroll-cert).
       ENROLL_TLS_CERT_FILE: /tls/cert.pem
       ENROLL_TLS_KEY_FILE: /tls/key.pem
+      # Per-client-IP budgets (status per minute, page per 5 minutes, script per 15 minutes).
+      ENROLL_RATE_LIMIT_STATUS: ${ENROLL_RATE_LIMIT_STATUS:-30}
+      ENROLL_RATE_LIMIT_PAGE: ${ENROLL_RATE_LIMIT_PAGE:-120}
+      ENROLL_RATE_LIMIT_SCRIPT: ${ENROLL_RATE_LIMIT_SCRIPT:-10}
     volumes:
       - ${ENROLL_TLS_DIR:-./enroll-tls}:/tls:ro
     # Agents reach it directly on 8443, never through the web proxy. It can reach Postgres and

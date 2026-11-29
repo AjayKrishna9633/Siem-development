@@ -5,7 +5,8 @@ import http from 'node:http';
 import https from 'node:https';
 import { parseEnrollConfig } from './config.ts';
 import { createEnrollDataSource } from './data-source.ts';
-import { createEnrollApp } from './app.ts';
+import { createEnrollApp, DEFAULT_ENROLL_LIMITS } from './app.ts';
+import { readDefaultGateway } from './gateway.ts';
 import { connectWithRetry } from '../infrastructure/database/connect-with-retry.ts';
 import { createRootLogger, PinoLogger } from '../infrastructure/logging/pino-logger.ts';
 import { AesGcmSecretCipher } from '../infrastructure/services/aes-gcm-secret-cipher.service.ts';
@@ -59,6 +60,12 @@ const app = createEnrollApp({
   managerAddress: config.WAZUH_PUBLIC_ADDRESS,
   publicUrl: config.ENROLL_PUBLIC_URL ?? defaultEnrollPublicUrl(config.WAZUH_PUBLIC_ADDRESS),
   tls: pins ? pinnedOneLinerTls(pins) : NO_TLS_PINNING,
+  limits: {
+    status: { ...DEFAULT_ENROLL_LIMITS.status, limit: config.ENROLL_RATE_LIMIT_STATUS },
+    page: { ...DEFAULT_ENROLL_LIMITS.page, limit: config.ENROLL_RATE_LIMIT_PAGE },
+    script: { ...DEFAULT_ENROLL_LIMITS.script, limit: config.ENROLL_RATE_LIMIT_SCRIPT },
+  },
+  gatewayIp: readDefaultGateway(),
 });
 
 const server = tls

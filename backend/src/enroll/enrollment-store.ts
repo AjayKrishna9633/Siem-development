@@ -2,12 +2,15 @@ import { createHash, timingSafeEqual } from 'node:crypto';
 import type { DataSource } from 'typeorm';
 import type { AgentArch, AgentOs } from '../domain/enums/AgentOs.ts';
 import type { IEncryptedSecret } from '../domain/types/email-settings.types.ts';
+import { AuditAction } from '../domain/enums/AuditAction.ts';
+import { ENROLL_ATTEMPTS, type EnrollAttemptAction } from '../domain/constants/enroll-attempts.ts';
 
 // Everything the enrollment service reads or writes, as siemple_enroll. Plain SQL naming only the
 // columns that role may read: SELECT on enrollment_tokens and on some pending_agents columns,
 // UPDATE (used_at) on enrollment_tokens.
 
 export interface IEnrollmentLinkView {
+  pendingAgentId: string;
   agentName: string;
   os: AgentOs;
   arch: AgentArch | null;
@@ -55,20 +58,70 @@ export class EnrollmentStore {
       {
         token_hash: string;
         used_at: Date | null;
+        id: string;
         name: string;
         os: AgentOs;
         arch: AgentArch | null;
         status: 'pending' | 'connected';
       }[]
-    >(`SELECT t.token_hash, t.used_at, a.name, a.os, a.arch, a.status ${LIVE_LINK}`, [tokenHash]);
+    >(`SELECT t.token_hash, t.used_at, a.id, a.name, a.os, a.arch, a.status ${LIVE_LINK}`, [
+      tokenHash,
+    ]);
     if (!row || !sameHash(row.token_hash, tokenHash)) return null;
     return {
+      pendingAgentId: row.id,
       agentName: row.name,
       os: row.os,
       arch: row.arch,
       status: row.status,
       scriptDownloaded: row.used_at !== null,
     };
+  }
+
+  // Why a link can't be used, for the audit log only: whoever asked always gets the same 404. An
+  // unknown (or revoked, so deleted) token names no agent.
+  async diagnose(
+    tokenHash: string,
+  ): Promise<{ action: EnrollAttemptAction; pendingAgentId: string | null }> {
+    const [row] = await this._db.query<
+      { token_hash: string; id: string; expired: boolean; used: boolean; status: string }[]
+    >(
+      `SELECT t.token_hash, a.id, t.expires_at <= now() AS expired, t.used_at IS NOT NULL AS used,
+              a.status
+         FROM enrollment_tokens t JOIN pending_agents a ON a.id = t.pending_agent_id
+        WHERE t.token_hash = $1`,
+      [tokenHash],
+    );
+    if (!row || !sameHash(row.token_hash, tokenHash)) {
+      return { action: AuditAction.ENROLL_REFUSED_UNKNOWN, pendingAgentId: null };
+    }
+    const action =
+      row.expired || row.status === 'expired'
+        ? AuditAction.ENROLL_REFUSED_EXPIRED
+        : row.status === 'connected'
+          ? AuditAction.ENROLL_REFUSED_CONNECTED
+          : row.used
+            ? AuditAction.ENROLL_REFUSED_ALREADY_DOWNLOADED
+            : AuditAction.ENROLL_REFUSED_EXPIRED;
+    return { action, pendingAgentId: row.id };
+  }
+
+  // Into the audit log through enroll_record_attempt(), the one write this role has there. The
+  // function takes only these typed fields: never a token, a hash or anything free-form.
+  async recordAttempt(
+    action: EnrollAttemptAction,
+    pendingAgentId: string | null,
+    ip: string | null,
+    userAgent: string | null,
+  ): Promise<void> {
+    const { outcome, withAgent } = ENROLL_ATTEMPTS[action];
+    await this._db.query('SELECT enroll_record_attempt($1, $2, $3, $4, $5)', [
+      action,
+      outcome,
+      withAgent ? pendingAgentId : null,
+      ip,
+      userAgent?.slice(0, 512) ?? null,
+    ]);
   }
 
   async findStatus(tokenHash: string): Promise<'pending' | 'connected' | null> {

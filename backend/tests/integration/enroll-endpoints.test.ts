@@ -16,6 +16,13 @@ import { createEnrollApp } from '../../src/enroll/app.ts';
 import { closeDatabase, recreateDatabase } from '../helpers/database.ts';
 
 const PASSWORD = 'test-enroll-password-0123456789';
+
+// These tests make many requests per test; the real budgets are tested in enroll-audit.test.ts.
+const GENEROUS = {
+  status: { limit: 10_000, windowMs: 60_000 },
+  page: { limit: 10_000, windowMs: 60_000 },
+  script: { limit: 10_000, windowMs: 60_000 },
+};
 const cipher = new AesGcmSecretCipher(Buffer.alloc(32, 7).toString('base64'), 'ENROLL_KEY_SECRET');
 
 // Remembers everything logged, to prove no key or token ever reaches the log.
@@ -134,6 +141,7 @@ describe('enrollment service endpoints', () => {
       cipher,
       managerAddress: '192.168.1.20',
       publicUrl: 'https://192.168.1.20:8443',
+      limits: GENEROUS,
     });
   });
 
@@ -277,6 +285,7 @@ describe('enrollment service endpoints', () => {
         cipher,
         managerAddress: undefined,
         publicUrl: undefined,
+        limits: GENEROUS,
       });
       await request(noAddress).get(`/e/${link.token}/script?os=linux-deb`).expect(503);
       expect(await usedAt(link.pendingAgentId)).toBeNull();

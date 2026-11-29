@@ -24,6 +24,16 @@ export enum AuditAction {
   AGENT_ENROLLMENT_LINK_REISSUED = 'agent.enrollment_link.reissued',
   AGENT_ENROLLMENT_LINK_CONNECTED = 'agent.enrollment_link.connected',
   AGENT_ENROLLMENT_LINK_EXPIRED = 'agent.enrollment_link.expired',
+  // Written by the enrollment service, through enroll_record_attempt() only.
+  ENROLL_PAGE_OPENED = 'agent.enroll.page_opened',
+  ENROLL_SCRIPT_DOWNLOADED = 'agent.enroll.script_downloaded',
+  ENROLL_REFUSED_UNKNOWN = 'agent.enroll.refused_unknown',
+  ENROLL_REFUSED_EXPIRED = 'agent.enroll.refused_expired',
+  ENROLL_REFUSED_ALREADY_DOWNLOADED = 'agent.enroll.refused_already_downloaded',
+  ENROLL_REFUSED_CONNECTED = 'agent.enroll.refused_connected',
+  ENROLL_BAD_REQUEST = 'agent.enroll.bad_request',
+  ENROLL_UNAVAILABLE = 'agent.enroll.unavailable',
+  ENROLL_RATE_LIMITED = 'agent.enroll.rate_limited',
   SYSTEM_SETTINGS_CHANGED = 'system.settings.changed',
   EMAIL_TEST_SENT = 'system.settings.email_test',
 }

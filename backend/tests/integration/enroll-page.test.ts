@@ -16,6 +16,13 @@ import { closeDatabase, recreateDatabase } from '../helpers/database.ts';
 
 const PASSWORD = 'test-enroll-password-0123456789';
 const PUBLIC_URL = 'https://192.168.1.20:8443';
+
+// These tests make many requests per test; the real budgets are tested in enroll-audit.test.ts.
+const GENEROUS = {
+  status: { limit: 10_000, windowMs: 60_000 },
+  page: { limit: 10_000, windowMs: 60_000 },
+  script: { limit: 10_000, windowMs: 60_000 },
+};
 const ASSETS = join(import.meta.dirname, '../../enroll-assets');
 const cipher = new AesGcmSecretCipher(Buffer.alloc(32, 7).toString('base64'), 'ENROLL_KEY_SECRET');
 const silent = new PinoLogger(
@@ -104,6 +111,7 @@ describe('the enrollment page', () => {
       cipher,
       managerAddress: '192.168.1.20',
       publicUrl: PUBLIC_URL,
+      limits: GENEROUS,
     });
   });
 
@@ -162,6 +170,7 @@ describe('the enrollment page', () => {
       cipher,
       managerAddress: '192.168.1.20',
       publicUrl: undefined,
+      limits: GENEROUS,
     });
     const html = decode((await request(bare).get(`/e/${link.token}`).expect(200)).text);
     expect(html).toContain(`href="/e/${link.token}/script?os=windows"`);

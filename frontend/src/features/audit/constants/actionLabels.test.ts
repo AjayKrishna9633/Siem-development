@@ -28,6 +28,15 @@ const BACKEND_ACTIONS = [
   'agent.enrollment_link.reissued',
   'agent.enrollment_link.connected',
   'agent.enrollment_link.expired',
+  'agent.enroll.page_opened',
+  'agent.enroll.script_downloaded',
+  'agent.enroll.refused_unknown',
+  'agent.enroll.refused_expired',
+  'agent.enroll.refused_already_downloaded',
+  'agent.enroll.refused_connected',
+  'agent.enroll.bad_request',
+  'agent.enroll.unavailable',
+  'agent.enroll.rate_limited',
   'system.settings.email_test',
 ];
 

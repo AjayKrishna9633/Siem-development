@@ -15,6 +15,9 @@ describe('enrollment service config', () => {
         ENROLL_DATABASE_URL: url,
         ENROLL_KEY_SECRET: key,
         WAZUH_PUBLIC_ADDRESS: '192.168.1.20',
+        ENROLL_RATE_LIMIT_STATUS: 30,
+        ENROLL_RATE_LIMIT_PAGE: 120,
+        ENROLL_RATE_LIMIT_SCRIPT: 10,
       },
     });
   });
@@ -34,6 +37,9 @@ describe('enrollment service config', () => {
       'ENROLL_DATABASE_URL',
       'ENROLL_KEY_SECRET',
       'ENROLL_PORT',
+      'ENROLL_RATE_LIMIT_PAGE',
+      'ENROLL_RATE_LIMIT_SCRIPT',
+      'ENROLL_RATE_LIMIT_STATUS',
       'NODE_ENV',
     ]);
   });
@@ -55,6 +61,24 @@ describe('enrollment service config', () => {
     const result = parseEnrollConfig(env);
     expect(result.ok).toBe(false);
     expect(!result.ok && result.errors[field]).toBeTruthy();
+  });
+
+  it('takes the three rate limits from the environment, with the defaults when unset', () => {
+    const result = parseEnrollConfig({
+      ...minimal,
+      ENROLL_RATE_LIMIT_STATUS: '300',
+      ENROLL_RATE_LIMIT_PAGE: '',
+      ENROLL_RATE_LIMIT_SCRIPT: '50',
+    });
+    expect(result.ok && result.config).toMatchObject({
+      ENROLL_RATE_LIMIT_STATUS: 300,
+      ENROLL_RATE_LIMIT_PAGE: 120,
+      ENROLL_RATE_LIMIT_SCRIPT: 50,
+    });
+  });
+
+  it.each([['0'], ['-5'], ['ten'], ['1.5']])('refuses a rate limit of %s', (value) => {
+    expect(parseEnrollConfig({ ...minimal, ENROLL_RATE_LIMIT_SCRIPT: value }).ok).toBe(false);
   });
 
   it('takes the TLS certificate and key together', () => {

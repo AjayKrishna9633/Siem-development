@@ -2,6 +2,12 @@ import { z } from 'zod';
 import { isEncryptionKey } from '../infrastructure/services/aes-gcm-secret-cipher.service.ts';
 import { isHostAddress } from '../domain/policies/agent-identifier.policy.ts';
 
+const rateLimitSetting = (fallback: number) =>
+  z.preprocess(
+    (v) => (v === '' || v === undefined ? fallback : v),
+    z.coerce.number().int().min(1).max(100_000),
+  );
+
 // The enrollment service's own settings. It deliberately knows nothing of the API's secrets
 // (JWT_SECRET, REDIS_URL, SMTP, Wazuh API credentials, SETTINGS_ENCRYPTION_KEY): only what it needs
 // to hand an agent its install script.
@@ -31,6 +37,11 @@ const enrollConfigSchema = z
     // them it serves plain HTTP, which is only for development.
     ENROLL_TLS_CERT_FILE: z.preprocess((v) => (v === '' ? undefined : v), z.string().optional()),
     ENROLL_TLS_KEY_FILE: z.preprocess((v) => (v === '' ? undefined : v), z.string().optional()),
+    // Per-client-IP budgets: requests per minute for /status, per 5 minutes for the page and its
+    // assets, per 15 minutes for the script. Raise them where many machines share one IP.
+    ENROLL_RATE_LIMIT_STATUS: rateLimitSetting(30),
+    ENROLL_RATE_LIMIT_PAGE: rateLimitSetting(120),
+    ENROLL_RATE_LIMIT_SCRIPT: rateLimitSetting(10),
     LOG_LEVEL: z.preprocess(
       (v) => (v === '' ? undefined : v),
       z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).optional(),

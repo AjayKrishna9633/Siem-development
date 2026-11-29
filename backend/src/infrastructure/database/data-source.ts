@@ -21,6 +21,7 @@ import { CreateAgents1794182400000 } from './migrations/1794182400000-CreateAgen
 import { CreateEmailSettings1794268800000 } from './migrations/1794268800000-CreateEmailSettings.ts';
 import { CreateEnrollmentLinks1794355200000 } from './migrations/1794355200000-CreateEnrollmentLinks.ts';
 import { AddPendingAgentVersion1794441600000 } from './migrations/1794441600000-AddPendingAgentVersion.ts';
+import { AddEnrollAttemptAudit1794528000000 } from './migrations/1794528000000-AddEnrollAttemptAudit.ts';
 
 export const AppDataSource = new DataSource({
   type: 'postgres',
@@ -51,5 +52,6 @@ export const AppDataSource = new DataSource({
     CreateEmailSettings1794268800000,
     CreateEnrollmentLinks1794355200000,
     AddPendingAgentVersion1794441600000,
+    AddEnrollAttemptAudit1794528000000,
   ],
 });
