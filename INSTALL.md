@@ -9,6 +9,7 @@ To use a Windows, Mac or Linux PC as the server instead, built from the source c
 - [Running on your own PC](#running-on-your-own-pc-windows-mac-or-linux)
 - [First-time setup](#first-time-setup)
 - [Adding agents](#adding-agents)
+  - [Sending an enrollment link](#sending-an-enrollment-link)
 - [Email](#email)
 - [SIEMple health (Grafana)](#siemple-health-grafana)
 - [HTTPS](#https)
@@ -23,16 +24,17 @@ To use a Windows, Mac or Linux PC as the server instead, built from the source c
 
 ## Requirements
 
-| What    | Minimum                                                                                                                               |
-| ------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| Server  | Linux, x86-64 or ARM64 (for example a Raspberry Pi 4/5 or an ARM cloud server)                                                        |
-| Memory  | 2 GB RAM; 4 GB recommended (the Wazuh manager uses about 300 MB idle, more as agents report)                                          |
-| Disk    | 5 GB free, plus room for the database and SIEMple's own logs to grow (logs are kept 14 days by default)                               |
-| Docker  | [Docker Engine](https://docs.docker.com/engine/install/) with the Compose plugin **2.23.1 or newer** (`docker compose version`)       |
-| Socket  | The Docker socket at `/var/run/docker.sock`, read through a read-only proxy for the health logs (`DOCKER_SOCKET` for rootless Docker) |
-| Network | One free port for the web interface (80 by default); ports 80 and 443 for HTTPS; TCP 1514 and 1515 for agents                         |
+| What    | Minimum                                                                                                                                                                 |
+| ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Server  | Linux, x86-64 or ARM64 (for example a Raspberry Pi 4/5 or an ARM cloud server)                                                                                          |
+| Memory  | 2 GB RAM; 4 GB recommended (the Wazuh manager uses about 300 MB idle, more as agents report)                                                                            |
+| Disk    | 5 GB free, plus room for the database and SIEMple's own logs to grow (logs are kept 14 days by default)                                                                 |
+| Docker  | [Docker Engine](https://docs.docker.com/engine/install/) with the Compose plugin **2.23.1 or newer** (`docker compose version`)                                         |
+| Socket  | The Docker socket at `/var/run/docker.sock`, read through a read-only proxy for the health logs (`DOCKER_SOCKET` for rootless Docker)                                   |
+| Network | One free port for the web interface (80 by default); ports 80 and 443 for HTTPS; TCP 1514 and 1515 for agents; TCP 8443 for enrollment links                            |
+| openssl | Used by the installer to create the enrollment service's certificate. Preinstalled on most distributions (`apt-get install openssl` or `dnf install openssl` otherwise) |
 
-Docker isn't installed for you. On most distributions `curl -fsSL https://get.docker.com | sh` installs both Docker and the Compose plugin. Docker Desktop (Windows with WSL 2, or Mac) works too.
+Docker isn't installed for you. On most distributions `curl -fsSL https://get.docker.com | sh` installs both Docker and the Compose plugin. Docker Desktop (Windows with WSL 2, or Mac) works too, but it hides client IP addresses from SIEMple (see [Docker Desktop and client IPs](#docker-desktop-and-client-ips)): for a real deployment, use Linux with Docker Engine.
 
 ## Install
 
@@ -91,16 +93,19 @@ sudo /opt/siemple/install.sh token
 
 ## Adding agents
 
-An agent is the Wazuh agent installed on a machine you want to protect. SIEMple generates a ready-to-run command for it; run that on the machine and SIEMple shows the agent as soon as it connects. Only administrators can add agents; everyone can see the list under **Agents**.
+An agent is the Wazuh agent installed on a machine you want to protect. Only administrators can add agents; everyone can see the list under **Agents**. **Agents → Add agent** offers two ways:
+
+- **Copy install command:** you run one command on the machine yourself, and SIEMple shows the agent once it connects.
+- **Send a link:** SIEMple registers the agent straight away and gives you a one-time link. Whoever installs it opens the link **on that machine**, downloads a script and runs it. No password travels with it, and the link works once. See [Sending an enrollment link](#sending-an-enrollment-link).
 
 ### Before you start
 
 - **The address agents use.** `WAZUH_PUBLIC_ADDRESS` in `/opt/siemple/.env` is the IP or name the agent machines use to reach this server. The installer sets it to the server's IP; change it if agents reach the server another way (a DNS name, a NAT address), then run `cd /opt/siemple && sudo docker compose up -d`. Until it's set, Add agent says so.
-- **Ports 1514 and 1515 (TCP) open on the server.** Agents send events on 1514 and enroll on 1515. With `ufw`: `sudo ufw allow 1514/tcp && sudo ufw allow 1515/tcp`. In the cloud, allow them in the security group too.
+- **Ports open on the server.** Agents send events on TCP **1514**. The install command also enrolls on **1515**; enrollment links are opened on **8443**. With `ufw`: `sudo ufw allow 1514/tcp && sudo ufw allow 1515/tcp && sudo ufw allow 8443/tcp`. In the cloud, allow them in the security group too.
 - **The agent machine can reach them.** Guest and office Wi-Fi often isolates clients from each other, which blocks this even when the firewall is open. The page shows a check to run first: `Test-NetConnection <address> -Port 1515` on Windows, `nc -zv <address> 1515` on Linux.
 - **On the agent machine:** administrator rights (Windows) or `sudo` (Linux), internet access to `packages.wazuh.com`, and **no Wazuh agent installed already** (see below). Linux needs `curl` and systemd. Supported: 64-bit Windows; Debian/Ubuntu (DEB) and RHEL, Rocky, Alma or Fedora (RPM), on x86_64 or arm64.
 
-### Steps
+### Copying an install command
 
 1. Open **Agents** and choose **Add agent**.
 2. Pick the operating system, and for Linux the architecture (`uname -m` prints `x86_64` or `aarch64`).
@@ -131,6 +136,80 @@ After two minutes the page lists the usual causes, and keeps waiting:
 - **Wrong address:** the command connects to `WAZUH_PUBLIC_ADDRESS`. If the machine reaches the server by another IP or name, fix the setting and generate a new command.
 - **"An agent with this name is already registered":** another agent uses that name and is connected, or enrolled less than an hour ago. Pick another name, or remove the old agent in Wazuh.
 - **"SIEMple can't reach the Wazuh manager":** check `sudo docker compose ps wazuh-manager` and `sudo docker compose logs --tail 50 wazuh-manager api`. The manager takes about 20 seconds to start.
+
+### Sending an enrollment link
+
+Use this when someone else installs the agent: a colleague at a branch office, or the person whose laptop it is. SIEMple registers the agent in Wazuh when you make the link, so the machine never needs the enrollment password. It only needs port **1514**, not 1515.
+
+**Making the link**
+
+1. **Agents → Add agent → Send a link.**
+2. Pick the operating system (and the architecture for Linux), the group, and a **name**. The name is required: Wazuh issues the agent's key for that name.
+3. Choose **Create link**. SIEMple shows the link **once**, with its expiry (24 hours) as a local time and a relative time. **Copy** copies the link; **Copy message** copies a short text to send: the link, the expiry, and "open it on the computer you're installing the agent on".
+
+The link is a secret. It works for **one** install, and the person who has it can install that one agent. Send it only to whoever installs it.
+
+**What the person installing sees**
+
+1. They open the link **on the machine they're installing on**. Their browser first warns that the connection isn't private (see [The browser warning](#the-browser-warning)).
+2. The page picks their operating system (they can switch) and offers **one download**: `siemple-agent.ps1` on Windows, `siemple-agent.sh` on Linux, with the steps to run it:
+   - **Windows:** open PowerShell as Administrator, go to the folder with the file, then run `powershell -ExecutionPolicy Bypass -File .\siemple-agent.ps1`.
+   - **Linux:** in a terminal in that folder, run `sudo bash siemple-agent.sh`.
+
+   There's also a one-line command to paste instead of downloading. It checks SIEMple's certificate itself, so it shows no warning.
+
+3. The script installs the agent with this server's address, gives it its key, starts it, and deletes itself. The page changes to "Script downloaded, waiting for the agent to connect", then to **Connected** (it checks every 5 seconds).
+
+The script can be downloaded **once**. If it's lost, the page says to ask for a new link. A link that expired or was revoked shows "This link has expired or was revoked. Ask your admin for a new one."
+
+**Pending links**
+
+**Agents** lists the links still waiting for an install under **Pending links** (administrators only): name, group, OS, when it expires, whether the script was downloaded, and the status. It refreshes every 15 seconds.
+
+- **Revoke** (it asks first) stops the link and removes the agent from Wazuh, so even a script that was already downloaded can't connect.
+- **Reissue** gives a new link, shown once like a new one. If the script wasn't downloaded yet, the same agent just gets a new link. If it was (or the link expired), the old agent is removed from Wazuh and a new one is registered with the same details.
+- Links nobody used are removed from Wazuh and marked expired once their 24 hours are up.
+
+Every step is in the audit log: link created, revoked, reissued, connected and expired, and on the installing side each page opened, script downloaded and refused request (unknown or expired link, script already downloaded, too many requests), with the client's IP. The link itself is never recorded.
+
+#### The browser warning
+
+The enrollment page runs on its own port (8443) with its **own certificate**, which the installer creates. No public authority vouches for it, so browsers warn that the connection isn't private. That's expected. The person can check they reached the right server before continuing: SIEMple shows the certificate's **SHA-256 fingerprint** with every new link, and **Copy message** includes it. In the browser, the certificate details (the padlock or "Not secure" next to the address) show the same fingerprint.
+
+The one-line command on the page needs no such check: it only connects if the server presents exactly this certificate's key, and refuses anything else.
+
+To see the fingerprint and the expiry date, or to make a new certificate (for example after changing `WAZUH_PUBLIC_ADDRESS`, or before it expires after 825 days):
+
+```bash
+sudo /opt/siemple/install.sh enroll-cert           # show it
+sudo /opt/siemple/install.sh enroll-cert --renew   # make a new one
+```
+
+After `--renew`, links already sent keep working, but a one-line command someone copied before the change won't: its built-in check is for the old certificate. The page always shows a current command.
+
+#### Docker Desktop and client IPs
+
+On **Linux with Docker Engine**, the enrollment service sees each client's real IP address. That's what its per-IP limits and the audit log rely on. **Docker Desktop** (Windows, Mac) forwards published ports through its own gateway, so every request seems to come from the same address. Then:
+
+- the audit log shows Docker's gateway address instead of the real client's;
+- the per-IP limits are shared by **all** clients together, so several people installing at once can run into them.
+
+The service logs one warning when it notices this ("client IPs aren't visible"). For real deployments, use Linux with Docker Engine. For a lab or a small office on Docker Desktop, raise the limits in `.env` and run `docker compose up -d`:
+
+| Setting                    | Default | Counts                                           |
+| -------------------------- | ------- | ------------------------------------------------ |
+| `ENROLL_RATE_LIMIT_STATUS` | 30      | Status checks per minute (an open page makes 12) |
+| `ENROLL_RATE_LIMIT_PAGE`   | 120     | Page and asset requests per 5 minutes            |
+| `ENROLL_RATE_LIMIT_SCRIPT` | 10      | Script downloads per 15 minutes                  |
+
+#### If a link doesn't work
+
+- **The page doesn't open at all:** port 8443 is blocked between the machine and the server. Check the firewall and the cloud security group, and `sudo docker compose ps enroll`.
+- **"This link is not valid":** the link was mistyped, has expired (24 hours), was revoked, or was replaced by a reissue. Make a new one or reissue it from **Pending links**.
+- **"Too many requests":** the address hit a limit. Wait a few minutes; on Docker Desktop see above.
+- **The one-line command fails with `public key does not match pinned public key`:** the certificate was renewed after it was copied. Copy the command from the page again.
+- **"This link cannot be used right now":** the server side is misconfigured (usually `WAZUH_PUBLIC_ADDRESS` unset, or `ENROLL_KEY_SECRET` changed). The link isn't used up; fix the setting and the same link works. `sudo docker compose logs --tail 50 enroll` says which.
+- **The script ran but the agent doesn't connect:** see [If the agent doesn't connect](#if-the-agent-doesnt-connect); only port 1514 matters here.
 
 ## Email
 
@@ -275,17 +354,18 @@ For an IP address or a name that only resolves on your network, Let's Encrypt ca
 
 The installer keeps a copy of itself in the install folder:
 
-| Task                           | Command                                                                                          |
-| ------------------------------ | ------------------------------------------------------------------------------------------------ |
-| See what's running             | `sudo /opt/siemple/install.sh status`                                                            |
-| Follow the application log     | `cd /opt/siemple && sudo docker compose logs -f api`                                             |
-| Get a new setup token          | `sudo /opt/siemple/install.sh token`                                                             |
-| Check SIEMple's health         | Open `<your SIEMple address>/grafana/` (see [SIEMple health](#siemple-health-grafana))           |
-| Back up                        | `sudo /opt/siemple/install.sh backup`                                                            |
-| Update                         | `sudo /opt/siemple/install.sh update`                                                            |
-| Stop SIEMple                   | `cd /opt/siemple && sudo docker compose stop`                                                    |
-| Start it again                 | `cd /opt/siemple && sudo docker compose up -d`                                                   |
-| An administrator is locked out | `cd /opt/siemple && sudo docker compose exec api node dist/cli/reset-admin.js admin@example.com` |
+| Task                                    | Command                                                                                          |
+| --------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| See what's running                      | `sudo /opt/siemple/install.sh status`                                                            |
+| Follow the application log              | `cd /opt/siemple && sudo docker compose logs -f api`                                             |
+| Get a new setup token                   | `sudo /opt/siemple/install.sh token`                                                             |
+| See or renew the enrollment certificate | `sudo /opt/siemple/install.sh enroll-cert` (add `--renew` for a new one)                         |
+| Check SIEMple's health                  | Open `<your SIEMple address>/grafana/` (see [SIEMple health](#siemple-health-grafana))           |
+| Back up                                 | `sudo /opt/siemple/install.sh backup`                                                            |
+| Update                                  | `sudo /opt/siemple/install.sh update`                                                            |
+| Stop SIEMple                            | `cd /opt/siemple && sudo docker compose stop`                                                    |
+| Start it again                          | `cd /opt/siemple && sudo docker compose up -d`                                                   |
+| An administrator is locked out          | `cd /opt/siemple && sudo docker compose exec api node dist/cli/reset-admin.js admin@example.com` |
 
 The last one prints a password-reset link for that administrator, valid for 30 minutes and usable once.
 
@@ -346,6 +426,8 @@ This **replaces all current data** with the backup, after you confirm by typing 
 
 When the matching `-wazuh.tar.gz` sits next to the `.dump`, the Wazuh agents and keys are replaced from it too, and likewise the stored logs and Grafana's data from `-volumes.tar.gz`; without them, those stay as they are. A matching `-settings.key` puts that key back in `.env`, so a restored email password keeps working; without it, enter the email password again in Settings → Email.
 
+The enrollment service's certificate (`/opt/siemple/enroll-tls`) isn't in backups: a new server makes its own, and links show its fingerprint. Links still pending when you move can't be used on the new server (their keys were encrypted with the old server's `ENROLL_KEY_SECRET`); reissue them from **Pending links**.
+
 **Moving to a new server:** install SIEMple there, copy all the backup files across, and restore. Point `WAZUH_PUBLIC_ADDRESS` at the new server; agents keep their keys, but they connect to the address they were installed with, so give the new server the old one's IP or DNS name. The new install's own passwords and secrets are fine; everyone just signs in again. Grafana's sign-in comes from the backup, so it's the old server's Grafana password.
 
 ## Settings
@@ -358,22 +440,26 @@ cd /opt/siemple && sudo docker compose up -d
 
 Settings you're most likely to change:
 
-| Setting                                                             | What it does                                                                                                                                          |
-| ------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `APP_URL`                                                           | The address people open. Starting with `https://` makes sign-in cookies Secure.                                                                       |
-| `WEB_PORT`, `WEB_BIND`                                              | The port and network interface SIEMple listens on                                                                                                     |
-| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM` | Email from `.env`, shown read-only in Settings → Email. Leave empty to set email up in the web UI (see [Email](#email)).                              |
-| `SETTINGS_ENCRYPTION_KEY`                                           | Encrypts the email password saved in Settings → Email. Created by the installer; don't change it (the email password would have to be entered again). |
-| `WAZUH_PUBLIC_ADDRESS`                                              | The IP or name agents use to reach this server; it goes into every generated agent command                                                            |
-| `WAZUH_ENROLLMENT_PASSWORD`                                         | The password agents present when they enroll. Changing it makes older commands stop working.                                                          |
-| `WAZUH_API_PASSWORD`                                                | SIEMple's password on the Wazuh manager's API (internal only). Applied each time the manager starts.                                                  |
-| `WAZUH_AGENT_VERSION`                                               | Agent version to install only if the manager doesn't report its own: `4.14.10` by default                                                             |
-| `LOG_LEVEL`                                                         | `debug` for more detail, `warn` for less                                                                                                              |
-| `LOKI_RETENTION`                                                    | How long SIEMple's own logs are kept, in hours: `336h` (14 days) by default                                                                           |
-| `DOCKER_SOCKET`                                                     | The Docker socket the read-only proxy uses: `/var/run/docker.sock` by default; for rootless Docker, e.g. `/run/user/1000/docker.sock`                 |
-| `SIEMPLE_ENV`                                                       | The `env` label on every log line: `production` by default                                                                                            |
-| `GRAFANA_ADMIN_USER`, `GRAFANA_ADMIN_PASSWORD`                      | Grafana's first sign-in. Only read on its very first start; afterwards change the password inside Grafana.                                            |
-| `GRAFANA_COOKIE_SECURE`                                             | `true` with HTTPS, so Grafana's sign-in cookie is only sent over HTTPS                                                                                |
+| Setting                                                                          | What it does                                                                                                                                                                                                                                 |
+| -------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `APP_URL`                                                                        | The address people open. Starting with `https://` makes sign-in cookies Secure.                                                                                                                                                              |
+| `WEB_PORT`, `WEB_BIND`                                                           | The port and network interface SIEMple listens on                                                                                                                                                                                            |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM`              | Email from `.env`, shown read-only in Settings → Email. Leave empty to set email up in the web UI (see [Email](#email)).                                                                                                                     |
+| `SETTINGS_ENCRYPTION_KEY`                                                        | Encrypts the email password saved in Settings → Email. Created by the installer; don't change it (the email password would have to be entered again).                                                                                        |
+| `WAZUH_PUBLIC_ADDRESS`                                                           | The IP or name agents use to reach this server; it goes into every generated agent command                                                                                                                                                   |
+| `WAZUH_ENROLLMENT_PASSWORD`                                                      | The password agents present when they enroll. Changing it makes older commands stop working.                                                                                                                                                 |
+| `WAZUH_API_PASSWORD`                                                             | SIEMple's password on the Wazuh manager's API (internal only). Applied each time the manager starts.                                                                                                                                         |
+| `WAZUH_AGENT_VERSION`                                                            | Agent version to install only if the manager doesn't report its own: `4.14.10` by default                                                                                                                                                    |
+| `ENROLL_PUBLIC_URL`                                                              | Where enrollment links point: `https://<WAZUH_PUBLIC_ADDRESS>:8443` by default. Set it when agent machines reach this server by another name. Run `install.sh enroll-cert --renew` after changing it, so the certificate names the new host. |
+| `ENROLL_BIND`, `ENROLL_PUBLISH_PORT`                                             | The interface and port the enrollment service listens on: `0.0.0.0` and `8443` by default                                                                                                                                                    |
+| `ENROLL_RATE_LIMIT_STATUS`, `ENROLL_RATE_LIMIT_PAGE`, `ENROLL_RATE_LIMIT_SCRIPT` | Per-IP request limits for enrollment links (see [Docker Desktop and client IPs](#docker-desktop-and-client-ips))                                                                                                                             |
+| `ENROLL_KEY_SECRET`, `ENROLL_DB_PASSWORD`                                        | Created by the installer: the key that protects pending agents' keys, and the enrollment service's database password. Changing `ENROLL_KEY_SECRET` makes pending links unusable (reissue them).                                              |
+| `LOG_LEVEL`                                                                      | `debug` for more detail, `warn` for less                                                                                                                                                                                                     |
+| `LOKI_RETENTION`                                                                 | How long SIEMple's own logs are kept, in hours: `336h` (14 days) by default                                                                                                                                                                  |
+| `DOCKER_SOCKET`                                                                  | The Docker socket the read-only proxy uses: `/var/run/docker.sock` by default; for rootless Docker, e.g. `/run/user/1000/docker.sock`                                                                                                        |
+| `SIEMPLE_ENV`                                                                    | The `env` label on every log line: `production` by default                                                                                                                                                                                   |
+| `GRAFANA_ADMIN_USER`, `GRAFANA_ADMIN_PASSWORD`                                   | Grafana's first sign-in. Only read on its very first start; afterwards change the password inside Grafana.                                                                                                                                   |
+| `GRAFANA_COOKIE_SECURE`                                                          | `true` with HTTPS, so Grafana's sign-in cookie is only sent over HTTPS                                                                                                                                                                       |
 
 Don't change `POSTGRES_PASSWORD`, `POSTGRES_USER` or `POSTGRES_DB` after the first start: the database was created with them. Changing `JWT_SECRET` signs everyone out.
 
@@ -433,6 +519,8 @@ WAZUH_API_PASSWORD=<see below>
 WAZUH_ENROLLMENT_PASSWORD=<see below>
 WAZUH_PUBLIC_ADDRESS=192.168.1.20
 SETTINGS_ENCRYPTION_KEY=<see below>
+ENROLL_KEY_SECRET=<see below>
+ENROLL_DB_PASSWORD=<random letters and digits>
 APP_URL=http://192.168.1.20
 ```
 
@@ -446,10 +534,21 @@ The two Wazuh passwords need an uppercase letter, a lowercase letter, a digit an
 - **Windows (PowerShell):** `'Aa1-' + -join ((48..57) + (65..90) + (97..122) | Get-Random -Count 28 | % { [char]$_ })`
 - **Linux or Mac:** `printf 'Aa1-%s\n' "$(LC_ALL=C tr -dc 'A-Za-z0-9' < /dev/urandom | head -c 28)"`
 
-`SETTINGS_ENCRYPTION_KEY` is base64 instead:
+`SETTINGS_ENCRYPTION_KEY` and `ENROLL_KEY_SECRET` are base64 instead (make a different one for each):
 
 - **Windows (PowerShell):** `[Convert]::ToBase64String((1..32 | % { [byte](Get-Random -Max 256) }))`
 - **Linux or Mac:** `openssl rand -base64 32`
+
+The enrollment service also needs its certificate in an `enroll-tls` folder next to `docker-compose.yml` (the installer makes it on a server). With `openssl` (on Windows it comes with Git for Windows, in Git Bash), from the repo folder, using your `WAZUH_PUBLIC_ADDRESS`:
+
+```bash
+mkdir enroll-tls
+openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes -days 825 \
+  -subj "/CN=SIEMple enrollment" -addext "subjectAltName=IP:192.168.1.20" \
+  -keyout enroll-tls/key.pem -out enroll-tls/cert.pem
+```
+
+Use `DNS:name` instead of `IP:...` for a host name. On Linux, also make the key readable by the service only: `sudo chown 10001:10001 enroll-tls/key.pem && chmod 600 enroll-tls/key.pem`.
 
 If port 80 is already taken on this PC (by IIS or another web server, for example), also set `WEB_PORT=8080` and add `:8080` to `APP_URL`.
 
@@ -486,7 +585,7 @@ Allow the web port through the server's firewall:
 
 Then open `http://192.168.1.20` from any computer on the same network.
 
-For agents, also allow TCP 1514 and 1515 the same way (on Windows, a second rule with `-LocalPort 1514,1515`), then see [Adding agents](#adding-agents).
+For agents, also allow TCP 1514, 1515 and 8443 the same way (on Windows, a second rule with `-LocalPort 1514,1515,8443`), then see [Adding agents](#adding-agents). Docker Desktop hides client IPs from the enrollment service; see [Docker Desktop and client IPs](#docker-desktop-and-client-ips).
 
 ### 6. Day-to-day commands
 
@@ -562,19 +661,20 @@ cd /opt/siemple && sudo docker compose ps -a && sudo docker compose logs --tail 
 
 **An agent doesn't show up.** See [If the agent doesn't connect](#if-the-agent-doesnt-connect).
 
+**An enrollment link doesn't work.** See [If a link doesn't work](#if-a-link-doesnt-work).
+
+**The installer says openssl is needed.** It creates the enrollment service's certificate with it. Install it (`sudo apt-get install openssl` or `sudo dnf install openssl`) and run the installer again.
+
 **The installer says Grafana is still finishing its first start.** SIEMple itself is running; Grafana is setting up its database, which can take a few minutes on a slow disk. Check `sudo /opt/siemple/install.sh status` after a while. If it stays unhealthy, `cd /opt/siemple && sudo docker compose logs grafana` shows why.
 
 **Grafana shows no logs.** Loki needs about 20 seconds after starting before it answers; Alloy keeps the lines until then. Check the time range at the top right, then `sudo docker compose ps alloy docker-socket-proxy` (both should be up) and `sudo docker compose logs alloy`. `403 Forbidden` there means the proxy refused a request Alloy needs. With rootless Docker, set `DOCKER_SOCKET` in `.env` to your socket and run `sudo docker compose up -d`.
 
 ## Security notes
 
-- Only the web port (or ports 80 and 443 with HTTPS) is published. The database, Redis, Loki, Alloy and the API are reachable only from inside Docker's private network; Grafana only through `/grafana/`, behind its own sign-in.
-- Nothing outside SIEMple can send logs in: there is no ingest API or syslog port.
-
-## Security notes
-
-- Only the web port (or ports 80 and 443 with HTTPS) and the agent ports 1514 and 1515 are published. The database, Redis, Loki, Alloy, the API and the Wazuh manager's API are reachable only from inside Docker's private network; Grafana only through `/grafana/`, behind its own sign-in.
+- Only the web port (or ports 80 and 443 with HTTPS), the agent ports 1514 and 1515, and the enrollment port 8443 are published. The database, Redis, Loki, Alloy, the API and the Wazuh manager's API are reachable only from inside Docker's private network; Grafana only through `/grafana/`, behind its own sign-in.
 - Agents can only enroll with the enrollment password, which is part of every generated command: treat those commands as secrets. SIEMple checks the Wazuh API's certificate against a private certificate authority the manager creates on its first start.
+- **Enrollment links** carry no password. Each works once and for 24 hours, SIEMple stores only a hash of it, and the agent's key is kept encrypted (`ENROLL_KEY_SECRET`) until its script is downloaded. Unknown, expired, used and revoked links all get the same answer, and every attempt is in the audit log without the link itself.
+- The **enrollment service** is a separate container with its own database role. It can read only the enrollment tables, mark a link used, and add allowlisted entries to the audit log, and it can reach only the database. It holds none of SIEMple's other secrets and never talks to Wazuh. Its TLS key is readable by that container alone, and requests are rate-limited per client IP (see [Docker Desktop and client IPs](#docker-desktop-and-client-ips)).
 - Nothing outside SIEMple can send logs in: there is no ingest API or syslog port.
 - Alloy reads logs through a read-only Docker API proxy, the only container with the Docker socket. It allows reading containers and networks and nothing else, sits on a private network only Alloy can reach, and publishes no port (see [How Alloy reads the logs](#siemple-health-grafana)).
 - Grafana's image ships with known vulnerabilities in Grafana's own components that only a new Grafana release can fix; SIEMple moves to new Grafana versions as they're published. Keep it behind the sign-in and up to date.

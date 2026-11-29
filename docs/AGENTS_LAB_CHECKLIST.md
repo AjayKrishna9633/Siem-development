@@ -11,19 +11,23 @@ A manual test of **Agents → Add agent** on two machines: the **SIEMple server*
   WAZUH_API_PASSWORD=<Aa1- plus 28 random letters and digits>
   WAZUH_ENROLLMENT_PASSWORD=<Aa1- plus 28 random letters and digits>
   WAZUH_PUBLIC_ADDRESS=<the server's LAN IP, e.g. 192.168.1.20>
+  ENROLL_KEY_SECRET=<base64 of 32 random bytes>
+  ENROLL_DB_PASSWORD=<random letters and digits>
   ```
 
-  Generate the passwords as shown in [INSTALL.md](../INSTALL.md#3-create-the-settings-file).
+  Generate them as shown in [INSTALL.md](../INSTALL.md#3-create-the-settings-file), which also shows how to create the enrollment service's certificate in `enroll-tls/` (the installer does this on a Linux server). Note its SHA-256 fingerprint: `openssl x509 -in enroll-tls/cert.pem -noout -fingerprint -sha256`.
 
 - [ ] **Start:** `docker compose up -d --build --wait`
 
   _Expected:_ the command returns with every service healthy; `docker compose ps wazuh-manager` shows it running.
 
-- [ ] **Firewall:** allow TCP 1514 and 1515 inbound (Windows server, PowerShell as Administrator):
+- [ ] **Firewall:** allow TCP 1514, 1515 and 8443 inbound (Windows server, PowerShell as Administrator):
 
   ```powershell
-  New-NetFirewallRule -DisplayName "SIEMple agents" -Direction Inbound -Protocol TCP -LocalPort 1514,1515 -Action Allow -Profile Private
+  New-NetFirewallRule -DisplayName "SIEMple agents" -Direction Inbound -Protocol TCP -LocalPort 1514,1515,8443 -Action Allow -Profile Private
   ```
+
+  On a Windows server SIEMple runs on Docker Desktop, so the enrollment service logs one warning that client IPs aren't visible (`docker compose logs enroll`). That's expected in this lab; see [Docker Desktop and client IPs](../INSTALL.md#docker-desktop-and-client-ips).
 
 ## 2. Agent PC: connectivity
 
@@ -105,6 +109,51 @@ A manual test of **Agents → Add agent** on two machines: the **SIEMple server*
 
   _Expected:_ a `.dump` and a `-wazuh.tar.gz` in `/opt/siemple/backups/`, and the agent reconnects by itself after the manager's short stop.
 
+## 10. Send a link (Windows)
+
+The Windows side of enrollment links is only checked against the Wazuh docs so far: this is its first real run. Uninstall the agent from the steps above first (section 3).
+
+- [ ] **Agents → Add agent → Send a link** → **Windows**, group **default**, name `lab-pc-02` → **Create link**.
+
+  _Expected:_ the link (`https://<server>:8443/e/…`), its expiry as a local time and "in 24 hours", the "shown only once" warning, and the certificate fingerprint, matching the one you noted in section 1.
+
+- [ ] **Copy message** and paste it into Notepad on the Agent PC.
+
+  _Expected:_ the link, the expiry, "open it on the computer you're installing the agent on", and the browser-warning note with the same fingerprint.
+
+- [ ] On the Agent PC, open the link in Edge or Chrome.
+
+  _Expected:_ "Your connection isn't private". In the certificate details (the "Not secure" label next to the address), the SHA-256 fingerprint matches. Continue: the page says **Install the SIEMple agent**, shows `lab-pc-02`, and picks **Windows**.
+
+- [ ] **Download siemple-agent.ps1.** Open **PowerShell as Administrator** in the Downloads folder and run `powershell -ExecutionPolicy Bypass -File .\siemple-agent.ps1`.
+
+  _Expected:_ it downloads and installs the MSI and ends with "Wazuh agent installed and started. It connects to <server> on port 1514." The file deletes itself. The page switches to "Script downloaded, waiting for the agent to connect", then **Connected** within about 20 seconds.
+
+- [ ] **Check what it left behind** (PowerShell as Administrator):
+
+  ```powershell
+  Get-Service WazuhSvc
+  icacls "C:\Program Files (x86)\ossec-agent\client.keys"
+  Select-String -Path "C:\Program Files (x86)\ossec-agent\ossec.conf" -Pattern "<enrollment>|<address>"
+  Select-String -Path "C:\Program Files (x86)\ossec-agent\ossec.log" -Pattern "Connected to the server|Requesting a key"
+  ```
+
+  _Expected:_ `WazuhSvc` is **Running** (if the service has another name, note it: the script uses `WazuhSvc`). `client.keys` lists only `BUILTIN\Administrators:(F)`. `ossec.conf` has `<enrollment><enabled>no</enabled></enrollment>` and the server's address. The log shows "Connected to the server" and **no** "Requesting a key" (it never enrolled through port 1515).
+
+- [ ] **Agents → Pending links.** _Expected:_ `lab-pc-02` leaves the list within 15 seconds and appears in the agents table as active.
+
+- [ ] **Open the link again**, then try **Download** again. _Expected:_ the page shows "Connected", with no download. Fetching the script URL directly gives "This link is not valid."
+
+- [ ] **The pinned one-liner, both ways.** Uninstall the agent (section 3) and make a new link for `lab-pc-03`. On its page, open **Or paste one command into PowerShell (as Administrator)**, but before running it, change one character of the 64-character hash in the command (after `-eq '`).
+
+  _Expected:_ `Invoke-WebRequest` fails with a trust or SSL error, and nothing is installed. The link isn't used up: the page still offers the download.
+
+- [ ] Now copy the command unchanged and run it in PowerShell as Administrator. _Expected:_ it installs and connects like the download did, with no certificate warning.
+
+- [ ] **Audit Log** → category **Agents**. _Expected:_ "Created an agent enrollment link", "Enrollment page opened", "Agent install script downloaded", "Agent connected through its enrollment link" for each agent; the IP is Docker's gateway address on Docker Desktop. Search the log for the link: it's in no entry.
+
+- [ ] _(Optional)_ **Revoke and reissue.** Make a link for `lab-pc-04` and **Reissue** it before opening: _expected:_ a new link, and the old one gives "This link is not valid". **Revoke** the new one: _expected:_ the confirm dialog names `lab-pc-04`, the row goes, and the link stops working.
+
 ## When you're done
 
-To uninstall the lab agent again: Settings → Apps → **Wazuh Agent** → Uninstall.
+To uninstall the lab agents again: Settings → Apps → **Wazuh Agent** → Uninstall. Revoke any links still under **Pending links**.
