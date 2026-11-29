@@ -12,6 +12,8 @@ const ok = <T,>(data: T, status = 200) =>
   HttpResponse.json({ statusCode: status, message: 'ok', data }, { status });
 
 const LINK_URL = `https://192.168.1.20:8443/e/${'a1'.repeat(32)}`;
+const FINGERPRINT =
+  '8A:6E:15:9B:15:6D:1F:7C:B8:EF:4E:91:DC:B4:86:B8:E6:91:E3:E0:A7:81:FD:2B:C7:2A:BE:E0:5E:04:02:4E';
 const inADay = () => new Date(Date.now() + 24 * 3_600_000).toISOString();
 
 const makeLink = (overrides: Partial<ICreatedEnrollmentLink> = {}): ICreatedEnrollmentLink => ({
@@ -24,6 +26,7 @@ const makeLink = (overrides: Partial<ICreatedEnrollmentLink> = {}): ICreatedEnro
   arch: 'arm64',
   wazuhAgentId: '005',
   agentVersion: '4.14.10',
+  certificateFingerprint: FINGERPRINT,
   ...overrides,
 });
 
@@ -122,6 +125,36 @@ describe('Add agent: send a link', () => {
     expect(message).toContain(LINK_URL);
     expect(message).toContain("Open this link on the computer you're installing the agent on.");
     expect(message).toMatch(/expires .+ \(in 24 hours\)/);
+  });
+
+  it('explains the browser warning, with the certificate fingerprint, on screen and in the message', async () => {
+    const user = userEvent.setup();
+    mockApi(() => ok(makeLink(), 201));
+    renderPage();
+    await fillLinkForm(user);
+    await user.click(screen.getByRole('button', { name: 'Create link' }));
+    await screen.findByLabelText('Enrollment link');
+
+    expect(screen.getByText(/browser warning that the connection isn't/)).toBeInTheDocument();
+    expect(screen.getByLabelText('Certificate fingerprint')).toHaveTextContent(FINGERPRINT);
+
+    await user.click(screen.getByRole('button', { name: 'Copy message' }));
+    const message = await navigator.clipboard.readText();
+    expect(message).toContain("Your browser will warn that the connection isn't private");
+    expect(message).toContain(`fingerprint is ${FINGERPRINT}, then continue.`);
+  });
+
+  it('leaves the warning out when the API has no fingerprint', async () => {
+    const user = userEvent.setup();
+    mockApi(() => ok(makeLink({ certificateFingerprint: null }), 201));
+    renderPage();
+    await fillLinkForm(user);
+    await user.click(screen.getByRole('button', { name: 'Create link' }));
+    await screen.findByLabelText('Enrollment link');
+
+    expect(screen.queryByLabelText('Certificate fingerprint')).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Copy message' }));
+    expect(await navigator.clipboard.readText()).not.toContain('fingerprint');
   });
 
   it('never shows the link again after leaving', async () => {

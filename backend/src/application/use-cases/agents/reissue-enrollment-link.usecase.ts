@@ -80,6 +80,7 @@ export class ReissueEnrollmentLinkUseCase implements IReissueEnrollmentLinkUseCa
           arch: agent.arch,
           wazuhAgentId: agent.wazuhAgentId,
           agentVersion: agent.agentVersion,
+          certificateFingerprint: this._config.certificateFingerprint(),
         });
 
         if (old.status === PendingAgentStatus.PENDING && old.scriptDownloadedAt === null) {

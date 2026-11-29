@@ -33,6 +33,9 @@ export interface IEnrollmentLinkConfig {
   // Where the installed agent reaches the manager (WAZUH_PUBLIC_ADDRESS).
   managerAddress: string | undefined;
   fallbackAgentVersion: string;
+  // SHA-256 fingerprint of the enrollment service's certificate (AA:BB:...), or null when it
+  // can't be read. Shown with each new link, so the browser's warning can be checked.
+  certificateFingerprint: () => string | null;
 }
 
 // Returned once, when the link is made: the URL holds the only copy of the token.
@@ -46,6 +49,7 @@ export interface ICreatedEnrollmentLink {
   arch: AgentArch | null;
   wazuhAgentId: string;
   agentVersion: string;
+  certificateFingerprint: string | null;
 }
 
 export interface ISyncResult {

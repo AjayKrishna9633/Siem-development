@@ -57,6 +57,17 @@ describe('enrollment service config', () => {
     expect(!result.ok && result.errors[field]).toBeTruthy();
   });
 
+  it('takes the TLS certificate and key together', () => {
+    const both = parseEnrollConfig({
+      ...minimal,
+      ENROLL_TLS_CERT_FILE: '/tls/cert.pem',
+      ENROLL_TLS_KEY_FILE: '/tls/key.pem',
+    });
+    expect(both.ok && both.config.ENROLL_TLS_CERT_FILE).toBe('/tls/cert.pem');
+    expect(parseEnrollConfig({ ...minimal, ENROLL_TLS_CERT_FILE: '/tls/cert.pem' }).ok).toBe(false);
+    expect(parseEnrollConfig({ ...minimal, ENROLL_TLS_KEY_FILE: '/tls/key.pem' }).ok).toBe(false);
+  });
+
   it.each([['0'], ['70000'], ['https']])('refuses ENROLL_PORT=%s', (port) => {
     expect(parseEnrollConfig({ ...minimal, ENROLL_PORT: port }).ok).toBe(false);
   });

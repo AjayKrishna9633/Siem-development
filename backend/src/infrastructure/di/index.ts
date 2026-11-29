@@ -106,6 +106,7 @@ import { SyncPendingAgentsUseCase } from '../../application/use-cases/agents/syn
 import { ReissueEnrollmentLinkUseCase } from '../../application/use-cases/agents/reissue-enrollment-link.usecase.ts';
 import { PendingAgentSyncJob } from '../jobs/pending-agent-sync.job.ts';
 import { SystemClock } from '../services/system-clock.ts';
+import { readCertificateFingerprint } from '../services/certificate-fingerprint.ts';
 import { defaultEnrollPublicUrl } from '../../domain/policies/enrollment-link.policy.ts';
 import type { IEnrollmentLinkConfig } from '../../application/types/use-case/agent.types.ts';
 import { AgentsController } from '../../presentation/controllers/agents.controller.ts';
@@ -247,6 +248,7 @@ if (!container.isBound(TYPES.EnrollmentLinkConfig)) {
     publicUrl: env.ENROLL_PUBLIC_URL ?? defaultEnrollPublicUrl(env.WAZUH_PUBLIC_ADDRESS),
     managerAddress: env.WAZUH_PUBLIC_ADDRESS,
     fallbackAgentVersion: env.WAZUH_AGENT_VERSION,
+    certificateFingerprint: () => readCertificateFingerprint(env.ENROLL_TLS_CERT_FILE),
   });
 }
 container.bind(TYPES.PendingAgentRepository).to(TypeOrmPendingAgentRepository);

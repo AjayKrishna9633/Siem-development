@@ -63,6 +63,7 @@ const newLink = (from: IEnrollmentLink, url: string): ICreatedEnrollmentLink => 
   arch: from.arch,
   wazuhAgentId: '010',
   agentVersion: '4.14.10',
+  certificateFingerprint: 'AB:CD',
 });
 
 interface IApiLog {

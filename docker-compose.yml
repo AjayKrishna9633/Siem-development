@@ -44,6 +44,8 @@ services:
       POSTGRES_DB: ${POSTGRES_DB:-siemple}
     volumes:
       - pgdata:/var/lib/postgresql/data
+    # enroll-db: so the enrollment service, which is on no other internal network, can reach it.
+    networks: [default, enroll-db]
     healthcheck:
       # $$ is a literal $, read inside the container.
       test: ['CMD-SHELL', 'pg_isready -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"']
@@ -89,6 +91,7 @@ services:
       # Only api and enroll get this key (not migrate): it decrypts pre-registered agents' keys.
       ENROLL_KEY_SECRET: ${ENROLL_KEY_SECRET:?Set ENROLL_KEY_SECRET in .env}
       ENROLL_PUBLIC_URL: ${ENROLL_PUBLIC_URL:-}
+      ENROLL_TLS_CERT_FILE: /enroll-tls/cert.pem
     depends_on:
       migrate:
         condition: service_completed_successfully
@@ -98,6 +101,8 @@ services:
         condition: service_healthy
     volumes:
       - wazuh-api-ca:/wazuh-ca:ro
+      # The enrollment service's certificate only (never its key), to show its fingerprint.
+      - ${ENROLL_TLS_DIR:-./enroll-tls}/cert.pem:/enroll-tls/cert.pem:ro
     init: true
     read_only: true
     security_opt: ['no-new-privileges:true']
@@ -125,6 +130,16 @@ services:
       WAZUH_PUBLIC_ADDRESS: ${WAZUH_PUBLIC_ADDRESS:-}
       # Not a secret: this service's own address, for the page's copyable commands.
       ENROLL_PUBLIC_URL: ${ENROLL_PUBLIC_URL:-}
+      # Its own self-signed certificate, made by the installer (install.sh enroll-cert).
+      ENROLL_TLS_CERT_FILE: /tls/cert.pem
+      ENROLL_TLS_KEY_FILE: /tls/key.pem
+    volumes:
+      - ${ENROLL_TLS_DIR:-./enroll-tls}:/tls:ro
+    # Agents reach it directly on 8443, never through the web proxy. It can reach Postgres and
+    # nothing else: enroll-db is internal, and enroll-public only exists to publish the port.
+    ports:
+      - '${ENROLL_BIND:-0.0.0.0}:${ENROLL_PUBLISH_PORT:-8443}:8443'
+    networks: [enroll-db, enroll-public]
     depends_on:
       migrate:
         condition: service_completed_successfully
@@ -467,6 +482,11 @@ networks:
   # Alloy and the Docker API proxy only; no route out.
   docker-api:
     internal: true
+  # Postgres and the enrollment service only; no route out.
+  enroll-db:
+    internal: true
+  # The enrollment service alone, so its port can be published (an internal network can't).
+  enroll-public:
 
 volumes:
   pgdata:

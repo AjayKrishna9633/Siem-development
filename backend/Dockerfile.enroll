@@ -23,19 +23,25 @@ FROM base AS runtime
 ENV NODE_ENV=production \
     ENROLL_PORT=8443 \
     DOTENV_CONFIG_QUIET=true
+# Its own user (uid 10001), not node (1000, which the api runs as): the TLS key is owned by
+# this uid alone, so no other container could read it even if it were mounted there.
 RUN apk upgrade --no-cache \
  && rm -rf /usr/local/lib/node_modules /opt/yarn-* \
       /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack \
-      /usr/local/bin/yarn /usr/local/bin/yarnpkg
+      /usr/local/bin/yarn /usr/local/bin/yarnpkg \
+ && addgroup -S -g 10001 enroll \
+ && adduser -S -D -H -u 10001 -G enroll enroll
 COPY --from=prod-deps /app/node_modules ./node_modules
 COPY --from=build /app/dist ./dist
 # The enrollment page's stylesheet and script (tsc only copies .ts output).
 COPY enroll-assets/enroll.css enroll-assets/enroll.js ./enroll-assets/
 COPY package.json ./
-USER node
+USER enroll
 EXPOSE 8443
 
+# HTTPS when the certificate is configured, accepting the self-signed certificate on this local
+# check only.
 HEALTHCHECK --interval=15s --timeout=5s --start-period=30s --retries=3 \
-  CMD ["node", "-e", "fetch('http://127.0.0.1:'+(process.env.ENROLL_PORT||8443)+'/enroll/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+  CMD ["node", "-e", "const t=!!process.env.ENROLL_TLS_CERT_FILE;require(t?'https':'http').get({host:'127.0.0.1',port:process.env.ENROLL_PORT||8443,path:'/enroll/health',rejectUnauthorized:false},r=>process.exit(r.statusCode===200?0:1)).on('error',()=>process.exit(1))"]
 
 CMD ["node", "dist/enroll/server.js"]

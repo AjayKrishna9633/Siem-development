@@ -23,6 +23,7 @@ const linkConfig: IEnrollmentLinkConfig = {
   publicUrl: 'https://192.168.1.20:8443',
   managerAddress: '192.168.1.20',
   fallbackAgentVersion: '4.14.10',
+  certificateFingerprint: () => 'AA:BB:CC',
 };
 container.bind(TYPES.AgentManager).toConstantValue(manager);
 container.bind(TYPES.EnrollKeyCipher).toConstantValue(cipher);

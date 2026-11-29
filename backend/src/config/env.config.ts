@@ -80,6 +80,8 @@ const envSchema = z.object({
       .refine(isEncryptionKey, 'must be 32 bytes of base64 (openssl rand -base64 32)')
       .optional(),
   ),
+  // The enrollment service's certificate (not its key), read for its fingerprint.
+  ENROLL_TLS_CERT_FILE: optionalText,
   // Where agents reach the enrollment service. Default: https://<WAZUH_PUBLIC_ADDRESS>:8443
   ENROLL_PUBLIC_URL: z.preprocess(
     (v) => (v === '' ? undefined : v),

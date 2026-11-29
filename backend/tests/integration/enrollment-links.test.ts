@@ -36,6 +36,7 @@ const linkConfig: IEnrollmentLinkConfig = {
   publicUrl: 'https://192.168.1.20:8443',
   managerAddress: '192.168.1.20',
   fallbackAgentVersion: '4.14.10',
+  certificateFingerprint: () => 'AA:BB:CC',
 };
 container.bind(TYPES.AgentManager).toConstantValue(manager);
 container.bind(TYPES.EnrollKeyCipher).toConstantValue(cipher);
@@ -139,6 +140,7 @@ describe('enrollment links API', () => {
         os: 'linux-deb',
         arch: 'arm64',
         wazuhAgentId: '001',
+        certificateFingerprint: 'AA:BB:CC',
       });
       const expiresIn = new Date(res.body.data.expiresAt).getTime() - Date.now();
       expect(expiresIn).toBeGreaterThan(24 * 3600_000 - 60_000);

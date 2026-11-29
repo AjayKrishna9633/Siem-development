@@ -126,6 +126,7 @@ export class CreateEnrollmentLinkUseCase implements ICreateEnrollmentLinkUseCase
         arch,
         wazuhAgentId: registered.wazuhId,
         agentVersion,
+        certificateFingerprint: this._config.certificateFingerprint(),
       };
     } catch (err) {
       await this.rollBack(registered.wazuhId);

@@ -1,5 +1,8 @@
 import 'dotenv/config';
 import 'reflect-metadata';
+import { readFileSync } from 'node:fs';
+import http from 'node:http';
+import https from 'node:https';
 import { parseEnrollConfig } from './config.ts';
 import { createEnrollDataSource } from './data-source.ts';
 import { createEnrollApp } from './app.ts';
@@ -7,6 +10,8 @@ import { connectWithRetry } from '../infrastructure/database/connect-with-retry.
 import { createRootLogger, PinoLogger } from '../infrastructure/logging/pino-logger.ts';
 import { AesGcmSecretCipher } from '../infrastructure/services/aes-gcm-secret-cipher.service.ts';
 import { defaultEnrollPublicUrl } from '../domain/policies/enrollment-link.policy.ts';
+import { certificatePins, pinnedOneLinerTls } from '../shared/agent-install/tls-pin.ts';
+import { NO_TLS_PINNING } from '../shared/agent-install/one-liner.ts';
 
 const result = parseEnrollConfig(process.env);
 if (!result.ok) {
@@ -30,6 +35,19 @@ if (!config.WAZUH_PUBLIC_ADDRESS) {
   logger.warn('WAZUH_PUBLIC_ADDRESS is not set: install scripts cannot be built until it is');
 }
 
+// Read once at start-up: a renewed certificate takes effect when the container is recreated,
+// which `install.sh enroll-cert --renew` does.
+const tls =
+  config.ENROLL_TLS_CERT_FILE && config.ENROLL_TLS_KEY_FILE
+    ? {
+        cert: readFileSync(config.ENROLL_TLS_CERT_FILE, 'utf8'),
+        key: readFileSync(config.ENROLL_TLS_KEY_FILE, 'utf8'),
+      }
+    : null;
+const pins = tls ? certificatePins(tls.cert) : null;
+if (pins) logger.info('Serving HTTPS', { certificateFingerprint: pins.fingerprint });
+else logger.warn('ENROLL_TLS_CERT_FILE is not set: serving plain HTTP (development only)');
+
 const db = createEnrollDataSource(config.ENROLL_DATABASE_URL);
 await connectWithRetry(() => db.initialize(), logger);
 logger.info('Database connected');
@@ -40,14 +58,18 @@ const app = createEnrollApp({
   cipher: new AesGcmSecretCipher(config.ENROLL_KEY_SECRET, 'ENROLL_KEY_SECRET'),
   managerAddress: config.WAZUH_PUBLIC_ADDRESS,
   publicUrl: config.ENROLL_PUBLIC_URL ?? defaultEnrollPublicUrl(config.WAZUH_PUBLIC_ADDRESS),
+  tls: pins ? pinnedOneLinerTls(pins) : NO_TLS_PINNING,
 });
 
-const server = app.listen(config.ENROLL_PORT, (err?: Error) => {
-  if (err) {
-    logger.error('Enrollment service failed to start', { port: config.ENROLL_PORT, err });
-    process.exit(1);
-  }
-  logger.info('Enrollment service listening', { port: config.ENROLL_PORT });
+const server = tls
+  ? https.createServer({ cert: tls.cert, key: tls.key, minVersion: 'TLSv1.2' }, app)
+  : http.createServer(app);
+server.on('error', (err) => {
+  logger.error('Enrollment service failed to start', { port: config.ENROLL_PORT, err });
+  process.exit(1);
+});
+server.listen(config.ENROLL_PORT, () => {
+  logger.info('Enrollment service listening', { port: config.ENROLL_PORT, https: tls !== null });
 });
 
 let shuttingDown = false;

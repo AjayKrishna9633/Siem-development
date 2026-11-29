@@ -10,6 +10,7 @@ import { agentKeyAad } from '../domain/policies/enrollment-link.policy.ts';
 import { buildInstallScript } from '../shared/agent-install/install-script.ts';
 import { EnrollmentStore } from './enrollment-store.ts';
 import { renderEnrollPage, type PageState } from './page.ts';
+import type { IOneLinerTls } from '../shared/agent-install/one-liner.ts';
 
 export interface IEnrollAppDeps {
   db: DataSource;
@@ -19,6 +20,8 @@ export interface IEnrollAppDeps {
   managerAddress: string | undefined;
   // This service's own https:// address, for the copyable commands on the page.
   publicUrl: string | undefined;
+  // How the copyable commands pin this service's certificate (none without TLS).
+  tls?: IOneLinerTls;
 }
 
 // The page's stylesheet and script: real files next to the build (backend/enroll-assets), read
@@ -46,6 +49,7 @@ export const createEnrollApp = ({
   cipher,
   managerAddress,
   publicUrl,
+  tls,
 }: IEnrollAppDeps): Express => {
   const app = express();
   const store = new EnrollmentStore(db);
@@ -100,6 +104,7 @@ export const createEnrollApp = ({
           os: link.os,
           arch: link.arch,
           publicUrl: publicUrl ?? null,
+          ...(tls && { tls }),
         }),
       );
   });

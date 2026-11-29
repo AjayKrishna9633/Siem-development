@@ -68,6 +68,19 @@ export const CreatedLinkPanel: React.FC<ICreatedLinkPanelProps> = ({ link }) => 
         installing the agent; if it's lost, reissue it from the Agents page.
       </p>
 
+      {link.certificateFingerprint && (
+        <div className="space-y-1.5 rounded border border-line-strong px-3 py-2 text-sm text-muted">
+          <p>
+            The person opening the link will see a browser warning that the connection isn't
+            private: SIEMple's enrollment page uses its own certificate. They can check that its
+            SHA-256 fingerprint is the one below, then continue. The copied message says so too.
+          </p>
+          <p aria-label="Certificate fingerprint" className="break-all font-mono text-xs text-ink">
+            {link.certificateFingerprint}
+          </p>
+        </div>
+      )}
+
       <Button
         icon={
           copied === 'message' ? (

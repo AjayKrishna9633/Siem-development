@@ -61,6 +61,8 @@ export interface ICreatedEnrollmentLink {
   arch: AgentArch | null;
   wazuhAgentId: string;
   agentVersion: string;
+  // SHA-256 of the enrollment service's own certificate (AA:BB:...), for the browser warning.
+  certificateFingerprint: string | null;
 }
 
 export interface IEnrollmentLink {
