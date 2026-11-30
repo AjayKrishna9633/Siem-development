@@ -27,6 +27,8 @@ export enum SuccessMessage {
   AUDIT_LOG_FETCHED = 'Audit log entry retrieved successfully',
   AGENTS_FETCHED = 'Agents retrieved successfully',
   AGENT_GROUPS_FETCHED = 'Agent groups retrieved successfully',
+  AGENT_FETCHED = 'Agent retrieved successfully',
+  AGENT_INVENTORY_FETCHED = 'Agent inventory retrieved successfully',
   ENROLL_COMMAND_GENERATED = 'Enrollment command generated',
   ENROLLMENT_CHECKED = 'Enrollment status checked',
   ENROLLMENT_LINK_CREATED = 'Enrollment link created',

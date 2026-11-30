@@ -10,4 +10,5 @@ export type CacheKey =
   | `refresh-family:${string}`
   | `verify:${string}:${string}`
   | 'wazuh:api-token'
+  | `agent-inventory:${string}`
   | `lock:${string}`;

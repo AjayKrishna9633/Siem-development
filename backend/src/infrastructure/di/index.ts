@@ -92,6 +92,10 @@ import { env } from '../../config/env.config.ts';
 import { TypeOrmAgentRepository } from '../database/repositories/agent.repository.ts';
 import { WazuhApiClient, createHttpTransport } from '../integrations/wazuh/wazuh-api.client.ts';
 import { WazuhAgentManager } from '../integrations/wazuh/wazuh-agent-manager.ts';
+import { WazuhAgentInventory } from '../integrations/wazuh/wazuh-agent-inventory.ts';
+import { CachedAgentInventory } from '../integrations/wazuh/cached-agent-inventory.ts';
+import { GetAgentUseCase } from '../../application/use-cases/agents/get-agent.usecase.ts';
+import { GetAgentInventoryUseCase } from '../../application/use-cases/agents/get-agent-inventory.usecase.ts';
 import type { ICacheService } from '../../application/interfaces/services/cache.service.interface.ts';
 import type { IAgentEnrollmentConfig } from '../../application/types/use-case/agent.types.ts';
 import { ListAgentsUseCase } from '../../application/use-cases/agents/list-agents.usecase.ts';
@@ -211,18 +215,27 @@ const wazuhApiConfig = {
   caFile: env.WAZUH_API_CA_FILE,
   tlsInsecure: env.WAZUH_API_TLS_INSECURE,
 };
-// Integration tests bind a fake manager and config before importing the app.
+// One client (one connection pool and token) for everything that talks to the Wazuh API, built
+// only if something below needs it.
+let wazuhApi: WazuhApiClient | undefined;
+const wazuhApiClient = (): WazuhApiClient =>
+  (wazuhApi ??= new WazuhApiClient(
+    wazuhApiConfig,
+    container.get<ICacheService>(TYPES.CacheService),
+    logger,
+    createHttpTransport(wazuhApiConfig, logger),
+  ));
+// Integration tests bind a fake manager, inventory and config before importing the app.
 if (!container.isBound(TYPES.AgentManager)) {
+  container.bind(TYPES.AgentManager).toConstantValue(new WazuhAgentManager(wazuhApiClient()));
+}
+if (!container.isBound(TYPES.AgentInventory)) {
   container
-    .bind(TYPES.AgentManager)
+    .bind(TYPES.AgentInventory)
     .toConstantValue(
-      new WazuhAgentManager(
-        new WazuhApiClient(
-          wazuhApiConfig,
-          container.get<ICacheService>(TYPES.CacheService),
-          logger,
-          createHttpTransport(wazuhApiConfig, logger),
-        ),
+      new CachedAgentInventory(
+        new WazuhAgentInventory(wazuhApiClient()),
+        container.get<ICacheService>(TYPES.CacheService),
       ),
     );
 }
@@ -236,6 +249,8 @@ if (!container.isBound(TYPES.AgentEnrollmentConfig)) {
 container.bind(TYPES.AgentRepository).to(TypeOrmAgentRepository);
 container.bind(TYPES.ListAgentsUseCase).to(ListAgentsUseCase);
 container.bind(TYPES.ListAgentGroupsUseCase).to(ListAgentGroupsUseCase);
+container.bind(TYPES.GetAgentUseCase).to(GetAgentUseCase);
+container.bind(TYPES.GetAgentInventoryUseCase).to(GetAgentInventoryUseCase);
 container.bind(TYPES.GenerateEnrollCommandUseCase).to(GenerateEnrollCommandUseCase);
 container.bind(TYPES.CheckEnrollmentUseCase).to(CheckEnrollmentUseCase);
 if (!container.isBound(TYPES.EnrollKeyCipher)) {

@@ -33,5 +33,13 @@ export function agentsRoutes(controller: AgentsController, authMiddleware: Reque
     controller.reissueEnrollmentLink,
   );
 
+  // The detail page. Last, so the fixed paths above never reach /:id. Each page view makes a few
+  // calls (header, overview, a tab, then paging and search), so the budget is generous; it only
+  // stops a script from hammering the Wazuh manager through SIEMple.
+  const canView = authorize(Permission.AGENTS_VIEW);
+  const inventoryLimiter = createUserRateLimiter(120, 60, ErrorMessage.TOO_MANY_INVENTORY_REQUESTS);
+  router.get('/:id', canView, inventoryLimiter, controller.get);
+  router.get('/:id/inventory/:section', canView, inventoryLimiter, controller.inventory);
+
   return router;
 }
