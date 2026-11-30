@@ -23,6 +23,20 @@ export const ACTION_LABELS: Readonly<Record<string, string>> = {
   'system.settings.email_test': 'Sent a test email',
   'audit.export': 'Exported the audit log',
   'agent.enroll_command.generated': 'Generated an agent enroll command',
+  'agent.enrollment_link.created': 'Created an agent enrollment link',
+  'agent.enrollment_link.revoked': 'Revoked an agent enrollment link',
+  'agent.enrollment_link.reissued': 'Reissued an agent enrollment link',
+  'agent.enrollment_link.connected': 'Agent connected through its enrollment link',
+  'agent.enrollment_link.expired': 'Agent enrollment link expired',
+  'agent.enroll.page_opened': 'Enrollment page opened',
+  'agent.enroll.script_downloaded': 'Agent install script downloaded',
+  'agent.enroll.refused_unknown': 'Enrollment link refused: unknown or revoked',
+  'agent.enroll.refused_expired': 'Enrollment link refused: expired',
+  'agent.enroll.refused_already_downloaded': 'Enrollment link refused: script already downloaded',
+  'agent.enroll.refused_connected': 'Enrollment link refused: agent already connected',
+  'agent.enroll.bad_request': 'Enrollment request refused: invalid options',
+  'agent.enroll.unavailable': 'Enrollment service could not serve a link',
+  'agent.enroll.rate_limited': 'Enrollment requests rate-limited',
 };
 
 const sentenceCase = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);

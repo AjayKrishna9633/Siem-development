@@ -31,6 +31,8 @@ x-api-env: &api-env
   WAZUH_ENROLLMENT_PASSWORD: ${WAZUH_ENROLLMENT_PASSWORD:?Set WAZUH_ENROLLMENT_PASSWORD in .env}
   WAZUH_AGENT_VERSION: ${WAZUH_AGENT_VERSION:-}
   SETTINGS_ENCRYPTION_KEY: ${SETTINGS_ENCRYPTION_KEY:-}
+  # Applied to the siemple_enroll database role after migrations.
+  ENROLL_DB_PASSWORD: ${ENROLL_DB_PASSWORD:?Set ENROLL_DB_PASSWORD in .env}
 
 services:
   postgres:
@@ -42,6 +44,8 @@ services:
       POSTGRES_DB: ${POSTGRES_DB:-siemple}
     volumes:
       - pgdata:/var/lib/postgresql/data
+    # enroll-db: so the enrollment service, which is on no other internal network, can reach it.
+    networks: [default, enroll-db]
     healthcheck:
       # $$ is a literal $, read inside the container.
       test: ['CMD-SHELL', 'pg_isready -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"']
@@ -82,7 +86,12 @@ services:
     image: ${SIEMPLE_API_IMAGE:-ghcr.io/ajaykrishna9633/siemple-api}:${SIEMPLE_VERSION:-latest}
     build: ./backend
     restart: unless-stopped
-    environment: *api-env
+    environment:
+      <<: *api-env
+      # Only api and enroll get this key (not migrate): it decrypts pre-registered agents' keys.
+      ENROLL_KEY_SECRET: ${ENROLL_KEY_SECRET:?Set ENROLL_KEY_SECRET in .env}
+      ENROLL_PUBLIC_URL: ${ENROLL_PUBLIC_URL:-}
+      ENROLL_TLS_CERT_FILE: /enroll-tls/cert.pem
     depends_on:
       migrate:
         condition: service_completed_successfully
@@ -92,9 +101,58 @@ services:
         condition: service_healthy
     volumes:
       - wazuh-api-ca:/wazuh-ca:ro
+      # The enrollment service's certificate only (never its key), to show its fingerprint.
+      - ${ENROLL_TLS_DIR:-./enroll-tls}/cert.pem:/enroll-tls/cert.pem:ro
     init: true
     read_only: true
     security_opt: ['no-new-privileges:true']
+    stop_grace_period: 15s
+    logging: *logging
+
+  # Hands agents their keys through one-time links. Its own image and process, connected as the
+  # siemple_enroll role (read-only apart from marking a link used) and with none of the API's
+  # secrets. It will publish its own port (8443) later; it never goes through the web proxy.
+  enroll:
+    image: ${SIEMPLE_ENROLL_IMAGE:-ghcr.io/ajaykrishna9633/siemple-enroll}:${SIEMPLE_VERSION:-latest}
+    build:
+      context: ./backend
+      dockerfile: Dockerfile.enroll
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      ENROLL_PORT: '8443'
+      LOG_LEVEL: ${LOG_LEVEL:-}
+      # Must be URL-safe, like DATABASE_URL.
+      ENROLL_DATABASE_URL: postgres://siemple_enroll:${ENROLL_DB_PASSWORD:?Set ENROLL_DB_PASSWORD in .env}@postgres:5432/${POSTGRES_DB:-siemple}
+      # Decrypts the pre-registered agent keys (shared with api only).
+      ENROLL_KEY_SECRET: ${ENROLL_KEY_SECRET:?Set ENROLL_KEY_SECRET in .env}
+      # Not a secret: where installed agents connect.
+      WAZUH_PUBLIC_ADDRESS: ${WAZUH_PUBLIC_ADDRESS:-}
+      # Not a secret: this service's own address, for the page's copyable commands.
+      ENROLL_PUBLIC_URL: ${ENROLL_PUBLIC_URL:-}
+      # Its own self-signed certificate, made by the installer (install.sh enroll-cert).
+      ENROLL_TLS_CERT_FILE: /tls/cert.pem
+      ENROLL_TLS_KEY_FILE: /tls/key.pem
+      # Per-client-IP budgets (status per minute, page per 5 minutes, script per 15 minutes).
+      ENROLL_RATE_LIMIT_STATUS: ${ENROLL_RATE_LIMIT_STATUS:-30}
+      ENROLL_RATE_LIMIT_PAGE: ${ENROLL_RATE_LIMIT_PAGE:-120}
+      ENROLL_RATE_LIMIT_SCRIPT: ${ENROLL_RATE_LIMIT_SCRIPT:-10}
+    volumes:
+      - ${ENROLL_TLS_DIR:-./enroll-tls}:/tls:ro
+    # Agents reach it directly on 8443, never through the web proxy. It can reach Postgres and
+    # nothing else: enroll-db is internal, and enroll-public only exists to publish the port.
+    ports:
+      - '${ENROLL_BIND:-0.0.0.0}:${ENROLL_PUBLISH_PORT:-8443}:8443'
+    networks: [enroll-db, enroll-public]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      postgres:
+        condition: service_healthy
+    init: true
+    read_only: true
+    security_opt: ['no-new-privileges:true']
+    cap_drop: [ALL]
     stop_grace_period: 15s
     logging: *logging
 
@@ -428,6 +486,11 @@ networks:
   # Alloy and the Docker API proxy only; no route out.
   docker-api:
     internal: true
+  # Postgres and the enrollment service only; no route out.
+  enroll-db:
+    internal: true
+  # The enrollment service alone, so its port can be published (an internal network can't).
+  enroll-public:
 
 volumes:
   pgdata:

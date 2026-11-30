@@ -26,3 +26,41 @@ export interface IEnrollmentCheckResult {
   found: boolean;
   agent?: IAgent;
 }
+
+export interface IEnrollmentLinkConfig {
+  // Where agents reach the enrollment service, e.g. https://192.168.1.20:8443.
+  publicUrl: string | undefined;
+  // Where the installed agent reaches the manager (WAZUH_PUBLIC_ADDRESS).
+  managerAddress: string | undefined;
+  fallbackAgentVersion: string;
+  // SHA-256 fingerprint of the enrollment service's certificate (AA:BB:...), or null when it
+  // can't be read. Shown with each new link, so the browser's warning can be checked.
+  certificateFingerprint: () => string | null;
+}
+
+// Returned once, when the link is made: the URL holds the only copy of the token.
+export interface ICreatedEnrollmentLink {
+  id: string;
+  url: string;
+  expiresAt: Date;
+  name: string;
+  group: string;
+  os: AgentOs;
+  arch: AgentArch | null;
+  wazuhAgentId: string;
+  agentVersion: string;
+  certificateFingerprint: string | null;
+}
+
+export interface ISyncResult {
+  checked: number;
+  connected: number;
+  expired: number;
+  // Expired, but Wazuh wouldn't remove it: left pending for the next tick.
+  removalFailed: number;
+  // Expired, but over this tick's removal limit: handled on a later tick.
+  deferred: number;
+  // Locked by a revoke, or changed by another tick in the meantime.
+  skipped: number;
+  managerUnavailable: boolean;
+}

@@ -266,7 +266,7 @@ Code never compares role names. It checks **named permissions**, and one map say
 
 - The map: [permissions.policy.ts](../backend/src/domain/policies/permissions.policy.ts) (`ROLE_PERMISSIONS`, `hasPermission`). The unit test [permissions.policy.test.ts](../backend/tests/unit/permissions.policy.test.ts) checks it row by row against this table.
 - Routes: `authorize(...permissions)` in [auth.middleware.ts](../backend/src/presentation/middlewares/auth.middleware.ts). Use cases: `assertPermission` in [access.ts](../backend/src/application/use-cases/shared/access.ts).
-- The frontend receives `permissions[]` with the session and uses `can(user, permission)` ([permissions.ts](../frontend/src/lib/permissions.ts)) to show or hide things. **The API still checks every call.**
+- The frontend receives `permissions[]` with the session and uses `can(user, permission)` ([permissions.ts](../frontend/src/features/auth/utils/permissions.ts)) to show or hide things. **The API still checks every call.**
 - The alert and rule permissions exist now but nothing uses them yet; the alert module will.
 
 **Two rules on top of permissions** ([admin-guard.ts](../backend/src/application/use-cases/users/admin-guard.ts)):
@@ -280,18 +280,21 @@ Code never compares role names. It checks **named permissions**, and one map say
 
 The schema changes **only through migrations** ([migrations/](../backend/src/infrastructure/database/migrations)); `synchronize` is off. Pending migrations run before the app serves anything: in Docker a one-shot `migrate` container ([cli/migrate.ts](../backend/src/cli/migrate.ts)) applies them and the API starts only if it succeeds; `npm run dev` applies them on start. Upgrading an install is pulling the new images and restarting. `npm run migration:check` confirms the models and the migrated database match exactly.
 
-| Migration                                                                                                       | What it does                                                                                  |
-| --------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
-| [Baseline](../backend/src/infrastructure/database/migrations/1793404800000-Baseline.ts)                         | The multi-tenant schema as it was (users, companies), so history starts from a known point    |
-| [RemoveTenancy](../backend/src/infrastructure/database/migrations/1793491200000-RemoveTenancy.ts)               | Deletes old accounts, drops `companies` and `users.organization_id`, replaces the role enum   |
-| [CreateAuditLogs](../backend/src/infrastructure/database/migrations/1793577600000-CreateAuditLogs.ts)           | The audit table and the trigger that makes it append-only                                     |
-| [CreateSystemSettings](../backend/src/infrastructure/database/migrations/1793664000000-CreateSystemSettings.ts) | The single settings row                                                                       |
-| [CreateAuthTokens](../backend/src/infrastructure/database/migrations/1793750400000-CreateAuthTokens.ts)         | Single-use links; makes `users.username` nullable                                             |
-| [ExtendAuditLogs](../backend/src/infrastructure/database/migrations/1793923200000-ExtendAuditLogs.ts)           | Audit v2: actor snapshot, category, outcome, target label, request id; new indexes            |
-| [CreateIngestKeys](../backend/src/infrastructure/database/migrations/1794009600000-CreateIngestKeys.ts)         | Keys for an HTTP ingest API that was later removed                                            |
-| [DropIngestKeys](../backend/src/infrastructure/database/migrations/1794096000000-DropIngestKeys.ts)             | Drops `ingest_keys` again: logs only arrive through the two flows in section 18               |
-| [CreateAgents](../backend/src/infrastructure/database/migrations/1794182400000-CreateAgents.ts)                 | Agents as last seen in Wazuh (`groups text[]`, nullable `removed_at`), upserted by `wazuh_id` |
-| [CreateEmailSettings](../backend/src/infrastructure/database/migrations/1794268800000-CreateEmailSettings.ts)   | Single-row `email_settings`: SMTP server, sender and the AES-256-GCM encrypted password       |
+| Migration                                                                                                           | What it does                                                                                                |
+| ------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| [Baseline](../backend/src/infrastructure/database/migrations/1793404800000-Baseline.ts)                             | The multi-tenant schema as it was (users, companies), so history starts from a known point                  |
+| [RemoveTenancy](../backend/src/infrastructure/database/migrations/1793491200000-RemoveTenancy.ts)                   | Deletes old accounts, drops `companies` and `users.organization_id`, replaces the role enum                 |
+| [CreateAuditLogs](../backend/src/infrastructure/database/migrations/1793577600000-CreateAuditLogs.ts)               | The audit table and the trigger that makes it append-only                                                   |
+| [CreateSystemSettings](../backend/src/infrastructure/database/migrations/1793664000000-CreateSystemSettings.ts)     | The single settings row                                                                                     |
+| [CreateAuthTokens](../backend/src/infrastructure/database/migrations/1793750400000-CreateAuthTokens.ts)             | Single-use links; makes `users.username` nullable                                                           |
+| [ExtendAuditLogs](../backend/src/infrastructure/database/migrations/1793923200000-ExtendAuditLogs.ts)               | Audit v2: actor snapshot, category, outcome, target label, request id; new indexes                          |
+| [CreateIngestKeys](../backend/src/infrastructure/database/migrations/1794009600000-CreateIngestKeys.ts)             | Keys for an HTTP ingest API that was later removed                                                          |
+| [DropIngestKeys](../backend/src/infrastructure/database/migrations/1794096000000-DropIngestKeys.ts)                 | Drops `ingest_keys` again: logs only arrive through the two flows in section 18                             |
+| [CreateAgents](../backend/src/infrastructure/database/migrations/1794182400000-CreateAgents.ts)                     | Agents as last seen in Wazuh (`groups text[]`, nullable `removed_at`), upserted by `wazuh_id`               |
+| [CreateEmailSettings](../backend/src/infrastructure/database/migrations/1794268800000-CreateEmailSettings.ts)       | Single-row `email_settings`: SMTP server, sender and the AES-256-GCM encrypted password                     |
+| [CreateEnrollmentLinks](../backend/src/infrastructure/database/migrations/1794355200000-CreateEnrollmentLinks.ts)   | `pending_agents` and `enrollment_tokens`, and the `siemple_enroll` role (created `NOLOGIN`) with its grants |
+| [AddPendingAgentVersion](../backend/src/infrastructure/database/migrations/1794441600000-AddPendingAgentVersion.ts) | `pending_agents.agent_version`; narrows `siemple_enroll` to the columns it reads                            |
+| [AddEnrollAttemptAudit](../backend/src/infrastructure/database/migrations/1794528000000-AddEnrollAttemptAudit.ts)   | `enroll_record_attempt()`, the only way `siemple_enroll` writes to the audit log (section 14)               |
 
 Every migration has a working `down`. `RemoveTenancy.down` is lossy by nature (deleted companies can't come back).
 
@@ -347,6 +350,21 @@ Index `(user_id, type)` serves "delete this user's earlier unused links".
 
 Indexes: `(occurred_at DESC, id DESC)` serves the newest-first, keyset-paged list; `(actor_id, occurred_at DESC)` serves "this person's activity"; plus `action` and `category`. **No foreign key** to users, so history outlives accounts. A trigger rejects `UPDATE`, `DELETE` and `TRUNCATE` (section 14).
 
+### `pending_agents` and `enrollment_tokens` — [pending-agent.model.ts](../backend/src/infrastructure/database/models/pending-agent.model.ts), [enrollment-token.model.ts](../backend/src/infrastructure/database/models/enrollment-token.model.ts)
+
+An agent registered in Wazuh ahead of time, and its one-time link (section 13.8).
+
+| Column                                                                   | Meaning                                                                                                |
+| ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------ |
+| `pending_agents.name`, `group_name`, `os`, `arch`                        | What the admin chose; `arch` is null for Windows                                                       |
+| `pending_agents.wazuh_agent_id` (unique), `agent_version`                | The Wazuh registration, and the agent version resolved from the manager when the link was made         |
+| `pending_agents.agent_key_ciphertext`, `_iv`, `_auth_tag`, `key_version` | The agent's Wazuh key, AES-256-GCM with `ENROLL_KEY_SECRET`; the AAD is `agent-key:<pending agent id>` |
+| `pending_agents.status`, `connected_at`                                  | `pending`, `connected` or `expired` (`CHECK`); set only by the sync job                                |
+| `enrollment_tokens.pending_agent_id` (unique, `ON DELETE CASCADE`)       | One link per agent; revoking or replacing the agent deletes its link                                   |
+| `enrollment_tokens.token_hash` (unique), `expires_at`, `used_at`         | SHA-256 of the token (never the token), 24-hour expiry, and when the script was downloaded             |
+
+**`siemple_enroll`** is the role the enrollment service connects as. The migration creates it `NOLOGIN`; the migrate step sets its password from `ENROLL_DB_PASSWORD` after migrations ([enroll-role.ts](../backend/src/infrastructure/database/enroll-role.ts)), and turns login off again if that setting is removed. Its grants are exactly: `SELECT` on `enrollment_tokens`; `SELECT` on ten `pending_agents` columns (not `group_name`, `wazuh_agent_id` or the timestamps); `UPDATE (used_at)` on `enrollment_tokens`; and `EXECUTE` on `enroll_record_attempt()`. No `INSERT` anywhere, nothing on any other table.
+
 ---
 
 ## 9. Redis / cache keys
@@ -360,6 +378,7 @@ Short-lived session data stays in Redis ([cache.service.interface.ts](../backend
 | `refresh-family:<familyId>`    | 7 days   | One login's chain of tokens; deleting it ends that session |
 | `verify:email-change:<userId>` | 10 min   | Code that confirms a new email address                     |
 | `wazuh:api-token`              | 14 min   | The Wazuh API token (Wazuh issues them for 15 minutes)     |
+| `lock:pending-agent-sync`      | 14 s     | Lets one API replica run each pending-agent sync tick      |
 
 If Redis is unreachable, the cache silently uses memory and the terminal says so; sessions are then lost on restart.
 
@@ -433,6 +452,15 @@ All built from [opaque-token.service.ts](../backend/src/infrastructure/services/
 
 Only someone who can read the server's log has the setup token. Completing setup happens **in one transaction holding `SELECT … FOR UPDATE` on the settings row**: it re-checks `setup_completed` and the token, creates the admin, closes setup and clears the token. A second simultaneous request waits for the lock, then sees setup done. Failed attempts: 5 per IP per 15 minutes, audited.
 
+### Enrollment links
+
+- **No shared secret travels.** The API pre-registers the agent in Wazuh and keeps its key encrypted; the person installing gets a one-time link, never the enrollment password. The script writes the key straight into `client.keys` (never onto a command line) and turns authd enrollment off.
+- **Tokens:** 32 random bytes, only their SHA-256 stored, sent only in the URL path, valid 24 hours; the script can be taken once (an atomic `UPDATE … RETURNING`). Unknown, expired, revoked and used links all get one byte-identical 404.
+- **A separate service with least privilege:** `enroll` runs its own process and image as uid 10001, connects as `siemple_enroll` (section 8), reaches only Postgres (internal `enroll-db` network), holds none of the API's secrets, and never talks to Wazuh. Its TLS key is readable by that uid alone.
+- **Its own TLS on 8443:** a self-signed certificate from the installer; the page's one-liners pin it (curl's `--pinnedpubkey`, a PowerShell certificate-hash check), and browsers warn, which the dashboard explains with the fingerprint.
+- **Headers on every response:** CSP `default-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`, `Referrer-Policy: no-referrer`, `nosniff`, `Cache-Control: no-store`; no inline script or style.
+- **Per-IP budgets** (in memory): `/status` 30 a minute, page and assets 120 per 5 minutes, script 10 per 15 minutes (`ENROLL_RATE_LIMIT_*`). No `RateLimit-*` headers, which would tell the 404s apart. On Docker Desktop all clients share one address; the service warns once (INSTALL.md, "Docker Desktop and client IPs").
+
 ### Other protections
 
 `helmet` headers · CORS limited to the `APP_URL` origin · per-IP rate limits on every unauthenticated route · route IDs must be UUIDs · permissions checked at the route **and** in the use case · `TRUST_PROXY` so IPs aren't the proxy's · client-supplied `X-Forwarded-For` is never trusted directly.
@@ -444,7 +472,7 @@ Only someone who can read the server's log has the setup token. Completing setup
 ### 13.1 First-run setup
 
 1. On start, [server.ts](../backend/src/server.ts) calls `IssueSetupTokenUseCase`. If setup isn't done and there's no live token, it prints a banner with a new token (valid 24 h). A restart within that window reuses the token instead of silently invalidating it.
-2. Any page redirects to `/setup` ([Setup.tsx](../frontend/src/pages/auth/Setup.tsx)) because the API answers `SETUP_REQUIRED`.
+2. Any page redirects to `/setup` ([Setup.tsx](../frontend/src/features/auth/components/Setup.tsx)) because the API answers `SETUP_REQUIRED`.
 3. Step 1 `POST /api/setup/verify-token`; step 2 `POST /api/setup/complete` with the admin's name, email, password and the organization's name, address and time zone. The admin is signed in.
 4. From then on `/api/setup/*` answers 404, and `npm run setup-token` refuses.
 
@@ -454,7 +482,7 @@ Only someone who can read the server's log has the setup token. Completing setup
 - **List** `GET /api/users/invites` — pending invitations and whether each link has expired.
 - **Resend** `POST /api/users/:id/invite/resend` — new link, old one dead. Confirmed in the UI.
 - **Revoke** `DELETE /api/users/:id/invite` — `DELETE … WHERE id = $1 AND status = 'invited'` in one statement, so an invite accepted a moment earlier is never deleted. The email can be invited again.
-- **Accept** `/accept-invite?token=…` ([AcceptInvite.tsx](../frontend/src/pages/auth/AcceptInvite.tsx)) → `GET /api/auth/invite` shows who it's for → `POST /api/auth/invite/accept` with name and password → active and signed in.
+- **Accept** `/accept-invite?token=…` ([AcceptInvite.tsx](../frontend/src/features/auth/components/AcceptInvite.tsx)) → `GET /api/auth/invite` shows who it's for → `POST /api/auth/invite/accept` with name and password → active and signed in.
 
 ### 13.3 Sign in, stay signed in, sign out
 
@@ -466,9 +494,9 @@ User management ([UserManagement.tsx](../frontend/src/pages/settings/UserManagem
 
 ### 13.5 Forgot password and reset links
 
-- **Forgot password** ([ForgotPassword.tsx](../frontend/src/pages/auth/ForgotPassword.tsx)) `POST /api/auth/password-reset/request` → same answer always; a 30-minute link is emailed only if the account is active **and** email is configured.
+- **Forgot password** ([ForgotPassword.tsx](../frontend/src/features/auth/components/ForgotPassword.tsx)) `POST /api/auth/password-reset/request` → same answer always; a 30-minute link is emailed only if the account is active **and** email is configured.
 - **Admin-issued** `POST /api/users/:id/password-reset` (key button) → emailed to the user if possible, otherwise returned to the admin to pass on. The admin never sees or sets the password.
-- **Reset** `/reset-password?token=…` ([ResetPassword.tsx](../frontend/src/pages/auth/ResetPassword.tsx)) → `GET /api/auth/password-reset` shows the account → `POST /api/auth/password-reset` sets the password, signs out everywhere, clears lockout → back to sign-in.
+- **Reset** `/reset-password?token=…` ([ResetPassword.tsx](../frontend/src/features/auth/components/ResetPassword.tsx)) → `GET /api/auth/password-reset` shows the account → `POST /api/auth/password-reset` sets the password, signs out everywhere, clears lockout → back to sign-in.
 
 ### 13.6 Change password, change email, profile
 
@@ -479,6 +507,14 @@ User management ([UserManagement.tsx](../frontend/src/pages/settings/UserManagem
 ### 13.7 Lockout recovery
 
 `npm run reset-admin -- admin@acme.com` (section 18) prints a reset link for an **active admin**. No password is typed into a shell.
+
+### 13.8 Enrollment links (Add agent → Send a link)
+
+1. **Create** (`POST /api/agents/enrollment-links`, [create-enrollment-link.usecase.ts](../backend/src/application/use-cases/agents/create-enrollment-link.usecase.ts)): checks the name isn't pending or taken, registers the agent in Wazuh (`POST /agents`) and assigns its group, encrypts the key, stores the agent and the token's hash with the audit row in one transaction, and returns the URL once (`no-store`), with the certificate's fingerprint. If anything fails after the registration, the agent is removed from Wazuh again.
+2. **The page** (enrollment service, [enroll/app.ts](../backend/src/enroll/app.ts), [page.ts](../backend/src/enroll/page.ts), [enroll-assets/](../backend/enroll-assets)): server-rendered HTML with the state in `data-` attributes, plus a CSS and a JS file. It works without JavaScript; the script adds OS detection, the switches, copy buttons and the 5-second status poll.
+3. **The script** (`GET /e/:token/script`): claims the link (`used_at`), decrypts the key with the matching AAD, and builds the `.sh` or `.ps1` from the shared builder ([install-script.ts](../backend/src/shared/agent-install/install-script.ts)). A failed decrypt rolls the claim back. The script installs the package with only `WAZUH_MANAGER`, writes `<enrollment><enabled>no</enabled></enrollment>`, writes the key into `client.keys` and restarts the agent; it needs port 1514 only.
+4. **The sync job** ([pending-agent-sync.job.ts](../backend/src/infrastructure/jobs/pending-agent-sync.job.ts), [sync-pending-agents.usecase.ts](../backend/src/application/use-cases/agents/sync-pending-agents.usecase.ts)) runs in the API every 15 seconds under a Redis lock, asks Wazuh about every pending agent in one call, marks connected ones `connected`, and removes expired, never-connected ones from Wazuh before marking them `expired` (at most two removals a tick). Each change takes its row with `FOR UPDATE SKIP LOCKED`, so a revoke in progress is never overwritten. If Wazuh is unreachable, nothing changes.
+5. **Revoke** removes the agent from Wazuh, then deletes it with its link (pending only). **Reissue** gives the same agent a new token if the script wasn't downloaded; otherwise it replaces the agent (remove, re-register with the same details), all in one transaction with the same rollback as create.
 
 ---
 
@@ -492,22 +528,27 @@ Every security-relevant action is written to the `audit_logs` table, and an admi
 - **Secrets never get in.** Before insert, metadata is walked recursively and any key matching `password`, `token`, `secret`, `authorization` or `cookie` (any case, any depth) is replaced with `[REDACTED]` ([audit-redaction.policy.ts](../backend/src/domain/policies/audit-redaction.policy.ts)). Only keys are judged, and two safe ones (`tokenVersion`, `passwordChangedAt`) are allow-listed.
 - **Who counts as the actor.** On an authenticated request, the caller. Where nobody is signed in yet (sign-in, accepting an invite, finishing a reset) the use case names the user explicitly; a failed sign-in has **no** actor, because the person is unproven. Terminal commands (`reset-admin`) are recorded as `system`.
 - **The database stamps the time**, so no caller or bug can backdate a row.
+- **The enrollment service writes through one function.** It has no right on `audit_logs`; it calls `enroll_record_attempt(action, outcome, pending_agent_id, ip, user_agent)` ([migration](../backend/src/infrastructure/database/migrations/1794528000000-AddEnrollAttemptAudit.ts)), which only `siemple_enroll` may execute. It is `SECURITY DEFINER` with `search_path = pg_catalog, pg_temp` and qualified table names; it accepts only the nine `agent.enroll.*` actions in [enroll-attempts.ts](../backend/src/domain/constants/enroll-attempts.ts), each with its one outcome; the IP is `inet`, the user agent is capped at 512 characters with control characters stripped; it fills the actor (`enrollment-service`) and looks the target up itself. There is no metadata parameter, so no token or hash can get in. Refusal reasons are separate actions (`refused_unknown`, `refused_expired`, `refused_already_downloaded`, `refused_connected`, `bad_request`, `unavailable`, `rate_limited`); a burst of 429s is one row per IP per window; successful status polls aren't recorded. Both services store IPv4 clients as `a.b.c.d` ([client-ip.policy.ts](../backend/src/domain/policies/client-ip.policy.ts)).
 
 ### What is recorded
 
-| Action                                                                         | Recorded when                                        | Notable metadata                                                                   |
-| ------------------------------------------------------------------------------ | ---------------------------------------------------- | ---------------------------------------------------------------------------------- |
-| `auth.login.success` / `auth.login.failure` / `auth.logout`                    | Sign-in and sign-out                                 | failure `reason`: unknown_account, not_activated, locked, wrong_password, disabled |
-| `auth.account.locked`                                                          | The failed attempt that trips the lockout (once)     | `lockedUntil`                                                                      |
-| `auth.password.change` / `auth.password.reset_request` / `auth.password.reset` | Password lifecycle                                   | `via`: forgot-password, admin, cli                                                 |
-| `auth.setup_token.used`                                                        | Setup token accepted (success) or rejected (failure) |                                                                                    |
-| `access.denied`                                                                | A signed-in user was refused a permission (403)      | method, path (no query string), error code                                         |
-| `user.invite.create` / `resend` / `revoke` / `accept`                          | Invitation lifecycle                                 | email, role, whether it was emailed                                                |
-| `user.role.change` / `user.disable` / `user.enable`                            | Role and status changes                              | from / to                                                                          |
-| `user.update`                                                                  | Profile name or email changed                        | `before` / `after`                                                                 |
-| `system.setup.completed`                                                       | First-run setup finished                             | email, org name                                                                    |
-| `audit.export`                                                                 | The log was exported to CSV                          | filters used, row count                                                            |
-| `system.settings.changed`                                                      | Reserved: there is no settings editor yet            |                                                                                    |
+| Action                                                                         | Recorded when                                                                             | Notable metadata                                                                   |
+| ------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| `auth.login.success` / `auth.login.failure` / `auth.logout`                    | Sign-in and sign-out                                                                      | failure `reason`: unknown_account, not_activated, locked, wrong_password, disabled |
+| `auth.account.locked`                                                          | The failed attempt that trips the lockout (once)                                          | `lockedUntil`                                                                      |
+| `auth.password.change` / `auth.password.reset_request` / `auth.password.reset` | Password lifecycle                                                                        | `via`: forgot-password, admin, cli                                                 |
+| `auth.setup_token.used`                                                        | Setup token accepted (success) or rejected (failure)                                      |                                                                                    |
+| `access.denied`                                                                | A signed-in user was refused a permission (403)                                           | method, path (no query string), error code                                         |
+| `user.invite.create` / `resend` / `revoke` / `accept`                          | Invitation lifecycle                                                                      | email, role, whether it was emailed                                                |
+| `user.role.change` / `user.disable` / `user.enable`                            | Role and status changes                                                                   | from / to                                                                          |
+| `user.update`                                                                  | Profile name or email changed                                                             | `before` / `after`                                                                 |
+| `system.setup.completed`                                                       | First-run setup finished                                                                  | email, org name                                                                    |
+| `audit.export`                                                                 | The log was exported to CSV                                                               | filters used, row count                                                            |
+| `system.settings.changed`                                                      | Reserved: there is no settings editor yet                                                 |                                                                                    |
+| `agent.enroll_command.generated`                                               | An install command was generated                                                          | OS, arch, group, name (never the password)                                         |
+| `agent.enrollment_link.created` / `revoked` / `reissued`                       | Link lifecycle, by an admin                                                               | OS, group, Wazuh id, expiry; reissue's `kind` (`new_link` or `new_agent`)          |
+| `agent.enrollment_link.connected` / `expired`                                  | The sync job saw the agent connect, or expired it                                         | actor `system`                                                                     |
+| `agent.enroll.*` (9 actions)                                                   | The enrollment service: page opened, script downloaded, each refusal reason, rate-limited | none: only IP, user agent and the agent (see below)                                |
 
 `outcome` is `success`, `failure` or `denied`. A failure's reason is visible only here; the person signing in always sees the generic message. `access.denied` is written only for a signed-in user's permission refusals. Setup-pending and disabled-account 403s are not recorded: they say nothing about what a person tried to do, and would bury the log.
 
@@ -552,59 +593,75 @@ Retention (a purge job: the trigger forbids `DELETE`, so it would need a deliber
 
 Base URL `/api`. 🔒 = access token required. Permission = what `authorize` checks.
 
-| Method | Path                            | Auth   | Permission        | Use case                                            |
-| ------ | ------------------------------- | ------ | ----------------- | --------------------------------------------------- |
-| POST   | `/setup/verify-token`           | —      | setup pending     | VerifySetupToken                                    |
-| POST   | `/setup/complete`               | —      | setup pending     | CompleteSetup                                       |
-| POST   | `/auth/login`                   | —      | —                 | Login                                               |
-| POST   | `/auth/refresh`                 | cookie | —                 | RefreshSession                                      |
-| POST   | `/auth/logout`                  | cookie | —                 | Logout                                              |
-| GET    | `/auth/me`                      | 🔒     | —                 | GetCurrentUser                                      |
-| PUT    | `/auth/profile`                 | 🔒     | —                 | UpdateProfile                                       |
-| POST   | `/auth/password`                | 🔒     | —                 | ChangePassword                                      |
-| POST   | `/auth/email/code`              | 🔒     | `users.manage`    | RequestEmailChange                                  |
-| POST   | `/auth/email`                   | 🔒     | `users.manage`    | ChangeEmail                                         |
-| GET    | `/auth/invite?token=`           | —      | —                 | GetInvite                                           |
-| POST   | `/auth/invite/accept`           | —      | —                 | AcceptInvite                                        |
-| POST   | `/auth/password-reset/request`  | —      | —                 | RequestPasswordReset                                |
-| GET    | `/auth/password-reset?token=`   | —      | —                 | GetPasswordReset                                    |
-| POST   | `/auth/password-reset`          | —      | —                 | ResetPassword                                       |
-| GET    | `/users`                        | 🔒     | `users.manage`    | ListUsers                                           |
-| GET    | `/users/invites`                | 🔒     | `users.manage`    | ListPendingInvites                                  |
-| POST   | `/users/invites`                | 🔒     | `users.manage`    | InviteUser                                          |
-| POST   | `/users/:id/invite/resend`      | 🔒     | `users.manage`    | ResendInvite                                        |
-| DELETE | `/users/:id/invite`             | 🔒     | `users.manage`    | RevokeInvite                                        |
-| POST   | `/users/:id/password-reset`     | 🔒     | `users.manage`    | IssueResetLink                                      |
-| PATCH  | `/users/:id/role`               | 🔒     | `users.manage`    | ChangeUserRole                                      |
-| POST   | `/users/:id/disable`            | 🔒     | `users.manage`    | SetUserStatus                                       |
-| POST   | `/users/:id/enable`             | 🔒     | `users.manage`    | SetUserStatus                                       |
-| GET    | `/audit-logs`                   | 🔒     | `audit.view`      | ListAuditLogs                                       |
-| GET    | `/audit-logs/export?format=csv` | 🔒     | `audit.view`      | ExportAuditLogs                                     |
-| GET    | `/audit-logs/:id`               | 🔒     | `audit.view`      | GetAuditLog                                         |
-| GET    | `/agents`                       | 🔒     | `agents.view`     | ListAgents (live from Wazuh for now)                |
-| GET    | `/agents/groups`                | 🔒     | `agents.manage`   | ListAgentGroups                                     |
-| POST   | `/agents/enroll-command`        | 🔒     | `agents.manage`   | GenerateEnrollCommand (`no-store`)                  |
-| GET    | `/agents/enrollment-check`      | 🔒     | `agents.manage`   | CheckEnrollment (1 per user per 3 s)                |
-| GET    | `/settings/email`               | 🔒     | `settings.manage` | GetEmailSettings (never the password)               |
-| PUT    | `/settings/email`               | 🔒     | `settings.manage` | UpdateEmailSettings (409 when `.env` manages email) |
-| POST   | `/settings/email/test`          | 🔒     | `settings.manage` | TestEmailSettings (5 a minute per admin)            |
-| DELETE | `/settings/email`               | 🔒     | `settings.manage` | DisableEmailSettings                                |
-| GET    | `/health`                       | —      | —                 | Database ping; never blocked by setup               |
-| GET    | `/api/health`                   | —      | —                 | Container healthcheck (see below)                   |
+| Method | Path                                   | Auth   | Permission        | Use case                                                                      |
+| ------ | -------------------------------------- | ------ | ----------------- | ----------------------------------------------------------------------------- |
+| POST   | `/setup/verify-token`                  | —      | setup pending     | VerifySetupToken                                                              |
+| POST   | `/setup/complete`                      | —      | setup pending     | CompleteSetup                                                                 |
+| POST   | `/auth/login`                          | —      | —                 | Login                                                                         |
+| POST   | `/auth/refresh`                        | cookie | —                 | RefreshSession                                                                |
+| POST   | `/auth/logout`                         | cookie | —                 | Logout                                                                        |
+| GET    | `/auth/me`                             | 🔒     | —                 | GetCurrentUser                                                                |
+| PUT    | `/auth/profile`                        | 🔒     | —                 | UpdateProfile                                                                 |
+| POST   | `/auth/password`                       | 🔒     | —                 | ChangePassword                                                                |
+| POST   | `/auth/email/code`                     | 🔒     | `users.manage`    | RequestEmailChange                                                            |
+| POST   | `/auth/email`                          | 🔒     | `users.manage`    | ChangeEmail                                                                   |
+| GET    | `/auth/invite?token=`                  | —      | —                 | GetInvite                                                                     |
+| POST   | `/auth/invite/accept`                  | —      | —                 | AcceptInvite                                                                  |
+| POST   | `/auth/password-reset/request`         | —      | —                 | RequestPasswordReset                                                          |
+| GET    | `/auth/password-reset?token=`          | —      | —                 | GetPasswordReset                                                              |
+| POST   | `/auth/password-reset`                 | —      | —                 | ResetPassword                                                                 |
+| GET    | `/users`                               | 🔒     | `users.manage`    | ListUsers                                                                     |
+| GET    | `/users/invites`                       | 🔒     | `users.manage`    | ListPendingInvites                                                            |
+| POST   | `/users/invites`                       | 🔒     | `users.manage`    | InviteUser                                                                    |
+| POST   | `/users/:id/invite/resend`             | 🔒     | `users.manage`    | ResendInvite                                                                  |
+| DELETE | `/users/:id/invite`                    | 🔒     | `users.manage`    | RevokeInvite                                                                  |
+| POST   | `/users/:id/password-reset`            | 🔒     | `users.manage`    | IssueResetLink                                                                |
+| PATCH  | `/users/:id/role`                      | 🔒     | `users.manage`    | ChangeUserRole                                                                |
+| POST   | `/users/:id/disable`                   | 🔒     | `users.manage`    | SetUserStatus                                                                 |
+| POST   | `/users/:id/enable`                    | 🔒     | `users.manage`    | SetUserStatus                                                                 |
+| GET    | `/audit-logs`                          | 🔒     | `audit.view`      | ListAuditLogs                                                                 |
+| GET    | `/audit-logs/export?format=csv`        | 🔒     | `audit.view`      | ExportAuditLogs                                                               |
+| GET    | `/audit-logs/:id`                      | 🔒     | `audit.view`      | GetAuditLog                                                                   |
+| GET    | `/agents`                              | 🔒     | `agents.view`     | ListAgents (live from Wazuh for now)                                          |
+| GET    | `/agents/groups`                       | 🔒     | `agents.manage`   | ListAgentGroups                                                               |
+| POST   | `/agents/enroll-command`               | 🔒     | `agents.manage`   | GenerateEnrollCommand (`no-store`)                                            |
+| GET    | `/agents/enrollment-check`             | 🔒     | `agents.manage`   | CheckEnrollment (1 per user per 3 s)                                          |
+| POST   | `/agents/enrollment-links`             | 🔒     | `agents.manage`   | CreateEnrollmentLink (`no-store`; 10 a minute per admin, shared with reissue) |
+| GET    | `/agents/enrollment-links`             | 🔒     | `agents.manage`   | ListEnrollmentLinks (pending only, no secrets)                                |
+| DELETE | `/agents/enrollment-links/:id`         | 🔒     | `agents.manage`   | RevokeEnrollmentLink (409 unless pending)                                     |
+| POST   | `/agents/enrollment-links/:id/reissue` | 🔒     | `agents.manage`   | ReissueEnrollmentLink (`no-store`; 409 when connected)                        |
+| GET    | `/settings/email`                      | 🔒     | `settings.manage` | GetEmailSettings (never the password)                                         |
+| PUT    | `/settings/email`                      | 🔒     | `settings.manage` | UpdateEmailSettings (409 when `.env` manages email)                           |
+| POST   | `/settings/email/test`                 | 🔒     | `settings.manage` | TestEmailSettings (5 a minute per admin)                                      |
+| DELETE | `/settings/email`                      | 🔒     | `settings.manage` | DisableEmailSettings                                                          |
+| GET    | `/health`                              | —      | —                 | Database ping; never blocked by setup                                         |
+| GET    | `/api/health`                          | —      | —                 | Container healthcheck (see below)                                             |
 
 `/health` has no `/api` prefix. `/api/health` is what Docker and the installer poll: it pings Postgres, and Redis too when `NODE_ENV=production` (in development the in-memory cache stands in), each with a 2-second timeout. It answers only `200 {"status":"ok"}` or `503 {"status":"unavailable"}`, never which part failed, because it's public ([health-check.service.ts](../backend/src/infrastructure/services/health-check.service.ts)).
 
 Until setup is complete, every `/api` route except `/setup/*` and `/health` answers `403 { code: "SETUP_REQUIRED" }`; afterwards `/setup/*` answers 404.
 
+**The enrollment service** (HTTPS on 8443, no sign-in; the token is the only credential):
+
+| Method | Path                          | Answers                                                                                                                                                      |
+| ------ | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| GET    | `/e/:token`                   | The page (fresh, downloaded or connected state)                                                                                                              |
+| GET    | `/e/:token/script?os=&arch=`  | The `.sh` or `.ps1`, once, as an attachment; `400` for a bad `os`/`arch` before the link is touched; `503` (link not used up) when the script can't be built |
+| GET    | `/e/:token/status`            | `{"status":"pending"}` or `{"status":"connected"}` until expiry                                                                                              |
+| GET    | `/e/assets/enroll.css`, `.js` | The page's stylesheet and script                                                                                                                             |
+| GET    | `/enroll/health`              | `200` / `503`, for the container healthcheck                                                                                                                 |
+
+Every link that can't be used, and every unknown route, gets the same `404 {"message":"This link is not valid."}`; over a budget, `429` with a fixed body.
+
 ---
 
 ## 16. Frontend architecture
 
-- **Routing** ([App.tsx](../frontend/src/App.tsx)): public `/login`, `/setup`, `/accept-invite`, `/forgot-password`, `/reset-password`; everything else inside `ProtectedRoute`, which takes an optional `permission` (e.g. `/users` needs `users.manage`). Guards are for user experience; the backend enforces every rule.
+- **Routing** ([App.tsx](../frontend/src/app/App.tsx)): public `/login`, `/setup`, `/accept-invite`, `/forgot-password`, `/reset-password`; everything else inside `ProtectedRoute`, which takes an optional `permission` (e.g. `/users` needs `users.manage`). Guards are for user experience; the backend enforces every rule.
 - **Setup redirect:** [api.ts](../frontend/src/services/api.ts) sends any `SETUP_REQUIRED` response to `/setup`, so an operator never needs to know the URL.
-- **State** ([auth.store.ts](../frontend/src/store/auth.store.ts)): the user (with `permissions`), `isAuthenticated`, and a startup `restoreSession()` that trades the refresh cookie for an access token.
+- **State** ([authStore.ts](../frontend/src/features/auth/store/authStore.ts)): the user (with `permissions`), `isAuthenticated`, and a startup `restoreSession()` that trades the refresh cookie for an access token.
 - **Token refresh:** a 401 triggers one shared refresh call, then a retry.
-- **Permissions:** `can(user, permission)` and `homePathFor(user)` in [permissions.ts](../frontend/src/lib/permissions.ts).
+- **Permissions:** `can(user, permission)` and `homePathFor(user)` in [permissions.ts](../frontend/src/features/auth/utils/permissions.ts).
 - **Links without email:** [LinkDeliveryDetails](../frontend/src/components/common/LinkDeliveryDetails.tsx) shows "emailed" or a copy box, for invites and reset links alike.
 
 ---
@@ -640,24 +697,34 @@ browser ──► web (nginx) ──► api (Node) ──► postgres, redis
                  └──► grafana ──► loki ◄── alloy ◄── docker-socket-proxy (read-only) ◄── Docker
 
 agents ──► wazuh-manager (1514 events, 1515 enrollment) ◄── api (Wazuh API on 55000, internal)
+
+link opener ──► enroll (8443, own TLS) ──► postgres only (internal enroll-db network)
 ```
 
-| Piece                                               | What it does                                                                                                                                                                                                                                                              |
-| --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [backend/Dockerfile](../backend/Dockerfile)         | Multi-stage `node:24-alpine`: compiles TypeScript, installs production dependencies only, runs as the `node` user. The same image runs the API and `node dist/cli/migrate.js`.                                                                                            |
-| [frontend/Dockerfile](../frontend/Dockerfile)       | Builds the Vite bundle, serves it from `nginx:1.30-alpine`                                                                                                                                                                                                                |
-| [frontend/nginx/](../frontend/nginx)                | SPA fallback, caching (hashed assets forever, `index.html` never), CSP and other security headers, gzip, the `/api` and `/grafana/` proxies (Grafana keeps its own CSP)                                                                                                   |
-| [grafana/](../grafana)                              | The `siemple-grafana` image: Grafana 13 with the Loki data source, the SIEMple Health dashboard and Logs Drilldown built in; sign-up, anonymous access and calls home are off                                                                                             |
-| [docker-compose.yml](../docker-compose.yml)         | The install: postgres, redis, migrate, api, web, wazuh-manager, loki, alloy, grafana, and Caddy for HTTPS under the `https` profile. Only web (or Caddy) and the agent ports 1514/1515 are published. Settings come from `.env` ([.env.example](../.env.example)).        |
-| [install.sh](../install.sh)                         | `install`, `update`, `backup`, `restore`, `status`, `token`, `uninstall [--purge]`; downloads a GitHub release's files into `/opt/siemple`. Backups always add the Wazuh manager's agents and keys (`-wazuh.tar.gz`), and the Loki and Grafana volumes unless `--no-logs` |
-| [docker.yml](../.github/workflows/docker.yml)       | Builds the api, web and grafana images and scans them with Trivy on every PR, and checks the inline Alloy config; publishes amd64 + arm64 images to GHCR on `main` and on `v*` tags; attaches the install files to the release                                            |
-| [docker-compose.dev.yml](../docker-compose.dev.yml) | Development only: Postgres (`localhost:5433`, with `siemple_test`) and Redis for `npm run dev` (`npm run db:up` / `db:down`)                                                                                                                                              |
+| Piece                                                     | What it does                                                                                                                                                                                                                                                                                                                                                                        |
+| --------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [backend/Dockerfile](../backend/Dockerfile)               | Multi-stage `node:24-alpine`: compiles TypeScript, installs production dependencies only, runs as the `node` user. The same image runs the API and `node dist/cli/migrate.js`.                                                                                                                                                                                                      |
+| [frontend/Dockerfile](../frontend/Dockerfile)             | Builds the Vite bundle, serves it from `nginx:1.30-alpine`                                                                                                                                                                                                                                                                                                                          |
+| [frontend/nginx/](../frontend/nginx)                      | SPA fallback, caching (hashed assets forever, `index.html` never), CSP and other security headers, gzip, the `/api` and `/grafana/` proxies (Grafana keeps its own CSP)                                                                                                                                                                                                             |
+| [grafana/](../grafana)                                    | The `siemple-grafana` image: Grafana 13 with the Loki data source, the SIEMple Health dashboard and Logs Drilldown built in; sign-up, anonymous access and calls home are off                                                                                                                                                                                                       |
+| [docker-compose.yml](../docker-compose.yml)               | The install: postgres, redis, migrate, api, web, enroll, wazuh-manager, loki, alloy, grafana, and Caddy for HTTPS under the `https` profile. Only web (or Caddy), the agent ports 1514/1515 and enroll's 8443 are published. Settings come from `.env` ([.env.example](../.env.example)).                                                                                           |
+| [backend/Dockerfile.enroll](../backend/Dockerfile.enroll) | The `siemple-enroll` image: built from the same sources as the API, runs `dist/enroll/server.js` as uid 10001, with the page's assets; HTTPS healthcheck                                                                                                                                                                                                                            |
+| [install.sh](../install.sh)                               | `install`, `update`, `backup`, `restore`, `status`, `token`, `enroll-cert [--renew]`, `uninstall [--purge]`; downloads a GitHub release's files into `/opt/siemple`. Creates the enrollment certificate (needs `openssl`) and generates every secret. Backups always add the Wazuh manager's agents and keys (`-wazuh.tar.gz`), and the Loki and Grafana volumes unless `--no-logs` |
+| [docker.yml](../.github/workflows/docker.yml)             | Builds the api, web and grafana images and scans them with Trivy on every PR, and checks the inline Alloy config; publishes amd64 + arm64 images to GHCR on `main` and on `v*` tags; attaches the install files to the release                                                                                                                                                      |
+| [docker-compose.dev.yml](../docker-compose.dev.yml)       | Development only: Postgres (`localhost:5433`, with `siemple_test`) and Redis for `npm run dev` (`npm run db:up` / `db:down`)                                                                                                                                                                                                                                                        |
 
-**Adding agents.** Agents → Add agent generates an install command (Windows PowerShell, DEB, RPM) from pure builders in [enroll-command.policy.ts](../backend/src/domain/policies/enroll-command.policy.ts); the package URLs live only in [wazuh-packages.ts](../backend/src/domain/constants/wazuh-packages.ts). The API reaches the manager through the `IAgentManager` port ([wazuh-agent-manager.ts](../backend/src/infrastructure/integrations/wazuh/wazuh-agent-manager.ts), [wazuh-api.client.ts](../backend/src/infrastructure/integrations/wazuh/wazuh-api.client.ts)); tests bind a fake, so CI never needs Wazuh.
+**Adding agents.** Agents → Add agent either generates an install command (Windows PowerShell, DEB, RPM) or sends an enrollment link (section 13.8). Both are built by the pure builders in [shared/agent-install/](../backend/src/shared/agent-install) (`enroll-command.ts`, `install-script.ts`, `one-liner.ts`, `tls-pin.ts`), which import neither `env.config` nor the DI container, so the API and the enrollment service share them (a test walks their imports to keep it so). The package URLs live only in [wazuh-packages.ts](../backend/src/shared/agent-install/wazuh-packages.ts). The API reaches the manager through the `IAgentManager` port ([wazuh-agent-manager.ts](../backend/src/infrastructure/integrations/wazuh/wazuh-agent-manager.ts), [wazuh-api.client.ts](../backend/src/infrastructure/integrations/wazuh/wazuh-api.client.ts)); tests bind a fake, so CI never needs Wazuh.
 
 - **The manager** is `wazuh/wazuh-manager:4.14.10`, manager only. A script the image runs before Wazuh starts (`wazuh-siemple-init` in the compose file) turns on the enrollment password (`authd.pass` from `WAZUH_ENROLLMENT_PASSWORD`), turns off the indexer and filebeat (SIEMple runs neither), and replaces the API's default certificate (`CN=wazuh.com`, `localhost` only) with one for `wazuh-manager` signed by a private CA. The CA key is discarded; only `ca.crt` reaches the api, read-only, as `WAZUH_API_CA_FILE`.
 - **Commands carry the secret.** Names and groups must match `^[A-Za-z0-9._-]{1,64}$` and are rejected, never cleaned; every value is single-quoted for its shell. The response is `no-store`, the UI masks it until revealed, and the audit row `agent.enroll_command.generated` holds OS, arch, group and name, never the password. The agent version is the manager's, so an agent is never newer.
 - **Linux installs** use `apt-get install` / `dnf install` on the downloaded package, so dependencies come along (`dpkg -i` left minimal systems half-installed).
+
+**The enrollment service** (`enroll`) is the only component reached by machines outside SIEMple other than agents:
+
+- **Networks:** `enroll-db` (`internal: true`, shared only with Postgres) and `enroll-public` (only `enroll`, so 8443 can be published: Docker can't publish from an internal network). It can't reach api, redis, the Wazuh manager or anything else.
+- **Environment:** `ENROLL_DATABASE_URL` (as `siemple_enroll`), `ENROLL_KEY_SECRET` (shared with api only), `WAZUH_PUBLIC_ADDRESS`, `ENROLL_PUBLIC_URL`, the TLS file paths and `ENROLL_RATE_LIMIT_*`. No JWT, Redis, SMTP or Wazuh credentials.
+- **Certificate:** `install.sh` creates `/opt/siemple/enroll-tls/` (P-256, 825 days, `cert.pem` 644, `key.pem` 600 owned by uid 10001); `enroll` mounts the folder read-only, `api` mounts `cert.pem` alone to report its fingerprint. Never replaced by `update`; `enroll-cert --renew` replaces it and recreates both. Not in backups.
+- **Client IPs:** enroll is reached directly (no proxy, `trust proxy` off). It reads its default gateway from `/proc/net/route` and warns once when requests come from it, which is what Docker Desktop does for published ports.
 
 **Two log flows, and only two.** Security events will come from Wazuh agents into SIEMple's own pipeline (database, rules, alerts); that flow is separate and never touches Loki. The second flow is SIEMple's health: Alloy reads the logs of this compose project's containers through the Docker API and sends them to Loki, and Grafana shows the SIEMple Health dashboard (request rate, 5xx rate, p95 latency by route, log volume by service, recent errors). Nothing else moves logs: there is no ingest API, syslog receiver or remote agent.
 
@@ -757,24 +824,28 @@ The audit log is something else: a permanent, database-backed record of security
 
 ## 21. Known limitations and next steps
 
-| Item                                      | Detail                                                                                                                                 |
-| ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| Audit log never expires                   | No retention job yet; the trigger forbids `DELETE`, so a purge needs a deliberate, audited bypass                                      |
-| Audit log isn't tamper-evident            | A database owner could disable the trigger; a hash chain would make an edit detectable                                                 |
-| Same database role migrates and runs      | Needed to lift the trigger in a migration; a limited runtime role would make the log truly append-only                                 |
-| No brute-force detection                  | Failed logins are recorded with IP and target; nothing reads them yet                                                                  |
-| Audit export is held in browser memory    | Bounded by the 100,000-row cap; true streaming to disk would need a different download path                                            |
-| Only email settings are editable          | `settings.manage` covers Settings → Email; org name, base URL and time zone in the UI would use it too                                 |
-| Rate limits are per process               | `express-rate-limit` keeps counts in memory; fine for one server, needs a shared store for several                                     |
-| Redis fallback loses sessions on restart  | Production should require Redis                                                                                                        |
-| Accepting an invite isn't one transaction | The link is spent, then the user saved; a crash in between burns the link (resend fixes it)                                            |
-| Most audit writes follow the change       | Only role and status changes share its transaction; for other actions a failed write is logged, so the action stands without its entry |
-| Alert and rule permissions are unused     | Defined now for the alert module                                                                                                       |
-| Email delivery is untested end to end     | Tests always run without email by design; check a real invite by hand                                                                  |
-| Grafana has its own sign-in               | One admin account from `.env`; signing in to Grafana with a SIEMple account (OAuth) would remove the second login                      |
-| Grafana image carries upstream CVEs       | All in Grafana's own Go binaries and bundled plugins; fixed only by new Grafana releases (Trivy reports them without blocking)         |
-| Loki has no Docker healthcheck            | Its image has no shell or HTTP client; it shows as running, and Alloy and Grafana retry until it is ready                              |
-| Wazuh pipeline not built yet              | Agents enroll and connect; events going agents → pipeline → database → rules → alerts is the next module, and must never go to Loki    |
-| Agents list reads Wazuh live              | No sync job yet: `GET /api/agents` asks the manager each time, and the `agents` table is only filled by enrollment checks              |
-| No agent detail page or removal           | "View the agent" highlights its row; removing an agent is done in Wazuh for now                                                        |
-| Adapter tests wait for real fixtures      | The Wazuh adapter was verified against a live 4.14.10 manager; fixture-based unit tests come with the recorded API responses           |
+| Item                                          | Detail                                                                                                                                                                                                                                                 |
+| --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Audit log never expires                       | No retention job yet; the trigger forbids `DELETE`, so a purge needs a deliberate, audited bypass                                                                                                                                                      |
+| Audit log isn't tamper-evident                | A database owner could disable the trigger; a hash chain would make an edit detectable                                                                                                                                                                 |
+| Same database role migrates and runs          | Needed to lift the trigger in a migration; a limited runtime role would make the log truly append-only                                                                                                                                                 |
+| No brute-force detection                      | Failed logins are recorded with IP and target; nothing reads them yet                                                                                                                                                                                  |
+| Audit export is held in browser memory        | Bounded by the 100,000-row cap; true streaming to disk would need a different download path                                                                                                                                                            |
+| Only email settings are editable              | `settings.manage` covers Settings → Email; org name, base URL and time zone in the UI would use it too                                                                                                                                                 |
+| Rate limits are per process                   | `express-rate-limit` keeps counts in memory; fine for one server, needs a shared store for several                                                                                                                                                     |
+| Redis fallback loses sessions on restart      | Production should require Redis                                                                                                                                                                                                                        |
+| Accepting an invite isn't one transaction     | The link is spent, then the user saved; a crash in between burns the link (resend fixes it)                                                                                                                                                            |
+| Most audit writes follow the change           | Only role and status changes share its transaction; for other actions a failed write is logged, so the action stands without its entry                                                                                                                 |
+| Alert and rule permissions are unused         | Defined now for the alert module                                                                                                                                                                                                                       |
+| Email delivery is untested end to end         | Tests always run without email by design; check a real invite by hand                                                                                                                                                                                  |
+| Grafana has its own sign-in                   | One admin account from `.env`; signing in to Grafana with a SIEMple account (OAuth) would remove the second login                                                                                                                                      |
+| Grafana image carries upstream CVEs           | All in Grafana's own Go binaries and bundled plugins; fixed only by new Grafana releases (Trivy reports them without blocking)                                                                                                                         |
+| Loki has no Docker healthcheck                | Its image has no shell or HTTP client; it shows as running, and Alloy and Grafana retry until it is ready                                                                                                                                              |
+| Wazuh pipeline not built yet                  | Agents enroll and connect; events going agents → pipeline → database → rules → alerts is the next module, and must never go to Loki                                                                                                                    |
+| Agents list reads Wazuh live                  | `GET /api/agents` asks the manager each time; the only sync job keeps `pending_agents` current, not the `agents` table                                                                                                                                 |
+| Windows enrollment script untested on Windows | The `.ps1` (MSI install, `client.keys` with an Administrators-only ACL, `WazuhSvc`) and the PowerShell certificate pin follow the Wazuh 4.14 docs and are checked as text; deb and rpm were verified end to end. Run the lab checklist on a Windows VM |
+| Enrollment limits are per process             | The enrollment service keeps its per-IP counters in memory; fine for its one container                                                                                                                                                                 |
+| Docker Desktop hides client IPs               | All enrollment clients share one budget and one audit IP there; Linux Docker Engine for real deployments                                                                                                                                               |
+| Pending links don't survive a server move     | Their keys are encrypted with that server's `ENROLL_KEY_SECRET`; reissue them after restoring elsewhere                                                                                                                                                |
+| No agent detail page or removal               | "View the agent" highlights its row; removing an agent is done in Wazuh for now                                                                                                                                                                        |
+| Adapter tests wait for real fixtures          | The Wazuh adapter was verified against a live 4.14.10 manager; fixture-based unit tests come with the recorded API responses                                                                                                                           |

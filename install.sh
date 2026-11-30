@@ -51,6 +51,8 @@ Commands:
       --yes            Don't ask for confirmation
   status             Show the containers, their health and the running version
   token              Issue a new setup token (only before setup is completed)
+  enroll-cert        Show the enrollment service's certificate and its fingerprint
+      --renew          Make a new one (for example after changing WAZUH_PUBLIC_ADDRESS)
   uninstall          Stop and remove the containers; data is kept
       --purge          Also delete all data, images and settings (backups are kept)
       --yes            Don't ask for confirmation (with --purge)
@@ -293,6 +295,71 @@ show_setup_token() {
   fi
 }
 
+# The enrollment service's own self-signed TLS certificate. The copyable install commands pin its
+# key, so they need no certificate authority. A browser opening an enrollment link warns once;
+# the dashboard shows the fingerprint to check against.
+ENROLL_TLS_DIR_NAME=enroll-tls
+ENROLL_UID=10001 # the enroll user in the siemple-enroll image
+ENROLL_CERT_DAYS=825
+
+# The host agents use for links: ENROLL_PUBLIC_URL's host if set, else WAZUH_PUBLIC_ADDRESS.
+enroll_cert_host() {
+  local url host
+  url="$(get_env ENROLL_PUBLIC_URL)"
+  if [ -n "$url" ]; then
+    host="${url#*://}"
+    host="${host%%/*}"
+    case "$host" in
+      \[*) host="${host#\[}"; host="${host%%\]*}" ;;
+      *) host="${host%%:*}" ;;
+    esac
+  else
+    host="$(get_env WAZUH_PUBLIC_ADDRESS)"
+  fi
+  printf '%s' "${host:-localhost}"
+}
+
+enroll_cert_fingerprint() {
+  openssl x509 -in "$SIEMPLE_DIR/$ENROLL_TLS_DIR_NAME/cert.pem" -noout -fingerprint -sha256 \
+    | sed 's/^.*=//'
+}
+
+create_enroll_cert() {
+  local dir="$SIEMPLE_DIR/$ENROLL_TLS_DIR_NAME" host san tmp
+  command -v openssl > /dev/null \
+    || die "openssl is needed to create the enrollment service's certificate. Install it (apt-get install openssl, or dnf install openssl) and run this again."
+  host="$(enroll_cert_host)"
+  case "$host" in
+    *:*) san="IP:$host" ;;          # IPv6
+    *[!0-9.]*) san="DNS:$host" ;;   # a name
+    *) san="IP:$host" ;;            # IPv4
+  esac
+  mkdir -p "$dir"
+  chmod 755 "$dir"
+  # A bind mount of a missing file makes Docker create a directory in its place.
+  [ -d "$dir/cert.pem" ] && rmdir "$dir/cert.pem"
+  tmp="$(mktemp -d)"
+  if ! openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes -days "$ENROLL_CERT_DAYS" \
+      -subj "/CN=SIEMple enrollment" -addext "subjectAltName=$san" \
+      -addext "keyUsage=critical,digitalSignature" -addext "extendedKeyUsage=serverAuth" \
+      -keyout "$tmp/key.pem" -out "$tmp/cert.pem" > /dev/null 2>&1; then
+    rm -rf "$tmp"
+    die "Creating the enrollment service's certificate failed (openssl 1.1.1 or newer is needed)."
+  fi
+  install -m 644 "$tmp/cert.pem" "$dir/cert.pem"
+  install -m 600 -o "$ENROLL_UID" -g "$ENROLL_UID" "$tmp/key.pem" "$dir/key.pem"
+  rm -rf "$tmp"
+  ok "Created the enrollment service's certificate for $host (valid $ENROLL_CERT_DAYS days)"
+  echo "    SHA-256 fingerprint: $(enroll_cert_fingerprint)"
+}
+
+# Never replaced once there: `install.sh enroll-cert --renew` does that on purpose.
+ensure_enroll_cert() {
+  local dir="$SIEMPLE_DIR/$ENROLL_TLS_DIR_NAME"
+  [ -s "$dir/cert.pem" ] && [ -s "$dir/key.pem" ] && return 0
+  create_enroll_cert
+}
+
 add_missing_settings() {
   # Never replaced once set: it decrypts the SMTP password saved in Settings → Email.
   if [ -z "$(get_env SETTINGS_ENCRYPTION_KEY)" ]; then
@@ -310,6 +377,16 @@ add_missing_settings() {
   if [ -z "$(get_env WAZUH_ENROLLMENT_PASSWORD)" ]; then
     set_env WAZUH_ENROLLMENT_PASSWORD "$(random_password 32)"
     ok "Generated the agent enrollment password (WAZUH_ENROLLMENT_PASSWORD in $SIEMPLE_DIR/.env)"
+  fi
+  # Never replaced once set: it decrypts the keys of agents waiting on an enrollment link.
+  if [ -z "$(get_env ENROLL_KEY_SECRET)" ]; then
+    set_env ENROLL_KEY_SECRET "$(random_key)"
+    ok "Generated the agent key encryption secret (ENROLL_KEY_SECRET in $SIEMPLE_DIR/.env)"
+  fi
+  # Hex, so it is safe inside the enrollment service's database URL.
+  if [ -z "$(get_env ENROLL_DB_PASSWORD)" ]; then
+    set_env ENROLL_DB_PASSWORD "$(random_secret 24)"
+    ok "Generated the enrollment service's database password (ENROLL_DB_PASSWORD in $SIEMPLE_DIR/.env)"
   fi
   case "$(get_env COMPOSE_PROFILES)" in
     *https*) [ -n "$(get_env GRAFANA_COOKIE_SECURE)" ] || set_env GRAFANA_COOKIE_SECURE true ;;
@@ -402,6 +479,7 @@ cmd_install() {
   fi
   set_env SIEMPLE_VERSION "${tag#v}"
   add_missing_settings
+  ensure_enroll_cert
   apply_smtp_flags "$smtp_host" "$smtp_port" "$smtp_user" "$smtp_from"
 
   info "Downloading images..."
@@ -442,6 +520,7 @@ cmd_finish_update() {
   require_install
   set_env SIEMPLE_VERSION "${tag#v}"
   add_missing_settings
+  ensure_enroll_cert
   compose config --quiet || die "The new docker-compose.yml doesn't accept this .env (see above)."
 
   info "Downloading images..."
@@ -612,6 +691,29 @@ cmd_restore() {
   ok "Restore complete."
 }
 
+cmd_enroll_cert() {
+  local renew=0
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --renew) renew=1; shift ;;
+      *) die "Unknown option for enroll-cert: $1" ;;
+    esac
+  done
+  require_install
+  if [ "$renew" = 0 ] && [ -s "$SIEMPLE_DIR/$ENROLL_TLS_DIR_NAME/cert.pem" ]; then
+    echo "Enrollment certificate: $SIEMPLE_DIR/$ENROLL_TLS_DIR_NAME/cert.pem"
+    echo "SHA-256 fingerprint:    $(enroll_cert_fingerprint)"
+    echo "Valid until:            $(openssl x509 -in "$SIEMPLE_DIR/$ENROLL_TLS_DIR_NAME/cert.pem" -noout -enddate | sed 's/^.*=//')"
+    echo "Make a new one with: $0 enroll-cert --renew"
+    return 0
+  fi
+  create_enroll_cert
+  # enroll serves the new certificate; api shows its fingerprint with new links.
+  compose up -d --no-deps --force-recreate enroll api > /dev/null
+  ok "The enrollment service now uses the new certificate"
+  warn "Links already sent keep working, but install commands copied before now won't: their pin changed."
+}
+
 cmd_status() {
   require_install
   echo "Install folder: $SIEMPLE_DIR"
@@ -670,6 +772,7 @@ main() {
     restore)   cmd_restore "$@" ;;
     status)    cmd_status "$@" ;;
     token)     cmd_token "$@" ;;
+    enroll-cert) cmd_enroll_cert "$@" ;;
     uninstall) cmd_uninstall "$@" ;;
     help|-h|--help) usage ;;
     *) usage >&2; die "Unknown command: $cmd" ;;

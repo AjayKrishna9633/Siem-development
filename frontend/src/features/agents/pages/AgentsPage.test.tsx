@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router';
@@ -26,6 +26,15 @@ const mockAgents = (agents: IAgent[]) =>
   );
 
 describe('AgentsPage', () => {
+  // Admins also see the pending links section (covered in AgentsPage.links.test.tsx).
+  beforeEach(() => {
+    server.use(
+      http.get('*/api/agents/enrollment-links', () =>
+        HttpResponse.json({ statusCode: 200, message: 'ok', data: [] }),
+      ),
+    );
+  });
+
   it('shows the Add agent button to admins and opens the stepper', async () => {
     const user = userEvent.setup();
     signInAs('admin');

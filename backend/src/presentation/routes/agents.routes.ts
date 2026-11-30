@@ -10,6 +10,8 @@ export function agentsRoutes(controller: AgentsController, authMiddleware: Reque
   router.use(authMiddleware);
 
   const checkLimiter = createUserRateLimiter(1, 3, ErrorMessage.TOO_MANY_ENROLLMENT_CHECKS);
+  const linkLimiter = createUserRateLimiter(10, 60, ErrorMessage.TOO_MANY_ENROLLMENT_LINKS);
+  const canManage = authorize(Permission.AGENTS_MANAGE);
 
   router.get('/', authorize(Permission.AGENTS_VIEW), controller.list);
   router.get('/groups', authorize(Permission.AGENTS_MANAGE), controller.groups);
@@ -19,6 +21,16 @@ export function agentsRoutes(controller: AgentsController, authMiddleware: Reque
     authorize(Permission.AGENTS_MANAGE),
     checkLimiter,
     controller.enrollmentCheck,
+  );
+
+  router.post('/enrollment-links', canManage, linkLimiter, controller.createEnrollmentLink);
+  router.get('/enrollment-links', canManage, controller.listEnrollmentLinks);
+  router.delete('/enrollment-links/:id', canManage, controller.revokeEnrollmentLink);
+  router.post(
+    '/enrollment-links/:id/reissue',
+    canManage,
+    linkLimiter,
+    controller.reissueEnrollmentLink,
   );
 
   return router;
