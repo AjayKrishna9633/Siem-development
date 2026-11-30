@@ -1,0 +1,38 @@
+{
+  "data": {
+    "affected_items": [
+      {
+        "os": {
+          "arch": "x86_64",
+          "build": "26200.9974",
+          "major": "10",
+          "minor": "0",
+          "name": "Microsoft Windows 11 Home Single Language",
+          "platform": "windows",
+          "uname": "Microsoft Windows 11 Home Single Language",
+          "version": "10.0.26200.9974"
+        },
+        "name": "test",
+        "registerIP": "any",
+        "id": "001",
+        "status": "active",
+        "ip": "10.20.25.70",
+        "node_name": "node01",
+        "status_code": 0,
+        "group": ["default"],
+        "dateAdd": "2026-11-30T04:55:03+00:00",
+        "version": "Wazuh v4.14.10",
+        "group_config_status": "synced",
+        "mergedSum": "e7c5c4c31c37ff20e25ba7c05c17a7e9",
+        "configSum": "ab73af41699f13fdd81903b5f23d8d00",
+        "manager": "wazuh-manager",
+        "lastKeepAlive": "2026-11-30T09:42:45+00:00"
+      }
+    ],
+    "total_affected_items": 1,
+    "total_failed_items": 0,
+    "failed_items": []
+  },
+  "message": "All selected agents information was returned",
+  "error": 0
+}

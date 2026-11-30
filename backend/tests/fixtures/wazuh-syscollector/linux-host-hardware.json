@@ -1,0 +1,29 @@
+{
+  "data": {
+    "affected_items": [
+      {
+        "cpu": {
+          "cores": 16,
+          "mhz": 2709,
+          "name": "11th Gen Intel(R) Core(TM) i7-11800H @ 2.30GHz"
+        },
+        "ram": {
+          "free": 6019416,
+          "total": 16219656,
+          "usage": 63
+        },
+        "scan": {
+          "id": 0,
+          "time": "2026-11-30T09:24:48+00:00"
+        },
+        "board_serial": "REDACTED0000",
+        "agent_id": "002"
+      }
+    ],
+    "total_affected_items": 1,
+    "total_failed_items": 0,
+    "failed_items": []
+  },
+  "message": "All specified syscollector information was returned",
+  "error": 0
+}

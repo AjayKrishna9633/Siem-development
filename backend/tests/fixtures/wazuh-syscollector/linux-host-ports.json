@@ -1,0 +1,119 @@
+{
+  "data": {
+    "affected_items": [
+      {
+        "local": {
+          "ip": "127.0.0.1",
+          "port": 631
+        },
+        "remote": {
+          "ip": "0.0.0.0",
+          "port": 0
+        },
+        "scan": {
+          "id": 0,
+          "time": "2026-11-30T06:23:06+00:00"
+        },
+        "inode": 30752,
+        "state": "listening",
+        "tx_queue": 0,
+        "process": "cupsd",
+        "pid": 3561,
+        "protocol": "tcp",
+        "rx_queue": 0,
+        "agent_id": "002"
+      },
+      {
+        "local": {
+          "ip": "::1",
+          "port": 631
+        },
+        "remote": {
+          "ip": "::",
+          "port": 0
+        },
+        "scan": {
+          "id": 0,
+          "time": "2026-11-30T06:23:07+00:00"
+        },
+        "inode": 30751,
+        "state": "listening",
+        "tx_queue": 0,
+        "process": "cupsd",
+        "pid": 3561,
+        "protocol": "tcp6",
+        "rx_queue": 0,
+        "agent_id": "002"
+      },
+      {
+        "local": {
+          "ip": "0.0.0.0",
+          "port": 43188
+        },
+        "remote": {
+          "ip": "0.0.0.0",
+          "port": 0
+        },
+        "scan": {
+          "id": 0,
+          "time": "2026-11-30T09:24:48+00:00"
+        },
+        "inode": 949211,
+        "tx_queue": 0,
+        "process": "msedge",
+        "pid": 9057,
+        "protocol": "udp",
+        "rx_queue": 0,
+        "agent_id": "002"
+      },
+      {
+        "local": {
+          "ip": "::",
+          "port": 46200
+        },
+        "remote": {
+          "ip": "::",
+          "port": 0
+        },
+        "scan": {
+          "id": 0,
+          "time": "2026-11-30T09:24:48+00:00"
+        },
+        "inode": 949213,
+        "tx_queue": 0,
+        "process": "msedge",
+        "pid": 9057,
+        "protocol": "udp6",
+        "rx_queue": 0,
+        "agent_id": "002"
+      },
+      {
+        "local": {
+          "ip": "10.20.24.231",
+          "port": 37774
+        },
+        "remote": {
+          "ip": "203.0.113.2",
+          "port": 443
+        },
+        "scan": {
+          "id": 0,
+          "time": "2026-11-30T09:24:48+00:00"
+        },
+        "inode": 949004,
+        "state": "established",
+        "tx_queue": 0,
+        "process": "msedge",
+        "pid": 9057,
+        "protocol": "tcp",
+        "rx_queue": 0,
+        "agent_id": "002"
+      }
+    ],
+    "total_affected_items": 82,
+    "total_failed_items": 0,
+    "failed_items": []
+  },
+  "message": "All specified syscollector information was returned",
+  "error": 0
+}
