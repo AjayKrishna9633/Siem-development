@@ -1,0 +1,323 @@
+{
+  "data": {
+    "affected_items": [
+      {
+        "rx": {
+          "bytes": 0,
+          "dropped": 0,
+          "errors": 0,
+          "packets": 0
+        },
+        "scan": {
+          "id": 0,
+          "time": "2026-11-30T09:24:48+00:00"
+        },
+        "tx": {
+          "bytes": 0,
+          "dropped": 42,
+          "errors": 0,
+          "packets": 0
+        },
+        "name": "br-a4072b7979cf",
+        "state": "down",
+        "mtu": 1500,
+        "type": "ethernet",
+        "mac": "02:00:00:00:00:08",
+        "agent_id": "002"
+      },
+      {
+        "rx": {
+          "bytes": 0,
+          "dropped": 0,
+          "errors": 0,
+          "packets": 0
+        },
+        "scan": {
+          "id": 0,
+          "time": "2026-11-30T09:24:48+00:00"
+        },
+        "tx": {
+          "bytes": 0,
+          "dropped": 42,
+          "errors": 0,
+          "packets": 0
+        },
+        "name": "br-b4344fbe1ad9",
+        "state": "down",
+        "mtu": 1500,
+        "type": "ethernet",
+        "mac": "02:00:00:00:00:09",
+        "agent_id": "002"
+      },
+      {
+        "rx": {
+          "bytes": 476,
+          "dropped": 0,
+          "errors": 0,
+          "packets": 17
+        },
+        "scan": {
+          "id": 0,
+          "time": "2026-11-30T09:24:48+00:00"
+        },
+        "tx": {
+          "bytes": 232525,
+          "dropped": 3,
+          "errors": 0,
+          "packets": 1143
+        },
+        "name": "br-0836bb3f82d1",
+        "state": "up",
+        "mtu": 1500,
+        "type": "ethernet",
+        "mac": "02:00:00:00:00:0a",
+        "agent_id": "002"
+      },
+      {
+        "rx": {
+          "bytes": 0,
+          "dropped": 0,
+          "errors": 0,
+          "packets": 0
+        },
+        "scan": {
+          "id": 0,
+          "time": "2026-11-30T09:24:48+00:00"
+        },
+        "tx": {
+          "bytes": 0,
+          "dropped": 42,
+          "errors": 0,
+          "packets": 0
+        },
+        "name": "br-2560abea2f30",
+        "state": "down",
+        "mtu": 1500,
+        "type": "ethernet",
+        "mac": "02:00:00:00:00:0b",
+        "agent_id": "002"
+      },
+      {
+        "rx": {
+          "bytes": 19360,
+          "dropped": 0,
+          "errors": 0,
+          "packets": 81
+        },
+        "scan": {
+          "id": 0,
+          "time": "2026-11-30T09:24:48+00:00"
+        },
+        "tx": {
+          "bytes": 278453,
+          "dropped": 0,
+          "errors": 0,
+          "packets": 1279
+        },
+        "name": "veth7a0d6cd",
+        "state": "up",
+        "mtu": 1500,
+        "type": "ethernet",
+        "mac": "02:00:00:00:00:0c",
+        "agent_id": "002"
+      },
+      {
+        "rx": {
+          "bytes": 6284,
+          "dropped": 0,
+          "errors": 0,
+          "packets": 52
+        },
+        "scan": {
+          "id": 0,
+          "time": "2026-11-30T09:24:48+00:00"
+        },
+        "tx": {
+          "bytes": 235701,
+          "dropped": 26,
+          "errors": 0,
+          "packets": 1118
+        },
+        "name": "docker0",
+        "state": "up",
+        "mtu": 1500,
+        "type": "ethernet",
+        "mac": "02:00:00:00:00:0d",
+        "agent_id": "002"
+      },
+      {
+        "rx": {
+          "bytes": 126,
+          "dropped": 0,
+          "errors": 0,
+          "packets": 3
+        },
+        "scan": {
+          "id": 0,
+          "time": "2026-11-30T09:24:48+00:00"
+        },
+        "tx": {
+          "bytes": 240704,
+          "dropped": 0,
+          "errors": 0,
+          "packets": 1213
+        },
+        "name": "vethac98af4",
+        "state": "up",
+        "mtu": 1500,
+        "type": "ethernet",
+        "mac": "02:00:00:00:00:0e",
+        "agent_id": "002"
+      },
+      {
+        "rx": {
+          "bytes": 37959,
+          "dropped": 0,
+          "errors": 0,
+          "packets": 71
+        },
+        "scan": {
+          "id": 0,
+          "time": "2026-11-30T09:24:48+00:00"
+        },
+        "tx": {
+          "bytes": 259938,
+          "dropped": 0,
+          "errors": 0,
+          "packets": 1291
+        },
+        "name": "vetha1c3bea",
+        "state": "up",
+        "mtu": 1500,
+        "type": "ethernet",
+        "mac": "02:00:00:00:00:0f",
+        "agent_id": "002"
+      },
+      {
+        "rx": {
+          "bytes": 0,
+          "dropped": 0,
+          "errors": 0,
+          "packets": 0
+        },
+        "scan": {
+          "id": 0,
+          "time": "2026-11-30T06:23:06+00:00"
+        },
+        "tx": {
+          "bytes": 0,
+          "dropped": 0,
+          "errors": 0,
+          "packets": 0
+        },
+        "name": "enp92s0",
+        "state": "down",
+        "mtu": 1500,
+        "type": "ethernet",
+        "mac": "02:00:00:00:00:10",
+        "agent_id": "002"
+      },
+      {
+        "rx": {
+          "bytes": 3386,
+          "dropped": 0,
+          "errors": 0,
+          "packets": 24
+        },
+        "scan": {
+          "id": 0,
+          "time": "2026-11-30T09:24:48+00:00"
+        },
+        "tx": {
+          "bytes": 229189,
+          "dropped": 0,
+          "errors": 0,
+          "packets": 1100
+        },
+        "name": "veth01674c9",
+        "state": "up",
+        "mtu": 1500,
+        "type": "ethernet",
+        "mac": "02:00:00:00:00:11",
+        "agent_id": "002"
+      },
+      {
+        "rx": {
+          "bytes": 10536536,
+          "dropped": 0,
+          "errors": 0,
+          "packets": 54650
+        },
+        "scan": {
+          "id": 0,
+          "time": "2026-11-30T09:24:48+00:00"
+        },
+        "tx": {
+          "bytes": 11613764,
+          "dropped": 0,
+          "errors": 0,
+          "packets": 50256
+        },
+        "name": "veth322b351",
+        "state": "up",
+        "mtu": 1500,
+        "type": "ethernet",
+        "mac": "02:00:00:00:00:12",
+        "agent_id": "002"
+      },
+      {
+        "rx": {
+          "bytes": 2147483647,
+          "dropped": 0,
+          "errors": 0,
+          "packets": 1988950
+        },
+        "scan": {
+          "id": 0,
+          "time": "2026-11-30T09:24:48+00:00"
+        },
+        "tx": {
+          "bytes": 67487118,
+          "dropped": 2,
+          "errors": 0,
+          "packets": 243661
+        },
+        "name": "wlp0s20f3",
+        "state": "up",
+        "mtu": 1500,
+        "type": "ethernet",
+        "mac": "02:00:00:00:00:13",
+        "agent_id": "002"
+      },
+      {
+        "rx": {
+          "bytes": 11372882,
+          "dropped": 0,
+          "errors": 0,
+          "packets": 49042
+        },
+        "scan": {
+          "id": 0,
+          "time": "2026-11-30T09:24:48+00:00"
+        },
+        "tx": {
+          "bytes": 10777286,
+          "dropped": 0,
+          "errors": 0,
+          "packets": 55862
+        },
+        "name": "vetha9f81a7",
+        "state": "up",
+        "mtu": 1500,
+        "type": "ethernet",
+        "mac": "02:00:00:00:00:14",
+        "agent_id": "002"
+      }
+    ],
+    "total_affected_items": 13,
+    "total_failed_items": 0,
+    "failed_items": []
+  },
+  "message": "All specified syscollector information was returned",
+  "error": 0
+}

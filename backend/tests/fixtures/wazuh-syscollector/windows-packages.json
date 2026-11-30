@@ -1,0 +1,238 @@
+{
+  "data": {
+    "affected_items": [
+      {
+        "scan": {
+          "id": 0,
+          "time": "2026-11-30T05:06:49+00:00"
+        },
+        "name": "npm",
+        "description": "a package manager for JavaScript",
+        "location": "C:\\Program Files\\nodejs\\node_modules\\npm\\package.json",
+        "version": "11.16.0",
+        "size": 0,
+        "source": "https://docs.npmjs.com/",
+        "install_time": " ",
+        "architecture": " ",
+        "priority": " ",
+        "section": " ",
+        "vendor": " ",
+        "format": "npm",
+        "agent_id": "001"
+      },
+      {
+        "scan": {
+          "id": 0,
+          "time": "2026-11-30T05:06:51+00:00"
+        },
+        "name": "Microsoft Windows Application Compatibility Fix Database",
+        "description": " ",
+        "location": " ",
+        "version": " ",
+        "size": 0,
+        "source": " ",
+        "install_time": "2026-09-02T01:53:56+00:00",
+        "architecture": "x86_64",
+        "priority": " ",
+        "section": " ",
+        "vendor": " ",
+        "format": "win",
+        "agent_id": "001"
+      },
+      {
+        "scan": {
+          "id": 0,
+          "time": "2026-11-30T05:06:52+00:00"
+        },
+        "name": "Proton VPN",
+        "description": " ",
+        "location": "C:\\Program Files\\Proton\\VPN\\",
+        "version": "5.1.9",
+        "size": 0,
+        "source": " ",
+        "install_time": "2026-11-21T04:32:43+00:00",
+        "architecture": "x86_64",
+        "priority": " ",
+        "section": " ",
+        "vendor": "Proton AG",
+        "format": "win",
+        "agent_id": "001"
+      },
+      {
+        "scan": {
+          "id": 0,
+          "time": "2026-11-30T05:06:53+00:00"
+        },
+        "name": "express-generator",
+        "description": "Express' application generator",
+        "location": "C:\\Users\\labuser\\AppData\\Roaming\\npm\\node_modules\\express-generator\\package.json",
+        "version": "4.16.1",
+        "size": 0,
+        "source": " ",
+        "install_time": " ",
+        "architecture": " ",
+        "priority": " ",
+        "section": " ",
+        "vendor": " ",
+        "format": "npm",
+        "agent_id": "001"
+      },
+      {
+        "scan": {
+          "id": 0,
+          "time": "2026-11-30T05:06:54+00:00"
+        },
+        "name": "Figma",
+        "description": " ",
+        "location": "C:\\Users\\labuser\\AppData\\Local\\Figma",
+        "version": "126.8.18",
+        "size": 0,
+        "source": " ",
+        "install_time": "2026-09-07T05:23:12+00:00",
+        "architecture": " ",
+        "priority": " ",
+        "section": " ",
+        "vendor": "Figma, Inc.",
+        "format": "win",
+        "agent_id": "001"
+      },
+      {
+        "scan": {
+          "id": 0,
+          "time": "2026-11-30T05:06:55+00:00"
+        },
+        "name": "Obsidian",
+        "description": " ",
+        "location": " ",
+        "version": "1.12.7",
+        "size": 0,
+        "source": " ",
+        "install_time": "2026-08-14T15:21:33+00:00",
+        "architecture": "x86_64",
+        "priority": " ",
+        "section": " ",
+        "vendor": "Obsidian",
+        "format": "win",
+        "agent_id": "001"
+      },
+      {
+        "scan": {
+          "id": 0,
+          "time": "2026-11-30T05:06:56+00:00"
+        },
+        "name": "Kreo Hive 98",
+        "description": " ",
+        "location": " ",
+        "version": "1.0.0.0",
+        "size": 0,
+        "source": " ",
+        "install_time": "2026-08-14T15:23:33+00:00",
+        "architecture": " ",
+        "priority": " ",
+        "section": " ",
+        "vendor": "Kreo Tech",
+        "format": "win",
+        "agent_id": "001"
+      },
+      {
+        "scan": {
+          "id": 0,
+          "time": "2026-11-30T05:06:57+00:00"
+        },
+        "name": "Fellou",
+        "description": " ",
+        "location": " ",
+        "version": "2.4.1",
+        "size": 0,
+        "source": " ",
+        "install_time": "2026-08-14T15:21:33+00:00",
+        "architecture": "x86_64",
+        "priority": " ",
+        "section": " ",
+        "vendor": " ",
+        "format": "win",
+        "agent_id": "001"
+      },
+      {
+        "scan": {
+          "id": 0,
+          "time": "2026-11-30T05:06:58+00:00"
+        },
+        "name": "Windows Web Experience Pack",
+        "description": " ",
+        "location": "C:\\Program Files\\WindowsApps\\MicrosoftWindows.Client.WebExperience_526.28801.60.0_x64__cw5n1h2txyewy",
+        "version": "526.28801.60.0",
+        "size": 0,
+        "source": " ",
+        "install_time": " ",
+        "architecture": "x86_64",
+        "priority": " ",
+        "section": " ",
+        "format": "win",
+        "agent_id": "001"
+      },
+      {
+        "scan": {
+          "id": 0,
+          "time": "2026-11-30T05:07:02+00:00"
+        },
+        "name": "corepack",
+        "description": " ",
+        "location": "C:\\Program Files\\nodejs\\node_modules\\corepack\\package.json",
+        "version": "0.35.0",
+        "size": 0,
+        "source": "https://github.com/nodejs/corepack#readme",
+        "install_time": " ",
+        "architecture": " ",
+        "priority": " ",
+        "section": " ",
+        "vendor": " ",
+        "format": "npm",
+        "agent_id": "001"
+      },
+      {
+        "scan": {
+          "id": 0,
+          "time": "2026-11-30T05:07:18+00:00"
+        },
+        "name": "Claude",
+        "description": " ",
+        "location": "C:\\Program Files\\WindowsApps\\Claude_6.28899.6.0_x64__pzs8sxrjxfjjc",
+        "version": "6.28899.6.0",
+        "size": 0,
+        "source": " ",
+        "install_time": " ",
+        "architecture": "x86_64",
+        "priority": " ",
+        "section": " ",
+        "vendor": "Anthropic, PBC",
+        "format": "win",
+        "agent_id": "001"
+      },
+      {
+        "scan": {
+          "id": 0,
+          "time": "2026-11-30T05:07:20+00:00"
+        },
+        "name": "Riot Client",
+        "description": " ",
+        "location": "C:/Riot Games/Riot Client",
+        "version": " ",
+        "size": 0,
+        "source": " ",
+        "install_time": "2026-08-14T15:23:33+00:00",
+        "architecture": " ",
+        "priority": " ",
+        "section": " ",
+        "vendor": "Riot Games, Inc",
+        "format": "win",
+        "agent_id": "001"
+      }
+    ],
+    "total_affected_items": 171,
+    "total_failed_items": 0,
+    "failed_items": []
+  },
+  "message": "All specified syscollector information was returned",
+  "error": 0
+}

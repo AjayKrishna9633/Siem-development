@@ -1,0 +1,35 @@
+{
+  "data": {
+    "affected_items": [
+      {
+        "rx": {
+          "bytes": 72034489,
+          "dropped": 0,
+          "errors": 0,
+          "packets": 52850
+        },
+        "scan": {
+          "id": 0,
+          "time": "2026-11-30T07:03:10+00:00"
+        },
+        "tx": {
+          "bytes": 3374046,
+          "dropped": 0,
+          "errors": 0,
+          "packets": 37524
+        },
+        "name": "eth0",
+        "type": "ethernet",
+        "state": "up",
+        "mac": "02:00:00:00:00:01",
+        "mtu": 1500,
+        "agent_id": "001"
+      }
+    ],
+    "total_affected_items": 1,
+    "total_failed_items": 0,
+    "failed_items": []
+  },
+  "message": "All specified syscollector information was returned",
+  "error": 0
+}

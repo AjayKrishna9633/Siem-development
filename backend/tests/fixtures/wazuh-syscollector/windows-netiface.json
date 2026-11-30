@@ -1,0 +1,211 @@
+{
+  "data": {
+    "affected_items": [
+      {
+        "rx": {
+          "bytes": 0,
+          "dropped": 0,
+          "errors": 0,
+          "packets": 0
+        },
+        "scan": {
+          "id": 0,
+          "time": "2026-11-30T05:06:48+00:00"
+        },
+        "tx": {
+          "bytes": 0,
+          "dropped": 0,
+          "errors": 0,
+          "packets": 0
+        },
+        "name": "Bluetooth Network Connection",
+        "state": "down",
+        "adapter": "Bluetooth Device (Personal Area Network)",
+        "mtu": 1500,
+        "type": "ethernet",
+        "mac": "02:00:00:00:00:01",
+        "agent_id": "001"
+      },
+      {
+        "rx": {
+          "bytes": 0,
+          "dropped": 0,
+          "errors": 0,
+          "packets": 0
+        },
+        "scan": {
+          "id": 0,
+          "time": "2026-11-30T05:06:48+00:00"
+        },
+        "tx": {
+          "bytes": 0,
+          "dropped": 0,
+          "errors": 0,
+          "packets": 0
+        },
+        "name": "Ethernet 4",
+        "state": "up",
+        "adapter": "VirtualBox Host-Only Ethernet Adapter",
+        "mtu": 1500,
+        "type": "ethernet",
+        "mac": "02:00:00:00:00:02",
+        "agent_id": "001"
+      },
+      {
+        "rx": {
+          "bytes": 48773,
+          "dropped": 0,
+          "errors": 0,
+          "packets": 605
+        },
+        "scan": {
+          "id": 0,
+          "time": "2026-11-30T09:10:06+00:00"
+        },
+        "tx": {
+          "bytes": 3591567,
+          "dropped": 0,
+          "errors": 0,
+          "packets": 19905
+        },
+        "name": "vEthernet (WSL (Hyper-V firewall))",
+        "state": "up",
+        "adapter": "Hyper-V Virtual Ethernet Adapter",
+        "mtu": 1500,
+        "type": "ethernet",
+        "mac": "02:00:00:00:00:03",
+        "agent_id": "001"
+      },
+      {
+        "rx": {
+          "bytes": 0,
+          "dropped": 0,
+          "errors": 0,
+          "packets": 0
+        },
+        "scan": {
+          "id": 0,
+          "time": "2026-11-30T05:06:48+00:00"
+        },
+        "tx": {
+          "bytes": 0,
+          "dropped": 0,
+          "errors": 0,
+          "packets": 0
+        },
+        "name": "Loopback Pseudo-Interface 1",
+        "state": "up",
+        "adapter": "Software Loopback Interface 1",
+        "mtu": 4294967295,
+        "type": " ",
+        "mac": "00:00:00:00:00:00",
+        "agent_id": "001"
+      },
+      {
+        "rx": {
+          "bytes": 0,
+          "dropped": 0,
+          "errors": 0,
+          "packets": 0
+        },
+        "scan": {
+          "id": 0,
+          "time": "2026-11-30T05:06:48+00:00"
+        },
+        "tx": {
+          "bytes": 0,
+          "dropped": 0,
+          "errors": 0,
+          "packets": 0
+        },
+        "name": "Local Area Connection* 1",
+        "state": "down",
+        "adapter": "Microsoft Wi-Fi Direct Virtual Adapter",
+        "mtu": 1500,
+        "type": "wireless",
+        "mac": "02:00:00:00:00:04",
+        "agent_id": "001"
+      },
+      {
+        "rx": {
+          "bytes": 0,
+          "dropped": 0,
+          "errors": 0,
+          "packets": 0
+        },
+        "scan": {
+          "id": 0,
+          "time": "2026-11-30T09:10:06+00:00"
+        },
+        "tx": {
+          "bytes": 0,
+          "dropped": 0,
+          "errors": 0,
+          "packets": 0
+        },
+        "name": "Local Area Connection* 2",
+        "state": "down",
+        "adapter": "Microsoft Wi-Fi Direct Virtual Adapter #2",
+        "mtu": 1500,
+        "type": "wireless",
+        "mac": "02:00:00:00:00:05",
+        "agent_id": "001"
+      },
+      {
+        "rx": {
+          "bytes": 0,
+          "dropped": 0,
+          "errors": 0,
+          "packets": 0
+        },
+        "scan": {
+          "id": 0,
+          "time": "2026-11-30T05:06:49+00:00"
+        },
+        "tx": {
+          "bytes": 0,
+          "dropped": 0,
+          "errors": 0,
+          "packets": 0
+        },
+        "name": "Ethernet",
+        "state": "down",
+        "adapter": "Realtek PCIe GbE Family Controller",
+        "mtu": 1500,
+        "type": "ethernet",
+        "mac": "02:00:00:00:00:06",
+        "agent_id": "001"
+      },
+      {
+        "rx": {
+          "bytes": 1066067186,
+          "dropped": 0,
+          "errors": 0,
+          "packets": 872792
+        },
+        "scan": {
+          "id": 0,
+          "time": "2026-11-30T09:10:06+00:00"
+        },
+        "tx": {
+          "bytes": 110385426,
+          "dropped": 0,
+          "errors": 0,
+          "packets": 259398
+        },
+        "name": "Wi-Fi",
+        "state": "up",
+        "adapter": "Intel(R) Wi-Fi 6 AX201 160MHz",
+        "mtu": 1500,
+        "type": "wireless",
+        "mac": "02:00:00:00:00:07",
+        "agent_id": "001"
+      }
+    ],
+    "total_affected_items": 8,
+    "total_failed_items": 0,
+    "failed_items": []
+  },
+  "message": "All specified syscollector information was returned",
+  "error": 0
+}

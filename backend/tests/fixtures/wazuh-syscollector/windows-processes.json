@@ -1,0 +1,103 @@
+{
+  "data": {
+    "affected_items": [
+      {
+        "scan": {
+          "id": 0,
+          "time": "2026-11-30T09:10:06+00:00"
+        },
+        "name": "sihost.exe",
+        "utime": 3,
+        "start_time": 1796012639,
+        "session": 5,
+        "vm_size": 32944128,
+        "stime": 5,
+        "nlwp": 12,
+        "size": 8437760,
+        "cmd": "sihost.exe",
+        "pid": "18356",
+        "ppid": 2712,
+        "priority": 8,
+        "agent_id": "001"
+      },
+      {
+        "scan": {
+          "id": 0,
+          "time": "2026-11-30T07:08:13+00:00"
+        },
+        "name": "conhost.exe",
+        "argvs": "0x4",
+        "utime": 0,
+        "start_time": 1796012938,
+        "session": 5,
+        "vm_size": 3203072,
+        "stime": 0,
+        "nlwp": 3,
+        "size": 1839104,
+        "cmd": "\\??\\C:\\WINDOWS\\system32\\conhost.exe 0x4",
+        "pid": "6060",
+        "ppid": 7680,
+        "priority": 8,
+        "agent_id": "001"
+      },
+      {
+        "scan": {
+          "id": 0,
+          "time": "2026-11-30T09:10:06+00:00"
+        },
+        "name": "taskhostw.exe",
+        "pgrp": 0,
+        "share": 0,
+        "processor": 0,
+        "utime": 0,
+        "start_time": 1796029231,
+        "tty": 0,
+        "session": 0,
+        "vm_size": 14635008,
+        "nice": 0,
+        "resident": 0,
+        "stime": 0,
+        "nlwp": 3,
+        "size": 2269184,
+        "tgid": 0,
+        "cmd": "taskhostw.exe",
+        "pid": "5636",
+        "ppid": 3264,
+        "priority": 6,
+        "agent_id": "001"
+      },
+      {
+        "scan": {
+          "id": 0,
+          "time": "2026-11-30T09:10:06+00:00"
+        },
+        "name": "svchost.exe",
+        "pgrp": 0,
+        "argvs": "-k GPSvcGroup",
+        "share": 0,
+        "processor": 0,
+        "utime": 0,
+        "start_time": 1796029473,
+        "tty": 0,
+        "session": 0,
+        "vm_size": 12230656,
+        "nice": 0,
+        "resident": 0,
+        "stime": 0,
+        "nlwp": 7,
+        "size": 1994752,
+        "tgid": 0,
+        "cmd": "C:\\WINDOWS\\system32\\svchost.exe -k GPSvcGroup",
+        "pid": "35988",
+        "ppid": 1316,
+        "priority": 8,
+        "agent_id": "001"
+      }
+    ],
+    "total_affected_items": 375,
+    "total_failed_items": 0,
+    "failed_items": []
+  },
+  "message": "All specified syscollector information was returned",
+  "error": 0
+}

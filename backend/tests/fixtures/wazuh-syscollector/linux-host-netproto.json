@@ -1,0 +1,161 @@
+{
+  "data": {
+    "affected_items": [
+      {
+        "scan": {
+          "id": 0
+        },
+        "dhcp": "unknown",
+        "iface": "vetha9f81a7",
+        "type": "ipv6",
+        "gateway": " ",
+        "agent_id": "002"
+      },
+      {
+        "scan": {
+          "id": 0
+        },
+        "dhcp": "unknown",
+        "iface": "vetha1c3bea",
+        "type": "ipv6",
+        "gateway": " ",
+        "agent_id": "002"
+      },
+      {
+        "scan": {
+          "id": 0
+        },
+        "dhcp": "unknown",
+        "iface": "veth01674c9",
+        "type": "ipv6",
+        "gateway": " ",
+        "agent_id": "002"
+      },
+      {
+        "scan": {
+          "id": 0
+        },
+        "dhcp": "unknown",
+        "iface": "br-a4072b7979cf",
+        "type": "ipv4",
+        "gateway": " ",
+        "agent_id": "002"
+      },
+      {
+        "scan": {
+          "id": 0
+        },
+        "dhcp": "unknown",
+        "iface": "br-2560abea2f30",
+        "type": "ipv4",
+        "gateway": " ",
+        "agent_id": "002"
+      },
+      {
+        "scan": {
+          "id": 0
+        },
+        "dhcp": "unknown",
+        "iface": "veth7a0d6cd",
+        "type": "ipv6",
+        "gateway": " ",
+        "agent_id": "002"
+      },
+      {
+        "scan": {
+          "id": 0
+        },
+        "dhcp": "unknown",
+        "iface": "br-b4344fbe1ad9",
+        "type": "ipv4",
+        "gateway": " ",
+        "agent_id": "002"
+      },
+      {
+        "scan": {
+          "id": 0
+        },
+        "dhcp": "unknown",
+        "iface": "br-0836bb3f82d1",
+        "type": "ipv4",
+        "gateway": " ",
+        "agent_id": "002"
+      },
+      {
+        "scan": {
+          "id": 0
+        },
+        "dhcp": "unknown",
+        "iface": "wlp0s20f3",
+        "type": "ipv6",
+        "gateway": "10.20.24.1",
+        "agent_id": "002"
+      },
+      {
+        "scan": {
+          "id": 0
+        },
+        "dhcp": "unknown",
+        "iface": "br-0836bb3f82d1",
+        "type": "ipv6",
+        "gateway": " ",
+        "agent_id": "002"
+      },
+      {
+        "scan": {
+          "id": 0
+        },
+        "dhcp": "unknown",
+        "iface": "docker0",
+        "type": "ipv6",
+        "gateway": " ",
+        "agent_id": "002"
+      },
+      {
+        "scan": {
+          "id": 0
+        },
+        "dhcp": "unknown",
+        "iface": "docker0",
+        "type": "ipv4",
+        "gateway": " ",
+        "agent_id": "002"
+      },
+      {
+        "scan": {
+          "id": 0
+        },
+        "dhcp": "unknown",
+        "iface": "veth322b351",
+        "type": "ipv6",
+        "gateway": " ",
+        "agent_id": "002"
+      },
+      {
+        "scan": {
+          "id": 0
+        },
+        "dhcp": "unknown",
+        "iface": "vethac98af4",
+        "type": "ipv6",
+        "gateway": " ",
+        "agent_id": "002"
+      },
+      {
+        "scan": {
+          "id": 0
+        },
+        "dhcp": "unknown",
+        "iface": "wlp0s20f3",
+        "type": "ipv4",
+        "gateway": "10.20.24.1",
+        "agent_id": "002"
+      }
+    ],
+    "total_affected_items": 15,
+    "total_failed_items": 0,
+    "failed_items": []
+  },
+  "message": "All specified syscollector information was returned",
+  "error": 0
+}

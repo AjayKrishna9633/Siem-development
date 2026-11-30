@@ -1,0 +1,77 @@
+{
+  "data": {
+    "affected_items": [
+      {
+        "local": {
+          "ip": "127.0.0.11",
+          "port": 38993
+        },
+        "remote": {
+          "ip": "0.0.0.0",
+          "port": 0
+        },
+        "scan": {
+          "id": 0,
+          "time": "2026-11-30T07:02:19+00:00"
+        },
+        "inode": 10145,
+        "process": " ",
+        "protocol": "tcp",
+        "rx_queue": 0,
+        "tx_queue": 0,
+        "state": "listening",
+        "pid": 0,
+        "agent_id": "001"
+      },
+      {
+        "local": {
+          "ip": "172.22.0.3",
+          "port": 37547
+        },
+        "remote": {
+          "ip": "172.22.0.2",
+          "port": 1514
+        },
+        "scan": {
+          "id": 0,
+          "time": "2026-11-30T07:05:10+00:00"
+        },
+        "inode": 99796,
+        "process": " ",
+        "protocol": "tcp",
+        "rx_queue": 0,
+        "tx_queue": 0,
+        "state": "established",
+        "pid": 0,
+        "agent_id": "001"
+      },
+      {
+        "local": {
+          "ip": "172.22.0.3",
+          "port": 42212
+        },
+        "remote": {
+          "ip": "91.189.92.22",
+          "port": 80
+        },
+        "scan": {
+          "id": 0,
+          "time": "2026-11-30T07:05:10+00:00"
+        },
+        "inode": 0,
+        "process": " ",
+        "protocol": "tcp",
+        "rx_queue": 0,
+        "tx_queue": 0,
+        "state": "time_wait",
+        "pid": 0,
+        "agent_id": "001"
+      }
+    ],
+    "total_affected_items": 5,
+    "total_failed_items": 0,
+    "failed_items": []
+  },
+  "message": "All specified syscollector information was returned",
+  "error": 0
+}

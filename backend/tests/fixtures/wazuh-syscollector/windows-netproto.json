@@ -1,0 +1,111 @@
+{
+  "data": {
+    "affected_items": [
+      {
+        "scan": {
+          "id": 0
+        },
+        "dhcp": "disabled",
+        "iface": "Ethernet 4",
+        "type": "ipv4",
+        "gateway": " ",
+        "agent_id": "001"
+      },
+      {
+        "scan": {
+          "id": 0
+        },
+        "dhcp": "disabled",
+        "iface": "vEthernet (WSL (Hyper-V firewall))",
+        "type": "ipv4",
+        "gateway": " ",
+        "agent_id": "001"
+      },
+      {
+        "scan": {
+          "id": 0
+        },
+        "dhcp": "disabled",
+        "iface": "Local Area Connection* 2",
+        "type": "ipv4",
+        "gateway": " ",
+        "agent_id": "001"
+      },
+      {
+        "scan": {
+          "id": 0
+        },
+        "dhcp": "enabled",
+        "iface": "Ethernet",
+        "type": "ipv4",
+        "gateway": " ",
+        "agent_id": "001"
+      },
+      {
+        "scan": {
+          "id": 0
+        },
+        "dhcp": "disabled",
+        "iface": "Loopback Pseudo-Interface 1",
+        "type": "ipv4",
+        "gateway": " ",
+        "agent_id": "001"
+      },
+      {
+        "scan": {
+          "id": 0
+        },
+        "dhcp": "disabled",
+        "iface": "vEthernet (WSL (Hyper-V firewall))",
+        "type": "ipv6",
+        "gateway": " ",
+        "agent_id": "001"
+      },
+      {
+        "scan": {
+          "id": 0
+        },
+        "dhcp": "disabled",
+        "iface": "Wi-Fi",
+        "type": "ipv4",
+        "gateway": "10.20.24.1",
+        "agent_id": "001"
+      },
+      {
+        "scan": {
+          "id": 0
+        },
+        "dhcp": "disabled",
+        "iface": "Loopback Pseudo-Interface 1",
+        "type": "ipv6",
+        "gateway": " ",
+        "agent_id": "001"
+      },
+      {
+        "scan": {
+          "id": 0
+        },
+        "dhcp": "enabled",
+        "iface": "Bluetooth Network Connection",
+        "type": "ipv4",
+        "gateway": " ",
+        "agent_id": "001"
+      },
+      {
+        "scan": {
+          "id": 0
+        },
+        "dhcp": "enabled",
+        "iface": "Local Area Connection* 1",
+        "type": "ipv4",
+        "gateway": " ",
+        "agent_id": "001"
+      }
+    ],
+    "total_affected_items": 10,
+    "total_failed_items": 0,
+    "failed_items": []
+  },
+  "message": "All specified syscollector information was returned",
+  "error": 0
+}

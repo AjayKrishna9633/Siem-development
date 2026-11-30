@@ -1,0 +1,137 @@
+{
+  "data": {
+    "affected_items": [
+      {
+        "scan_time": "2026-11-30T05:06:48+00:00",
+        "hotfix": "KB2267602",
+        "scan_id": 0,
+        "agent_id": "001"
+      },
+      {
+        "scan_time": "2026-11-30T05:06:48+00:00",
+        "hotfix": "KB2468871",
+        "scan_id": 0,
+        "agent_id": "001"
+      },
+      {
+        "scan_time": "2026-11-30T05:06:48+00:00",
+        "hotfix": "KB2478063",
+        "scan_id": 0,
+        "agent_id": "001"
+      },
+      {
+        "scan_time": "2026-11-30T05:06:48+00:00",
+        "hotfix": "KB2533523",
+        "scan_id": 0,
+        "agent_id": "001"
+      },
+      {
+        "scan_time": "2026-11-30T05:06:48+00:00",
+        "hotfix": "KB2544514",
+        "scan_id": 0,
+        "agent_id": "001"
+      },
+      {
+        "scan_time": "2026-11-30T05:06:49+00:00",
+        "hotfix": "KB2600211",
+        "scan_id": 0,
+        "agent_id": "001"
+      },
+      {
+        "scan_time": "2026-11-30T05:06:48+00:00",
+        "hotfix": "KB2565063",
+        "scan_id": 0,
+        "agent_id": "001"
+      },
+      {
+        "scan_time": "2026-11-30T05:06:49+00:00",
+        "hotfix": "KB2600217",
+        "scan_id": 0,
+        "agent_id": "001"
+      },
+      {
+        "scan_time": "2026-11-30T05:06:49+00:00",
+        "hotfix": "KB4052623",
+        "scan_id": 0,
+        "agent_id": "001"
+      },
+      {
+        "scan_time": "2026-11-30T05:06:49+00:00",
+        "hotfix": "KB5007651",
+        "scan_id": 0,
+        "agent_id": "001"
+      },
+      {
+        "scan_time": "2026-11-30T05:06:49+00:00",
+        "hotfix": "KB5043080",
+        "scan_id": 0,
+        "agent_id": "001"
+      },
+      {
+        "scan_time": "2026-11-30T05:06:49+00:00",
+        "hotfix": "KB5054156",
+        "scan_id": 0,
+        "agent_id": "001"
+      },
+      {
+        "scan_time": "2026-11-30T05:06:49+00:00",
+        "hotfix": "KB5066128",
+        "scan_id": 0,
+        "agent_id": "001"
+      },
+      {
+        "scan_time": "2026-11-30T05:06:49+00:00",
+        "hotfix": "KB5124008",
+        "scan_id": 0,
+        "agent_id": "001"
+      },
+      {
+        "scan_time": "2026-11-30T05:06:49+00:00",
+        "hotfix": "KB5126052",
+        "scan_id": 0,
+        "agent_id": "001"
+      },
+      {
+        "scan_time": "2026-11-30T05:06:50+00:00",
+        "hotfix": "KB5127648",
+        "scan_id": 0,
+        "agent_id": "001"
+      },
+      {
+        "scan_time": "2026-11-30T05:06:50+00:00",
+        "hotfix": "KB5127690",
+        "scan_id": 0,
+        "agent_id": "001"
+      },
+      {
+        "scan_time": "2026-11-30T05:06:50+00:00",
+        "hotfix": "KB5129195",
+        "scan_id": 0,
+        "agent_id": "001"
+      },
+      {
+        "scan_time": "2026-11-30T05:06:50+00:00",
+        "hotfix": "KB5132061",
+        "scan_id": 0,
+        "agent_id": "001"
+      },
+      {
+        "scan_time": "2026-11-30T05:06:50+00:00",
+        "hotfix": "KB5132688",
+        "scan_id": 0,
+        "agent_id": "001"
+      },
+      {
+        "scan_time": "2026-11-30T05:06:50+00:00",
+        "hotfix": "KB890830",
+        "scan_id": 0,
+        "agent_id": "001"
+      }
+    ],
+    "total_affected_items": 21,
+    "total_failed_items": 0,
+    "failed_items": []
+  },
+  "message": "All specified syscollector information was returned",
+  "error": 0
+}

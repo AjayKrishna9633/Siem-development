@@ -1,0 +1,4 @@
+{
+  "title": "Bad Request",
+  "detail": "'abc' is not a 'numbers'. Failed validating 'format' in schema: {'description': 'Agent ID', 'format': 'numbers', 'minLength': 3, 'type': 'string'}. On instance: 'abc'"
+}

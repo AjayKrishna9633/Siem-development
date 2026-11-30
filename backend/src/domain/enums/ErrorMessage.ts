@@ -49,6 +49,7 @@ export enum ErrorMessage {
   ENROLLMENT_PASSWORD_INVALID = 'WAZUH_ENROLLMENT_PASSWORD must be 20 to 128 characters: letters, digits and - _ . : @ + = ! # ,',
   ENROLLMENT_PASSWORD_MISSING = 'Set WAZUH_ENROLLMENT_PASSWORD in .env, then restart SIEMple',
   AGENT_GROUP_NOT_FOUND = 'This group does not exist in Wazuh',
+  AGENT_NOT_FOUND = 'This agent does not exist in Wazuh. It may have been removed',
   AGENT_NAME_TAKEN = 'An agent with this name is already registered. Choose another name, or remove the old agent in Wazuh first',
   AGENT_MANAGER_UNAVAILABLE = "SIEMple can't reach the Wazuh manager. Check that the wazuh-manager service is running and the WAZUH_API_* settings are correct",
   TOO_MANY_ENROLLMENT_CHECKS = 'Checking too often. Wait a few seconds and try again',
