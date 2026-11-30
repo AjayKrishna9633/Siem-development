@@ -11,7 +11,7 @@ import {
   ResetPassword,
 } from '@/features/auth';
 import { AuditLogsPage } from '@/features/audit';
-import { AddAgentPage, AgentsPage } from '@/features/agents';
+import { AddAgentPage, AgentDetailPage, AgentsPage } from '@/features/agents';
 import { EmailSettingsPage } from '@/features/email-settings';
 import { AppShell } from './layout/AppShell.tsx';
 import { Unauthorized } from '@/pages/Unauthorized.tsx';
@@ -82,6 +82,14 @@ export const AppRoutes: React.FC = () => (
         element={
           <ProtectedRoute permission="agents.manage">
             <AddAgentPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/agents/:id"
+        element={
+          <ProtectedRoute permission="agents.view">
+            <AgentDetailPage />
           </ProtectedRoute>
         }
       />

@@ -1,4 +1,5 @@
 import React from 'react';
+import { Link } from 'react-router';
 import { Table, THead, Th, Tr, Td } from '@/components/ui/Table.tsx';
 import { Tag } from '@/components/ui/Badge.tsx';
 import { LocalTime } from '@/components/common/LocalTime.tsx';
@@ -40,7 +41,14 @@ export const AgentTable: React.FC<IAgentTableProps> = ({ agents, loading, highli
             selected={agent.wazuhId === highlightId}
             aria-current={agent.wazuhId === highlightId ? 'true' : undefined}
           >
-            <Td className="font-medium text-ink">{agent.name}</Td>
+            <Td className="font-medium text-ink">
+              <Link
+                to={`/agents/${encodeURIComponent(agent.wazuhId)}`}
+                className="hover:text-accent hover:underline"
+              >
+                {agent.name}
+              </Link>
+            </Td>
             <Td>
               <AgentStatusBadge status={agent.status} />
             </Td>

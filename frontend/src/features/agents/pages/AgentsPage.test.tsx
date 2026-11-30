@@ -14,6 +14,7 @@ const renderPage = (url = '/agents') =>
       <Routes>
         <Route path="/agents" element={<AgentsPage />} />
         <Route path="/agents/new" element={<p>Add agent page</p>} />
+        <Route path="/agents/:id" element={<p>Agent detail page</p>} />
       </Routes>
     </MemoryRouter>,
   );
@@ -75,6 +76,18 @@ describe('AgentsPage', () => {
     expect(screen.getByText('web-01').closest('tr')).not.toHaveAttribute('aria-current');
     expect(screen.getAllByText('192.168.1.50')).toHaveLength(2);
     expect(screen.getAllByText('Ubuntu 24.04.5 LTS')).toHaveLength(2);
+  });
+
+  it("opens an agent's detail page from its name", async () => {
+    const user = userEvent.setup();
+    signInAs('t1_analyst');
+    mockAgents([makeAgent()]);
+    renderPage();
+
+    const link = await screen.findByRole('link', { name: 'web-01' });
+    expect(link).toHaveAttribute('href', '/agents/007');
+    await user.click(link);
+    expect(screen.getByText('Agent detail page')).toBeInTheDocument();
   });
 
   it('explains an empty list, with the button for admins', async () => {
