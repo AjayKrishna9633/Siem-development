@@ -11,7 +11,11 @@ import {
   enrollmentCheckQuerySchema,
   enrollmentLinkBodySchema,
   enrollmentLinkParamsSchema,
+  agentParamsSchema,
+  inventoryParamsSchema,
+  inventoryQuerySchema,
 } from '../validators/agents.schema.ts';
+import { toInventoryDto } from '../../application/dtos/agent/response/agent-inventory-response.dto.ts';
 import {
   toAgentDto,
   toCreatedEnrollmentLinkDto,
@@ -28,6 +32,8 @@ import type {
   IListEnrollmentLinksUseCase,
   IReissueEnrollmentLinkUseCase,
   IRevokeEnrollmentLinkUseCase,
+  IGetAgentUseCase,
+  IGetAgentInventoryUseCase,
 } from '../../application/interfaces/use-cases/agents.interface.ts';
 
 @injectable()
@@ -47,6 +53,9 @@ export class AgentsController {
     private readonly _revokeLink: IRevokeEnrollmentLinkUseCase,
     @inject(TYPES.ReissueEnrollmentLinkUseCase)
     private readonly _reissueLink: IReissueEnrollmentLinkUseCase,
+    @inject(TYPES.GetAgentUseCase) private readonly _agent: IGetAgentUseCase,
+    @inject(TYPES.GetAgentInventoryUseCase)
+    private readonly _inventory: IGetAgentInventoryUseCase,
   ) {}
 
   list = catchAsync(async (req: Request, res: Response): Promise<void> => {
@@ -55,6 +64,34 @@ export class AgentsController {
       .status(HttpStatusCode.OK)
       .json(
         new ApiResponse(HttpStatusCode.OK, agents.map(toAgentDto), SuccessMessage.AGENTS_FETCHED),
+      );
+  });
+
+  get = catchAsync(async (req: Request, res: Response): Promise<void> => {
+    const { id } = agentParamsSchema.parse(req.params);
+    const agent = await this._agent.execute({ actor: actorFrom(req), wazuhId: id });
+    res
+      .status(HttpStatusCode.OK)
+      .json(new ApiResponse(HttpStatusCode.OK, toAgentDto(agent), SuccessMessage.AGENT_FETCHED));
+  });
+
+  inventory = catchAsync(async (req: Request, res: Response): Promise<void> => {
+    const { id, section } = inventoryParamsSchema.parse(req.params);
+    const { limit, offset, search } = inventoryQuerySchema.parse(req.query);
+    const result = await this._inventory.execute({
+      actor: actorFrom(req),
+      wazuhId: id,
+      section,
+      query: { limit, offset, ...(search !== undefined && { search }) },
+    });
+    res
+      .status(HttpStatusCode.OK)
+      .json(
+        new ApiResponse(
+          HttpStatusCode.OK,
+          toInventoryDto(result),
+          SuccessMessage.AGENT_INVENTORY_FETCHED,
+        ),
       );
   });
 

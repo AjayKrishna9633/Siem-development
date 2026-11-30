@@ -154,6 +154,42 @@ The Windows side of enrollment links is only checked against the Wazuh docs so f
 
 - [ ] _(Optional)_ **Revoke and reissue.** Make a link for `lab-pc-04` and **Reissue** it before opening: _expected:_ a new link, and the old one gives "This link is not valid". **Revoke** the new one: _expected:_ the confirm dialog names `lab-pc-04`, the row goes, and the link stops working.
 
+## 11. Agent details (Windows)
+
+The detail page reads Wazuh's inventory of the agent. Windows parsing is tested against real Windows 11 replies; this checks the page against the PC itself. Use an agent connected in section 6 or 10, and give it a few minutes after connecting (Wazuh's first scan).
+
+- [ ] **Agents** → click the agent's name.
+
+  _Expected:_ the page shows its name, **Active**, the PC's IP, Windows and `v4.14.10`, with tabs Overview, Network, Software, Ports, Processes and **Windows updates**. Sign in as a T1 analyst too: the same page opens.
+
+- [ ] **Overview.** Compare with **Task Manager → Performance** and **Settings → System → About**.
+
+  _Expected:_ the processor name and core count match; Memory matches the installed RAM (Task Manager rounds slightly differently); Release is your Windows version (e.g. `25H2`) and Build matches `winver`. There is no Kernel row, and no `2009` anywhere.
+
+- [ ] **Network.** Compare with `ipconfig /all`.
+
+  _Expected:_ your Wi-Fi or Ethernet adapter with its description (e.g. "Intel(R) Wi-Fi 6E AX211"), the same MAC (Physical Address), IPv4 address and Default Gateway.
+
+- [ ] **Software.** Search for an app you know is installed (e.g. `chrome`), then page through with the arrows.
+
+  _Expected:_ it's found with its version; the count reads like `1-50 of 171` and the next page continues it. Typing `-chrome` shows "Search can't start with a hyphen." and the list doesn't change.
+
+- [ ] **Ports.** Compare with `netstat -ano | findstr LISTENING` (PowerShell as Administrator).
+
+  _Expected:_ the listening TCP ports appear with state `listening`, and most with a process name and PID.
+
+- [ ] **Processes.** Search for `explorer`.
+
+  _Expected:_ `explorer.exe` with its PID (as in Task Manager → Details) and memory. User and State show `—`: Windows doesn't report them to Wazuh.
+
+- [ ] **Windows updates.** Compare with `Get-HotFix | Sort-Object HotFixID` in PowerShell.
+
+  _Expected:_ the same KB numbers.
+
+- [ ] **Disconnected.** Stop the agent (`Stop-Service WazuhSvc`, as Administrator), wait about a minute, and press **Refresh** on the page.
+
+  _Expected:_ status **Disconnected**, a note that the inventory below is the last one it reported, and the tabs still show it. `Start-Service WazuhSvc` brings it back to **Active**.
+
 ## When you're done
 
 To uninstall the lab agents again: Settings → Apps → **Wazuh Agent** → Uninstall. Revoke any links still under **Pending links**.

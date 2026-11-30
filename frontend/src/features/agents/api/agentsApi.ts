@@ -1,3 +1,4 @@
+import axios from 'axios';
 import { api, INLINE_ERRORS } from '@/services/api.ts';
 import type { IApiResponse } from '@/types/auth.ts';
 import type {
@@ -9,6 +10,16 @@ import type {
   IEnrollCommandRequest,
   IEnrollmentCheck,
 } from '../types/agent.types.ts';
+import type {
+  IAgentHardware,
+  IAgentNetwork,
+  IAgentOs,
+  IInventoryList,
+  IInventoryListQuery,
+  IListRows,
+  InventorySection,
+  ListSection,
+} from '../types/inventory.types.ts';
 
 export const agentsService = {
   async list(): Promise<IAgent[]> {
@@ -67,4 +78,50 @@ export const agentsService = {
     );
     return res.data.data;
   },
+
+  // Null when Wazuh has no such agent (404), so the page can say so instead of showing an error.
+  async get(wazuhId: string): Promise<IAgent | null> {
+    try {
+      const res = await api.get<IApiResponse<IAgent>>(
+        `/agents/${encodeURIComponent(wazuhId)}`,
+        INLINE_ERRORS,
+      );
+      return res.data.data;
+    } catch (err) {
+      if (axios.isAxiosError(err) && err.response?.status === 404) return null;
+      throw err;
+    }
+  },
+
+  async hardware(wazuhId: string): Promise<IAgentHardware | null> {
+    return inventory<IAgentHardware | null>(wazuhId, 'hardware');
+  },
+
+  async os(wazuhId: string): Promise<IAgentOs | null> {
+    return inventory<IAgentOs | null>(wazuhId, 'os');
+  },
+
+  async network(wazuhId: string): Promise<IAgentNetwork> {
+    return inventory<IAgentNetwork>(wazuhId, 'network');
+  },
+
+  async inventoryList<S extends ListSection>(
+    wazuhId: string,
+    section: S,
+    query: IInventoryListQuery,
+  ): Promise<IInventoryList<IListRows[S]>> {
+    return inventory<IInventoryList<IListRows[S]>>(wazuhId, section, query);
+  },
+};
+
+const inventory = async <T>(
+  wazuhId: string,
+  section: InventorySection,
+  params?: IInventoryListQuery,
+): Promise<T> => {
+  const res = await api.get<IApiResponse<T>>(
+    `/agents/${encodeURIComponent(wazuhId)}/inventory/${section}`,
+    { ...INLINE_ERRORS, ...(params && { params }) },
+  );
+  return res.data.data;
 };

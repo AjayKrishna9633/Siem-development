@@ -371,14 +371,15 @@ An agent registered in Wazuh ahead of time, and its one-time link (section 13.8)
 
 Short-lived session data stays in Redis ([cache.service.interface.ts](../backend/src/application/interfaces/services/cache.service.interface.ts)); everything that must survive a restart (links, settings, audit) is in Postgres.
 
-| Key                            | Lifetime | Purpose                                                    |
-| ------------------------------ | -------- | ---------------------------------------------------------- |
-| `refresh:<sha256(token)>`      | 7 days   | One refresh token (only its hash)                          |
-| `refresh-used:<sha256(token)>` | 7 days   | Marks a token as spent; claimed atomically                 |
-| `refresh-family:<familyId>`    | 7 days   | One login's chain of tokens; deleting it ends that session |
-| `verify:email-change:<userId>` | 10 min   | Code that confirms a new email address                     |
-| `wazuh:api-token`              | 14 min   | The Wazuh API token (Wazuh issues them for 15 minutes)     |
-| `lock:pending-agent-sync`      | 14 s     | Lets one API replica run each pending-agent sync tick      |
+| Key                                       | Lifetime | Purpose                                                                      |
+| ----------------------------------------- | -------- | ---------------------------------------------------------------------------- |
+| `refresh:<sha256(token)>`                 | 7 days   | One refresh token (only its hash)                                            |
+| `refresh-used:<sha256(token)>`            | 7 days   | Marks a token as spent; claimed atomically                                   |
+| `refresh-family:<familyId>`               | 7 days   | One login's chain of tokens; deleting it ends that session                   |
+| `verify:email-change:<userId>`            | 10 min   | Code that confirms a new email address                                       |
+| `wazuh:api-token`                         | 14 min   | The Wazuh API token (Wazuh issues them for 15 minutes)                       |
+| `lock:pending-agent-sync`                 | 14 s     | Lets one API replica run each pending-agent sync tick                        |
+| `agent-inventory:<id>:<section>[:<page>]` | 60 s     | One answer from Wazuh's inventory for the agent detail page (never an error) |
 
 If Redis is unreachable, the cache silently uses memory and the terminal says so; sessions are then lost on restart.
 
@@ -516,6 +517,16 @@ User management ([UserManagement.tsx](../frontend/src/pages/settings/UserManagem
 4. **The sync job** ([pending-agent-sync.job.ts](../backend/src/infrastructure/jobs/pending-agent-sync.job.ts), [sync-pending-agents.usecase.ts](../backend/src/application/use-cases/agents/sync-pending-agents.usecase.ts)) runs in the API every 15 seconds under a Redis lock, asks Wazuh about every pending agent in one call, marks connected ones `connected`, and removes expired, never-connected ones from Wazuh before marking them `expired` (at most two removals a tick). Each change takes its row with `FOR UPDATE SKIP LOCKED`, so a revoke in progress is never overwritten. If Wazuh is unreachable, nothing changes.
 5. **Revoke** removes the agent from Wazuh, then deletes it with its link (pending only). **Reissue** gives the same agent a new token if the script wasn't downloaded; otherwise it replaces the agent (remove, re-register with the same details), all in one transaction with the same rollback as create.
 
+### 13.9 Agent detail page (Agents → an agent's name)
+
+`/agents/:id` ([AgentDetailPage.tsx](../frontend/src/features/agents/pages/AgentDetailPage.tsx)) shows one agent and the inventory Wazuh's syscollector module collects on it: Overview (hardware and OS), Network, Software, Ports, Processes, and Windows updates on Windows agents. Everyone with `agents.view` can open it, and viewing isn't audited.
+
+1. **Header** (`GET /api/agents/:id`, [get-agent.usecase.ts](../backend/src/application/use-cases/agents/get-agent.usecase.ts)): the agent from Wazuh's `/agents`, or 404. The manager's own `000` is never an agent.
+2. **One tab** (`GET /api/agents/:id/inventory/:section`, [get-agent-inventory.usecase.ts](../backend/src/application/use-cases/agents/get-agent-inventory.usecase.ts)): read live from Wazuh's `/syscollector/<id>/<section>` by [wazuh-agent-inventory.ts](../backend/src/infrastructure/integrations/wazuh/wazuh-agent-inventory.ts), whose parsers ([wazuh-syscollector.parsers.ts](../backend/src/infrastructure/integrations/wazuh/wazuh-syscollector.parsers.ts)) turn Wazuh's `" "` into null, convert process memory to bytes for each OS, and join the three network lists into one entry per interface. The real replies they're tested against, and which field each OS reports, are in [tests/fixtures/wazuh-syscollector](../backend/tests/fixtures/wazuh-syscollector/README.md).
+3. **Cache**: [cached-agent-inventory.ts](../backend/src/infrastructure/integrations/wazuh/cached-agent-inventory.ts) keeps each answer for 60 seconds (Wazuh rescans hourly), so switching tabs or paging back doesn't call Wazuh again. Errors are never cached.
+4. **Lists** (packages, ports, processes, hotfixes) page on the server: `limit` 1 to 100 (default 50), `offset`, and a free-text `search` sent as Wazuh's `search`, never `q` (its query language). The search rules were found on a real manager: it answers 400 for `; & * | ^` and newlines, treats `%` as match-everything, and reads a leading `-` as NOT, so all of these are refused with a clear message ([agents.schema.ts](../backend/src/presentation/validators/agents.schema.ts)). The page checks the same rules before sending.
+5. **States**: an agent that never connected has no inventory (Wazuh answers error 2007): the API returns null or an empty list, and the page says "No inventory yet" without asking. A disconnected agent's inventory is its last report, and the page says so.
+
 ---
 
 ## 14. The audit log
@@ -630,6 +641,8 @@ Base URL `/api`. 🔒 = access token required. Permission = what `authorize` che
 | GET    | `/agents/enrollment-links`             | 🔒     | `agents.manage`   | ListEnrollmentLinks (pending only, no secrets)                                |
 | DELETE | `/agents/enrollment-links/:id`         | 🔒     | `agents.manage`   | RevokeEnrollmentLink (409 unless pending)                                     |
 | POST   | `/agents/enrollment-links/:id/reissue` | 🔒     | `agents.manage`   | ReissueEnrollmentLink (`no-store`; 409 when connected)                        |
+| GET    | `/agents/:id`                          | 🔒     | `agents.view`     | GetAgent (404 when Wazuh has no such agent; 120 a minute per user, shared)    |
+| GET    | `/agents/:id/inventory/:section`       | 🔒     | `agents.view`     | GetAgentInventory (`limit`, `offset`, `search` on lists; cached 60 s)         |
 | GET    | `/settings/email`                      | 🔒     | `settings.manage` | GetEmailSettings (never the password)                                         |
 | PUT    | `/settings/email`                      | 🔒     | `settings.manage` | UpdateEmailSettings (409 when `.env` manages email)                           |
 | POST   | `/settings/email/test`                 | 🔒     | `settings.manage` | TestEmailSettings (5 a minute per admin)                                      |
@@ -847,5 +860,6 @@ The audit log is something else: a permanent, database-backed record of security
 | Enrollment limits are per process             | The enrollment service keeps its per-IP counters in memory; fine for its one container                                                                                                                                                                 |
 | Docker Desktop hides client IPs               | All enrollment clients share one budget and one audit IP there; Linux Docker Engine for real deployments                                                                                                                                               |
 | Pending links don't survive a server move     | Their keys are encrypted with that server's `ENROLL_KEY_SECRET`; reissue them after restoring elsewhere                                                                                                                                                |
-| No agent detail page or removal               | "View the agent" highlights its row; removing an agent is done in Wazuh for now                                                                                                                                                                        |
-| Adapter tests wait for real fixtures          | The Wazuh adapter was verified against a live 4.14.10 manager; fixture-based unit tests come with the recorded API responses                                                                                                                           |
+| No agent removal                              | Removing an agent is done in Wazuh for now                                                                                                                                                                                                             |
+| Inventory is as fresh as Wazuh's last scan    | Syscollector rescans about once an hour, and the page adds up to a minute of cache; there's no history of what changed between scans                                                                                                                   |
+| Detail page not yet opened on a Windows agent | Windows parsing is tested against real Windows 11 replies, and the page was checked live with Ubuntu and Rocky agents; lab checklist section 11 covers Windows                                                                                         |

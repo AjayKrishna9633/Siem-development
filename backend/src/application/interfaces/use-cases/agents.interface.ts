@@ -6,8 +6,11 @@ import type {
   IGenerateEnrollCommandInput,
   IListAgentGroupsInput,
   IListAgentsInput,
+  IGetAgentInput,
+  IGetAgentInventoryInput,
 } from '../../dtos/agent/request/agent-request.dto.ts';
 import type { IAgent } from '../../../domain/types/agent.types.ts';
+import type { IInventoryResult } from '../../types/use-case/agent-inventory.types.ts';
 import type { IEnrollmentLinkSummary } from '../../../domain/types/pending-agent.types.ts';
 import type {
   ISyncResult,
@@ -50,4 +53,12 @@ export interface ISyncPendingAgentsUseCase {
 
 export interface IReissueEnrollmentLinkUseCase {
   execute(input: IRevokeEnrollmentLinkInput): Promise<ICreatedEnrollmentLink>;
+}
+
+export interface IGetAgentUseCase {
+  execute(input: IGetAgentInput): Promise<IAgent>;
+}
+
+export interface IGetAgentInventoryUseCase {
+  execute(input: IGetAgentInventoryInput): Promise<IInventoryResult>;
 }
