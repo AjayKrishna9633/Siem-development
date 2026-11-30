@@ -1,0 +1,70 @@
+{
+  "data": {
+    "affected_items": [
+      {
+        "scan": {
+          "id": 0,
+          "time": "2026-11-30T07:02:19+00:00"
+        },
+        "install_time": " ",
+        "priority": "optional",
+        "size": 3328000,
+        "name": "libapt-pkg6.0t64",
+        "architecture": "amd64",
+        "format": "deb",
+        "multiarch": "same",
+        "section": "libs",
+        "version": "2.8.4ubuntu0.1",
+        "source": "apt",
+        "description": "package management runtime library",
+        "vendor": "APT Development Team <deity@lists.debian.org>",
+        "location": " ",
+        "agent_id": "001"
+      },
+      {
+        "scan": {
+          "id": 0,
+          "time": "2026-11-30T07:02:19+00:00"
+        },
+        "install_time": " ",
+        "priority": "required",
+        "size": 393216,
+        "name": "ncurses-base",
+        "architecture": "all",
+        "format": "deb",
+        "multiarch": "foreign",
+        "section": "misc",
+        "version": "6.4+20240113-1ubuntu2.2",
+        "source": "ncurses",
+        "description": "basic terminal type definitions",
+        "vendor": "Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>",
+        "location": " ",
+        "agent_id": "001"
+      },
+      {
+        "scan": {
+          "id": 0,
+          "time": "2026-11-30T07:02:19+00:00"
+        },
+        "install_time": " ",
+        "priority": "required",
+        "size": 8109056,
+        "name": "perl-base",
+        "architecture": "amd64",
+        "format": "deb",
+        "section": "perl",
+        "version": "5.38.2-3.2ubuntu0.7",
+        "source": "perl",
+        "description": "minimal Perl system",
+        "vendor": "Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>",
+        "location": " ",
+        "agent_id": "001"
+      }
+    ],
+    "total_affected_items": 124,
+    "total_failed_items": 0,
+    "failed_items": []
+  },
+  "message": "All specified syscollector information was returned",
+  "error": 0
+}

@@ -1,0 +1,68 @@
+{
+  "data": {
+    "affected_items": [
+      {
+        "scan": {
+          "id": 0,
+          "time": "2026-11-30T07:03:14+00:00"
+        },
+        "install_time": "Fri Nov 13 00:29:43 2026",
+        "priority": " ",
+        "size": 492900,
+        "name": "readline",
+        "architecture": "x86_64",
+        "format": "rpm",
+        "section": "Unspecified",
+        "version": "8.1-4.el9",
+        "source": " ",
+        "description": "A library for editing typed command lines",
+        "vendor": "Rocky Enterprise Software Foundation",
+        "location": " ",
+        "agent_id": "002"
+      },
+      {
+        "scan": {
+          "id": 0,
+          "time": "2026-11-30T07:03:15+00:00"
+        },
+        "install_time": "Fri Nov 13 00:29:43 2026",
+        "priority": " ",
+        "size": 207028,
+        "name": "libgcc",
+        "architecture": "x86_64",
+        "format": "rpm",
+        "section": "Unspecified",
+        "version": "11.5.0-17.el9_9",
+        "source": " ",
+        "description": "GCC version 11 shared support library",
+        "vendor": "Rocky Enterprise Software Foundation",
+        "location": " ",
+        "agent_id": "002"
+      },
+      {
+        "scan": {
+          "id": 0,
+          "time": "2026-11-30T07:03:15+00:00"
+        },
+        "install_time": "Fri Nov 13 00:29:43 2026",
+        "priority": " ",
+        "size": 106,
+        "name": "filesystem",
+        "architecture": "x86_64",
+        "format": "rpm",
+        "section": "System Environment/Base",
+        "version": "3.16-5.el9",
+        "source": " ",
+        "description": "The basic directory layout for a Linux system",
+        "vendor": "Rocky Enterprise Software Foundation",
+        "location": " ",
+        "agent_id": "002"
+      }
+    ],
+    "total_affected_items": 152,
+    "total_failed_items": 0,
+    "failed_items": []
+  },
+  "message": "All specified syscollector information was returned",
+  "error": 0
+}
