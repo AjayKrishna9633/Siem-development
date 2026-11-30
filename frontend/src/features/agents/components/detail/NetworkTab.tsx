@@ -36,7 +36,7 @@ export const NetworkTab: React.FC<{ wazuhId: string }> = ({ wazuhId }) => {
           This agent reported more network entries than SIEMple shows, so some are missing.
         </p>
       )}
-      <Table aria-label="network" aria-busy={loading}>
+      <Table aria-label="network" aria-busy={loading} className="min-w-[56rem]">
         <THead>
           <tr>
             {COLUMNS.map((c) => (

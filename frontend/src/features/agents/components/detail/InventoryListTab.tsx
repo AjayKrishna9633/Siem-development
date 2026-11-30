@@ -1,4 +1,5 @@
 import React from 'react';
+import { cn } from '@/lib/cn.ts';
 import { Table, THead, Th, Tr, Td } from '@/components/ui/Table.tsx';
 import { ListToolbar } from '@/components/common/ListToolbar.tsx';
 import { TableStatusRow } from '@/components/common/TableStatusRow.tsx';
@@ -58,7 +59,8 @@ export const InventoryListTab = <S extends ListSection>({
           {list.error}
         </p>
       ) : (
-        <Table aria-label={section} aria-busy={list.loading}>
+        // A minimum width, so on a phone the table scrolls sideways instead of wrapping every cell.
+        <Table aria-label={section} aria-busy={list.loading} className="min-w-[48rem]">
           <THead>
             <tr>
               {columns.map((column) => (
@@ -75,7 +77,7 @@ export const InventoryListTab = <S extends ListSection>({
               rows.map((row, index) => (
                 <Tr key={rowKey(row, index)}>
                   {columns.map((column) => (
-                    <Td key={column.header} className={column.className}>
+                    <Td key={column.header} className={cn('whitespace-nowrap', column.className)}>
                       {column.cell(row)}
                     </Td>
                   ))}
