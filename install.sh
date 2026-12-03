@@ -38,6 +38,12 @@ Commands:
       --smtp-port N    SMTP port (default: 587)
       --smtp-user U    SMTP username; the password is asked for, or read from SIEMPLE_SMTP_PASSWORD
       --smtp-from A    Sender, e.g. "SIEMple <siem@example.com>" (default: the username)
+      --monitoring     Turn on uptime checks and alerts (about 150-200 MB of RAM). Each option
+                       below turns it on too, and they also work on an existing install:
+      --alert-email A  Email alerts to A (commas between addresses); needs --smtp-host or SMTP_*
+      --telegram-chat ID  Post alerts to this Telegram chat; the bot token is asked for, or read
+                       from SIEMPLE_TELEGRAM_TOKEN
+      --hc-url URL     Dead man's switch: a healthchecks.io ping URL, pinged every minute
   update            Back up the database, then upgrade to the latest (or --version X) release
       --version X      Release to move to
       --no-backup      Skip the backup taken before updating
@@ -190,6 +196,89 @@ apply_smtp_flags() {
   ok "Email set to $host (SMTP_* in $SIEMPLE_DIR/.env; shown read-only in Settings → Email)"
 }
 
+# ── Monitoring ──────────────────────────────────────────────────────────────
+has_profile() {
+  case ",$(get_env COMPOSE_PROFILES)," in
+    *",$1,"*) return 0 ;;
+  esac
+  return 1
+}
+
+add_profile() {
+  local current
+  has_profile "$1" && return 0
+  current="$(get_env COMPOSE_PROFILES)"
+  set_env COMPOSE_PROFILES "${current:+$current,}$1"
+}
+
+# Checks the monitoring flags and asks for the Telegram token before anything is downloaded or
+# written. The token never goes in argv: it is asked for, or read from SIEMPLE_TELEGRAM_TOKEN.
+MONITORING_TOKEN=''
+check_monitoring_flags() {
+  local email="$1" chat="$2" hc_url="$3" address addresses
+  if [ -n "$email" ]; then
+    case "$email" in
+      *[[:space:]\'\"]*) die "--alert-email takes addresses separated by commas, without spaces or quotes." ;;
+    esac
+    IFS=',' read -ra addresses <<< "$email"
+    for address in "${addresses[@]}"; do
+      case "$address" in
+        ?*@?*) ;;
+        *) die "--alert-email: '$address' isn't an email address." ;;
+      esac
+    done
+  fi
+  if [ -n "$hc_url" ]; then
+    [[ "$hc_url" =~ ^https?://[^[:space:]]+$ ]] || die "--hc-url must be an http(s) URL, e.g. https://hc-ping.com/<uuid>."
+    case "$hc_url" in
+      *[\'\"\#]*) die "--hc-url can't contain quotes or #." ;;
+    esac
+  fi
+  if [ -n "$chat" ]; then
+    [[ "$chat" =~ ^(-?[0-9]+|@[A-Za-z0-9_]+)$ ]] \
+      || die "--telegram-chat must be a chat ID (e.g. -1001234567890) or @channelname."
+    MONITORING_TOKEN="${SIEMPLE_TELEGRAM_TOKEN:-}"
+    if [ -z "$MONITORING_TOKEN" ]; then
+      MONITORING_TOKEN="$(read_secret "Telegram bot token (from @BotFather): ")" \
+        || die "No terminal to ask for the Telegram bot token; set SIEMPLE_TELEGRAM_TOKEN instead."
+    fi
+    [[ "$MONITORING_TOKEN" =~ ^[0-9]+:[A-Za-z0-9_-]+$ ]] \
+      || die "That isn't a Telegram bot token (digits, a colon, then letters, digits, _ or -)."
+  fi
+}
+
+# --monitoring and the channel flags: any of them turns monitoring on. Run check_monitoring_flags first.
+apply_monitoring_flags() {
+  local enable="$1" email="$2" chat="$3" hc_url="$4"
+  [ -n "$enable$email$chat$hc_url" ] || return 0
+  add_profile monitoring
+  [ -z "$email" ] || set_env ALERT_EMAIL_TO "$email"
+  if [ -n "$chat" ]; then
+    set_env TELEGRAM_CHAT_ID "$chat"
+    set_env TELEGRAM_BOT_TOKEN "$MONITORING_TOKEN"
+  fi
+  [ -z "$hc_url" ] || set_env HC_PING_URL "$hc_url"
+  ok "Monitoring is on (COMPOSE_PROFILES in $SIEMPLE_DIR/.env)"
+  if [ -n "$(get_env ALERT_EMAIL_TO)" ] && [ -z "$(get_env SMTP_HOST)" ]; then
+    warn "Alert emails need the SMTP_* settings in $SIEMPLE_DIR/.env (install --smtp-host ...):"
+    warn "Grafana can't use the email set up in Settings → Email."
+  fi
+}
+
+# One line, matching what grafana/start.sh sets up.
+monitoring_summary() {
+  local channels=''
+  if ! has_profile monitoring; then
+    echo "off (turn it on with: install.sh install --monitoring)"
+    return
+  fi
+  [ -z "$(get_env SMTP_HOST)" ] || [ -z "$(get_env ALERT_EMAIL_TO)" ] || channels="email"
+  [ -z "$(get_env TELEGRAM_BOT_TOKEN)" ] || [ -z "$(get_env TELEGRAM_CHAT_ID)" ] || channels="${channels:+$channels and }Telegram"
+  printf 'on; alerts go to %s; dead man'\''s switch %s\n' \
+    "${channels:-Grafana only (no channel set up)}" \
+    "$([ -n "$(get_env HC_PING_URL)" ] && echo on || echo off)"
+}
+
 detect_ip() {
   local ip=''
   if command -v ip > /dev/null; then
@@ -276,9 +365,8 @@ start_stack() {
 # the services that have one. Their data lives in volumes.
 recreate_config_services() {
   local services="loki alloy wazuh-manager"
-  case "$(get_env COMPOSE_PROFILES)" in
-    *https*) services="$services caddy" ;;
-  esac
+  ! has_profile https || services="$services caddy"
+  ! has_profile monitoring || services="$services prometheus blackbox heartbeat"
   # shellcheck disable=SC2086 # a list of service names
   compose up -d --no-deps --force-recreate $services > /dev/null
 }
@@ -422,6 +510,7 @@ with_data_volumes() {
 # ── Commands ────────────────────────────────────────────────────────────────
 cmd_install() {
   local version='' port='' url='' domain='' smtp_host='' smtp_port='' smtp_user='' smtp_from=''
+  local monitoring='' alert_email='' telegram_chat='' hc_url=''
   while [ $# -gt 0 ]; do
     case "$1" in
       --version) version="${2:?--version needs a value}"; shift 2 ;;
@@ -433,9 +522,15 @@ cmd_install() {
       --smtp-user) smtp_user="${2:?--smtp-user needs a value}"; shift 2 ;;
       --smtp-from) smtp_from="${2:?--smtp-from needs a value}"; shift 2 ;;
       --smtp-password*) die "Don't pass the SMTP password as an option (it would show in ps and shell history). You'll be asked for it, or set SIEMPLE_SMTP_PASSWORD." ;;
+      --monitoring)    monitoring=1; shift ;;
+      --alert-email)   alert_email="${2:?--alert-email needs a value}"; shift 2 ;;
+      --telegram-chat) telegram_chat="${2:?--telegram-chat needs a value}"; shift 2 ;;
+      --hc-url)        hc_url="${2:?--hc-url needs a value}"; shift 2 ;;
+      --telegram-token*) die "Don't pass the Telegram bot token as an option (it would show in ps and shell history). Use --telegram-chat; you'll be asked for the token, or set SIEMPLE_TELEGRAM_TOKEN." ;;
       *) die "Unknown option for install: $1" ;;
     esac
   done
+  check_monitoring_flags "$alert_email" "$telegram_chat" "$hc_url"
   [ -n "$smtp_host" ] || [ -z "$smtp_port$smtp_user$smtp_from" ] || die "--smtp-port, --smtp-user and --smtp-from need --smtp-host."
   [ -z "$port" ] || [[ "$port" =~ ^[0-9]+$ ]] || die "--port must be a number."
   [ -z "$domain" ] || [ -z "$port" ] || die "--port can't be combined with --domain (HTTPS uses ports 80 and 443)."
@@ -481,12 +576,14 @@ cmd_install() {
   add_missing_settings
   ensure_enroll_cert
   apply_smtp_flags "$smtp_host" "$smtp_port" "$smtp_user" "$smtp_from"
+  apply_monitoring_flags "$monitoring" "$alert_email" "$telegram_chat" "$hc_url"
 
   info "Downloading images..."
   compose pull --quiet
   start_stack
   ok "SIEMple ${tag} is running at $(get_env APP_URL)"
   show_grafana_login
+  ! has_profile monitoring || echo "Monitoring: $(monitoring_summary) (Grafana > SIEMple Uptime)"
   show_agent_address
   show_setup_token
 }
@@ -720,6 +817,7 @@ cmd_status() {
   echo "Version:        $(get_env SIEMPLE_VERSION)"
   echo "Address:        $(get_env APP_URL)"
   echo "Health:         $(get_env APP_URL)/grafana/"
+  echo "Monitoring:     $(monitoring_summary)"
   echo
   compose ps -a --format 'table {{.Service}}\t{{.State}}\t{{.Status}}\t{{.Ports}}'
   echo
@@ -754,7 +852,7 @@ cmd_uninstall() {
     [ -d backups ] && warn "Backups in $SIEMPLE_DIR/backups are kept."
     confirm "Type 'delete' to continue: " delete || die "Cancelled."
   fi
-  compose --profile https down --volumes --rmi all --remove-orphans
+  compose --profile https --profile monitoring down --volumes --rmi all --remove-orphans
   rm -f docker-compose.yml docker-compose.yml.previous .env .env.example install.sh
   cd /
   rmdir "$SIEMPLE_DIR" 2>/dev/null || true
