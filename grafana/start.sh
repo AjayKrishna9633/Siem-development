@@ -58,23 +58,20 @@ else
     cp "$src/contact-telegram.yaml" "$out/alerting/siemple-contact-telegram.yaml"
   fi
 
+  # Critical alerts go to every channel and repeat hourly; warnings go to the root receiver (email,
+  # or Telegram when it's the only channel) and repeat every 4 hours. The hourly repeat also bounds
+  # how long Grafana stays quiet after a restart lost an alert's resolved message.
   policies="$out/alerting/siemple-policies.yaml"
-  if [ -n "$email" ] && [ -n "$telegram" ]; then
-    # Critical alerts go to both channels; warnings to email only.
-    root="$email"
-    routes="    routes:
-      - receiver: $telegram
+  root="${email:-$telegram}"
+  routes='    routes:'
+  for receiver in "$telegram" "$email"; do
+    [ -n "$receiver" ] || continue
+    routes="$routes
+      - receiver: $receiver
         object_matchers: [['severity', '=', 'critical']]
         continue: true
-        repeat_interval: 1h
-      - receiver: $email"
-  elif [ -n "$email" ] || [ -n "$telegram" ]; then
-    # One channel: everything goes to it.
-    root="$email$telegram"
-    routes=''
-  else
-    root=''
-  fi
+        repeat_interval: 1h"
+  done
 
   if [ -n "$root" ]; then
     cat > "$policies" <<EOF
