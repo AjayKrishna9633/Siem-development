@@ -1,0 +1,13 @@
+# Only provisioned when monitoring is on (see start.sh). Fixed uid: the alert rules and the
+# Uptime dashboard refer to it.
+apiVersion: 1
+
+datasources:
+  - name: Prometheus
+    uid: siemple-prometheus
+    type: prometheus
+    access: proxy
+    url: ${PROMETHEUS_URL}
+    editable: false
+    jsonData:
+      timeInterval: 15s

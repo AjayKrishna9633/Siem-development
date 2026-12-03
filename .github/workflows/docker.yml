@@ -35,7 +35,7 @@ jobs:
 
       # shellcheck is preinstalled on GitHub's Ubuntu runners.
       - name: Lint shell scripts
-        run: shellcheck install.sh frontend/nginx/40-siemple-real-ip.sh
+        run: shellcheck install.sh frontend/nginx/40-siemple-real-ip.sh grafana/start.sh
 
       - name: Validate docker-compose.yml against .env.example
         run: |

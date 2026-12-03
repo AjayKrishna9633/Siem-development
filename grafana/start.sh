@@ -1,0 +1,99 @@
+#!/bin/sh
+# Builds this start's provisioning folder, then hands over to Grafana's own /run.sh.
+#
+# Monitoring (COMPOSE_PROFILES contains "monitoring") adds the Prometheus data source, the alert
+# rules, the Uptime dashboard, and a contact point for each channel whose settings are filled in.
+# Grafana's provisioning files can't skip a channel on their own, so this script picks the files.
+# Secrets are never written here: the files name ${TELEGRAM_BOT_TOKEN} etc. and Grafana fills them in.
+set -eu
+
+src=/usr/share/siemple/monitoring
+out=/tmp/siemple-provisioning
+
+rm -rf "$out"
+cp -R /etc/grafana/provisioning "$out"
+mkdir -p "$out/alerting"
+
+case ",${SIEMPLE_PROFILES:-}," in
+  *,monitoring,*) monitoring=1 ;;
+  *) monitoring=0 ;;
+esac
+
+log() { echo "siemple: $*" >&2; }
+
+if [ "$monitoring" = 0 ]; then
+  # Rules and policies stay in Grafana's database after their files go, so remove them explicitly.
+  cp "$src/off/datasource.yaml" "$out/datasources/siemple-prometheus-off.yaml"
+  cp "$src/off/alerting.yaml" "$out/alerting/siemple-off.yaml"
+  log 'monitoring is off (COMPOSE_PROFILES has no "monitoring")'
+else
+  cp "$src/datasource.yaml" "$out/datasources/siemple-prometheus.yaml"
+  cp "$src/dashboards.yaml" "$out/dashboards/siemple-monitoring.yaml"
+  cp "$src/rules.yaml" "$out/alerting/siemple-rules.yaml"
+
+  email='' telegram=''
+  if [ -n "${SMTP_HOST:-}" ] && [ -n "${ALERT_EMAIL_TO:-}" ]; then
+    email='SIEMple email'
+    cp "$src/contact-email.yaml" "$out/alerting/siemple-contact-email.yaml"
+
+    # Grafana's own SMTP settings, from the SMTP_* settings SIEMple already uses.
+    from="${SMTP_FROM:-${SMTP_USER:-}}"
+    case "$from" in
+      *'<'*'>'*)
+        address="${from##*<}"
+        address="${address%%>*}"
+        name="$(printf '%s' "${from%%<*}" | sed -e 's/^[[:space:]"]*//' -e 's/[[:space:]"]*$//')"
+        ;;
+      *) address="$from" name='' ;;
+    esac
+    export GF_SMTP_ENABLED=true
+    export GF_SMTP_HOST="$SMTP_HOST:${SMTP_PORT:-587}"
+    export GF_SMTP_USER="${SMTP_USER:-}"
+    export GF_SMTP_PASSWORD="${SMTP_PASSWORD:-}"
+    export GF_SMTP_FROM_ADDRESS="$address"
+    export GF_SMTP_FROM_NAME="${name:-SIEMple}"
+  fi
+  if [ -n "${TELEGRAM_BOT_TOKEN:-}" ] && [ -n "${TELEGRAM_CHAT_ID:-}" ]; then
+    telegram='SIEMple Telegram'
+    cp "$src/contact-telegram.yaml" "$out/alerting/siemple-contact-telegram.yaml"
+  fi
+
+  policies="$out/alerting/siemple-policies.yaml"
+  if [ -n "$email" ] && [ -n "$telegram" ]; then
+    # Critical alerts go to both channels; warnings to email only.
+    root="$email"
+    routes="    routes:
+      - receiver: $telegram
+        object_matchers: [['severity', '=', 'critical']]
+        continue: true
+        repeat_interval: 1h
+      - receiver: $email"
+  elif [ -n "$email" ] || [ -n "$telegram" ]; then
+    # One channel: everything goes to it.
+    root="$email$telegram"
+    routes=''
+  else
+    root=''
+  fi
+
+  if [ -n "$root" ]; then
+    cat > "$policies" <<EOF
+apiVersion: 1
+policies:
+  - orgId: 1
+    receiver: $root
+    group_by: [grafana_folder, alertname, service]
+    group_wait: 30s
+    group_interval: 5m
+    repeat_interval: 4h
+$routes
+EOF
+    log "monitoring is on; alerts go to: ${email:+email }${telegram:+Telegram}"
+  else
+    printf 'apiVersion: 1\nresetPolicies: [1]\n' > "$policies"
+    log 'monitoring is on, but no alert channel is set up (ALERT_EMAIL_TO with SMTP_HOST, or TELEGRAM_*): alerts show in Grafana only'
+  fi
+fi
+
+export GF_PATHS_PROVISIONING="$out"
+exec /run.sh "$@"

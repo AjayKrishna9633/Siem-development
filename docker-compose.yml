@@ -283,6 +283,17 @@ services:
       GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
       GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?Set GRAFANA_ADMIN_PASSWORD in .env}
       GF_SECURITY_COOKIE_SECURE: ${GRAFANA_COOKIE_SECURE:-false}
+      # Monitoring: on when this lists "monitoring". The image's start.sh then provisions the alerts
+      # and a contact point for each channel set here, sending email through the SMTP_* settings.
+      SIEMPLE_PROFILES: ${COMPOSE_PROFILES:-}
+      ALERT_EMAIL_TO: ${ALERT_EMAIL_TO:-}
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+      TELEGRAM_CHAT_ID: ${TELEGRAM_CHAT_ID:-}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_FROM: ${SMTP_FROM:-}
     volumes:
       - grafana-data:/var/lib/grafana
     depends_on:
@@ -372,8 +383,8 @@ services:
     security_opt: ['no-new-privileges:true']
     logging: *logging
 
-  # Dead man's switch: pings HC_PING_URL every minute while Grafana and Prometheus are healthy.
-  # Does nothing when HC_PING_URL is empty.
+  # Dead man's switch: pings HC_PING_URL every minute while Grafana and Prometheus are healthy
+  # (no pings when it is empty), and logs a line each minute as a canary for log collection.
   heartbeat:
     image: curlimages/curl:8.23.0
     profiles: [monitoring]
@@ -640,14 +651,17 @@ configs:
   heartbeat-script:
     content: |
       #!/bin/sh
-      if [ -z "$${HC_PING_URL:-}" ]; then
-        echo 'heartbeat: HC_PING_URL is not set; not pinging'
-        exec sleep 2147483647
-      fi
+      # One line a minute either way: the "Log collection stopped" alert watches for it in Loki.
       while :; do
         if curl -fsS -m 10 -o /dev/null http://grafana:3000/grafana/api/health \
           && curl -fsS -m 10 -o /dev/null http://prometheus:9090/-/ready; then
-          curl -fsS -m 10 --retry 3 -o /dev/null "$$HC_PING_URL" || echo 'heartbeat: ping failed' >&2
+          if [ -z "$${HC_PING_URL:-}" ]; then
+            echo 'heartbeat: ok (HC_PING_URL is not set, so not pinging)'
+          elif curl -fsS -m 10 --retry 3 -o /dev/null "$$HC_PING_URL"; then
+            echo 'heartbeat: ok, pinged'
+          else
+            echo 'heartbeat: ping failed' >&2
+          fi
         else
           echo 'heartbeat: Grafana or Prometheus is not healthy; not pinging' >&2
         fi

@@ -1,0 +1,6 @@
+# Used when monitoring is off: removes the Prometheus data source left from an earlier start.
+apiVersion: 1
+
+deleteDatasources:
+  - name: Prometheus
+    orgId: 1

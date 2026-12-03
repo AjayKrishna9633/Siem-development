@@ -1,0 +1,10 @@
+apiVersion: 1
+
+providers:
+  - name: SIEMple monitoring
+    folder: SIEMple
+    type: file
+    disableDeletion: true
+    allowUiUpdates: false
+    options:
+      path: /usr/share/siemple/monitoring/dashboards

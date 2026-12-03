@@ -1,0 +1,23 @@
+# Used when monitoring is off: Grafana keeps provisioned rules and policies after their files are
+# gone, so remove them. Keep this list in step with the uids in ../rules.yaml.
+apiVersion: 1
+
+deleteRules:
+  - orgId: 1
+    uid: siemple-service-down
+  - orgId: 1
+    uid: siemple-health-slow
+  - orgId: 1
+    uid: siemple-host-cpu
+  - orgId: 1
+    uid: siemple-host-memory
+  - orgId: 1
+    uid: siemple-host-disk
+  - orgId: 1
+    uid: siemple-scrape-failed
+  - orgId: 1
+    uid: siemple-api-5xx
+  - orgId: 1
+    uid: siemple-logs-stopped
+
+resetPolicies: [1]
