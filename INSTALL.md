@@ -12,6 +12,7 @@ To use a Windows, Mac or Linux PC as the server instead, built from the source c
   - [Sending an enrollment link](#sending-an-enrollment-link)
 - [Email](#email)
 - [SIEMple health (Grafana)](#siemple-health-grafana)
+- [Monitoring and alerts](#monitoring-and-alerts)
 - [HTTPS](#https)
 - [Everyday tasks](#everyday-tasks)
 - [Updating](#updating)
@@ -64,16 +65,20 @@ Options go after `bash -s --` when piping, or after `install.sh` when running a 
 curl -fsSL .../install.sh | sudo bash -s -- --port 8080
 ```
 
-| Option          | Effect                                                                                        |
-| --------------- | --------------------------------------------------------------------------------------------- |
-| `--port N`      | Serve on port N instead of 80                                                                 |
-| `--url URL`     | The address people will use, if it isn't `http://<server IP>` (for example `http://siem.lan`) |
-| `--domain NAME` | Serve HTTPS at NAME with a free Let's Encrypt certificate (see [HTTPS](#https))               |
-| `--version X`   | Install release X (for example `1.2.0`) instead of the latest                                 |
-| `--smtp-host H` | Send email through mail server H (optional: email can also be set up later in the web UI)     |
-| `--smtp-port N` | The mail server's port (587 by default)                                                       |
-| `--smtp-user U` | The mail account; you're asked for its password (see [Email](#email))                         |
-| `--smtp-from A` | The sender, for example `"SIEMple <siem@example.com>"` (the account address by default)       |
+| Option               | Effect                                                                                        |
+| -------------------- | --------------------------------------------------------------------------------------------- |
+| `--port N`           | Serve on port N instead of 80                                                                 |
+| `--url URL`          | The address people will use, if it isn't `http://<server IP>` (for example `http://siem.lan`) |
+| `--domain NAME`      | Serve HTTPS at NAME with a free Let's Encrypt certificate (see [HTTPS](#https))               |
+| `--version X`        | Install release X (for example `1.2.0`) instead of the latest                                 |
+| `--smtp-host H`      | Send email through mail server H (optional: email can also be set up later in the web UI)     |
+| `--smtp-port N`      | The mail server's port (587 by default)                                                       |
+| `--smtp-user U`      | The mail account; you're asked for its password (see [Email](#email))                         |
+| `--smtp-from A`      | The sender, for example `"SIEMple <siem@example.com>"` (the account address by default)       |
+| `--monitoring`       | Turn on uptime checks and alerts (see [Monitoring and alerts](#monitoring-and-alerts))        |
+| `--alert-email A`    | Email alerts to A (commas between addresses); needs the `--smtp-*` options or `SMTP_*`        |
+| `--telegram-chat ID` | Post alerts to this Telegram chat; you're asked for the bot token                             |
+| `--hc-url URL`       | Dead man's switch: a [healthchecks.io](https://healthchecks.io) ping URL                      |
 
 To install somewhere other than `/opt/siemple`, set `SIEMPLE_DIR`, for example `curl ... | SIEMPLE_DIR=$HOME/siemple bash` (without `sudo`, your user must be in the `docker` group).
 
@@ -310,6 +315,71 @@ Grafana, Loki and Alloy don't contact the internet: usage reporting, update chec
 
 Alloy never touches the Docker socket itself. A small proxy ([docker-socket-proxy](https://github.com/Tecnativa/docker-socket-proxy)) holds the socket, mounted read-only, and answers only read requests for containers and networks: anything that would change Docker (create, start, stop, exec, delete) is refused. The proxy sits on a private network that only Alloy can reach, and publishes no port. One thing worth knowing: reading containers includes their settings, environment variables among them, so a compromised Alloy could read SIEMple's secrets, but it couldn't take over Docker or the server. Giving Alloy the socket directly, even read-only, would allow exactly that.
 
+## Monitoring and alerts
+
+The health logs above show what happened; monitoring tells you **when something breaks**. It is optional and off by default, because it adds about 150-200 MB of RAM and its alerts need somewhere to go. With it on:
+
+- [Prometheus](https://prometheus.io) checks every SIEMple service every 15 seconds through the [blackbox exporter](https://github.com/prometheus/blackbox_exporter): the API's health check (which also fails when Postgres or Redis is down), the website, the enrollment service, the Wazuh manager's ports 1514 and 55000, Postgres and Redis. It also reads the server's CPU, memory and disk through [node-exporter](https://github.com/prometheus/node_exporter).
+- Grafana evaluates the alert rules and sends the alerts.
+- A small heartbeat container pings [healthchecks.io](https://healthchecks.io) every minute while Grafana and Prometheus are healthy, so you also hear about it when the whole server, Docker or the alerting itself goes down (a dead man's switch).
+- **Dashboards → SIEMple → SIEMple Uptime** shows each service's status and history, uptime in the selected range, response times and the host gauges.
+
+Prometheus publishes no port, its data isn't backed up (losing it only loses history; it is kept 15 days, `PROMETHEUS_RETENTION`). Only the heartbeat contacts the internet, and only when `HC_PING_URL` is set.
+
+### Turning it on
+
+When installing, or later on an existing install (the installer keeps `.env` and only adds these settings):
+
+```bash
+curl -fsSL .../install.sh | sudo bash -s -- --monitoring \
+  --alert-email ops@example.com \
+  --telegram-chat -1001234567890 \
+  --hc-url https://hc-ping.com/<your-check-uuid>
+```
+
+Each channel option turns monitoring on by itself; `--monitoring` alone turns it on with no channel (alerts then only show in Grafana under **Alerting → Alert rules**). By hand: add `monitoring` to `COMPOSE_PROFILES` in `.env` (`COMPOSE_PROFILES=monitoring`, or `https,monitoring` with HTTPS), fill in the settings below, and run `cd /opt/siemple && sudo docker compose up -d`. To turn it off again, take `monitoring` out of `COMPOSE_PROFILES`, run `sudo docker compose up -d --remove-orphans`, and Grafana removes its alert rules on the next start.
+
+Always switch it through `COMPOSE_PROFILES` in `.env`. Grafana reads that setting to decide whether to set up the alerts, so `docker compose --profile monitoring up` on its own starts the containers but leaves the alerts off.
+
+### Alert channels
+
+| Channel           | Settings                                                                         | Gets                                                  |
+| ----------------- | -------------------------------------------------------------------------------- | ----------------------------------------------------- |
+| Email             | `ALERT_EMAIL_TO` (commas between addresses) plus the `SMTP_*` settings in `.env` | Every alert                                           |
+| Telegram          | `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID`                                      | Critical alerts (all alerts if it's the only channel) |
+| Dead man's switch | `HC_PING_URL`                                                                    | healthchecks.io alerts you when the pings stop        |
+
+Only channels whose settings are filled in are set up. **Alert email needs `SMTP_*` in `.env`**: Grafana sends the email itself and can't use the email set up in Settings → Email, which is stored encrypted in SIEMple's database.
+
+For Telegram, create a bot with [@BotFather](https://t.me/BotFather) to get its token, add the bot to your chat (or send it a message), then open `https://api.telegram.org/bot<token>/getUpdates` and copy the `chat` `id` (group IDs start with `-`). The installer asks for the token rather than taking it as an option, so it doesn't end up in your shell history; for unattended installs set `SIEMPLE_TELEGRAM_TOKEN`.
+
+For the dead man's switch, create a check at healthchecks.io with a period of 1 minute and a grace time of a few minutes, and use its ping URL.
+
+### The alerts
+
+| Alert                      | Severity | Fires when                                                                                |
+| -------------------------- | -------- | ----------------------------------------------------------------------------------------- |
+| Service down               | critical | A check (api, web, enroll, wazuh-events, wazuh-api, postgres or redis) fails for 1 minute |
+| Health check slow          | warning  | The API's health check succeeds but takes over 1 second, for 3 minutes                    |
+| Host CPU high              | warning  | CPU above 90% for 10 minutes                                                              |
+| Host memory high           | warning  | Memory above 90% for 10 minutes                                                           |
+| Host disk almost full      | warning  | A disk is more than 85% full for 5 minutes                                                |
+| Metrics source unreachable | warning  | Prometheus can't collect from one of its sources for 5 minutes                            |
+| API error rate high        | warning  | Over 5% of API requests (and at least 5) fail with a 5xx status, for 5 minutes            |
+| Log collection stopped     | warning  | No log line has reached Loki for 15 minutes (the heartbeat logs one every minute)         |
+
+Critical alerts arrive about 1-2 minutes after the failure and repeat every hour until it's fixed; warnings repeat every 4 hours. A "resolved" message follows when it's fixed. If Prometheus itself stops, Grafana raises a **DatasourceError** alert for Service down, and the dead man's switch stops pinging. [docs/MONITORING_FIRE_DRILL.md](docs/MONITORING_FIRE_DRILL.md) walks through breaking each piece on purpose to check that alerts arrive.
+
+### Host metrics on Docker Desktop
+
+node-exporter reads the server's own CPU, memory and disk, which is right on Linux. On Docker Desktop it would see Docker's small virtual machine instead. On a Windows server, install [windows_exporter](https://github.com/prometheus-community/windows_exporter) on the PC (it listens on port 9182) and point Prometheus at it in `.env`:
+
+```bash
+HOST_METRICS_TARGET=host.docker.internal:9182
+```
+
+The host alerts and gauges understand both exporters' metrics.
+
 ## HTTPS
 
 ### With a public domain name
@@ -460,6 +530,10 @@ Settings you're most likely to change:
 | `SIEMPLE_ENV`                                                                    | The `env` label on every log line: `production` by default                                                                                                                                                                                   |
 | `GRAFANA_ADMIN_USER`, `GRAFANA_ADMIN_PASSWORD`                                   | Grafana's first sign-in. Only read on its very first start; afterwards change the password inside Grafana.                                                                                                                                   |
 | `GRAFANA_COOKIE_SECURE`                                                          | `true` with HTTPS, so Grafana's sign-in cookie is only sent over HTTPS                                                                                                                                                                       |
+| `COMPOSE_PROFILES`                                                               | Optional parts, separated by commas: `https` (Caddy) and `monitoring` (see [Monitoring and alerts](#monitoring-and-alerts))                                                                                                                  |
+| `ALERT_EMAIL_TO`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`, `HC_PING_URL`        | Where monitoring alerts go; only channels that are filled in are set up                                                                                                                                                                      |
+| `HOST_METRICS_TARGET`                                                            | Where Prometheus reads host metrics: the bundled `node-exporter:9100` by default; `host.docker.internal:9182` for windows_exporter on Docker Desktop                                                                                         |
+| `PROMETHEUS_RETENTION`                                                           | How long Prometheus keeps its data: `15d` by default                                                                                                                                                                                         |
 
 Don't change `POSTGRES_PASSWORD`, `POSTGRES_USER` or `POSTGRES_DB` after the first start: the database was created with them. Changing `JWT_SECRET` signs everyone out.
 
