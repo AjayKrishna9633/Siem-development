@@ -310,6 +310,88 @@ services:
     security_opt: ['no-new-privileges:true']
     logging: *logging
 
+  # ── Monitoring (COMPOSE_PROFILES=monitoring) ─────────────────────────────────
+  # Prometheus collects uptime probes and host metrics; Grafana reads it and sends the alerts.
+  # No port on the host: only Grafana and the heartbeat reach it. Its data is not backed up.
+  # Services with an inline config can't be read_only: Compose copies the config into the container.
+  prometheus:
+    image: prom/prometheus:v3.16.0
+    profiles: [monitoring]
+    restart: unless-stopped
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=${PROMETHEUS_RETENTION:-15d}
+    configs:
+      - source: prometheus-config
+        target: /etc/prometheus/prometheus.yml
+    volumes:
+      - prometheus-data:/prometheus
+    # For HOST_METRICS_TARGET=host.docker.internal:… (Docker Desktop sets it up; Linux needs this).
+    extra_hosts: ['host.docker.internal:host-gateway']
+    depends_on:
+      blackbox:
+        condition: service_started
+    healthcheck:
+      test: ['CMD', 'wget', '-q', '--spider', 'http://127.0.0.1:9090/-/ready']
+      interval: 15s
+      timeout: 5s
+      start_period: 30s
+      retries: 3
+    cap_drop: [ALL]
+    security_opt: ['no-new-privileges:true']
+    logging: *logging
+
+  # Runs the HTTP and TCP checks Prometheus asks for. It reaches the enrollment service through
+  # its published port, as agents do: joining enroll-public would let enroll reach blackbox.
+  blackbox:
+    image: prom/blackbox-exporter:v0.29.1
+    profiles: [monitoring]
+    restart: unless-stopped
+    command: ['--config.file=/etc/blackbox/blackbox.yml']
+    configs:
+      - source: blackbox-config
+        target: /etc/blackbox/blackbox.yml
+    extra_hosts: ['host.docker.internal:host-gateway']
+    cap_drop: [ALL]
+    security_opt: ['no-new-privileges:true']
+    logging: *logging
+
+  # Host CPU, RAM and disk, read from the host's filesystem mounted read-only. On Docker Desktop
+  # it sees Docker's VM instead: point HOST_METRICS_TARGET at windows_exporter there.
+  node-exporter:
+    image: prom/node-exporter:v1.13.1
+    profiles: [monitoring]
+    restart: unless-stopped
+    command: ['--path.rootfs=/host']
+    # No rslave propagation: Docker Desktop refuses it, and it only matters for later mounts.
+    volumes:
+      - /:/host:ro
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ['no-new-privileges:true']
+    logging: *logging
+
+  # Dead man's switch: pings HC_PING_URL every minute while Grafana and Prometheus are healthy.
+  # Does nothing when HC_PING_URL is empty.
+  heartbeat:
+    image: curlimages/curl:8.23.0
+    profiles: [monitoring]
+    restart: unless-stopped
+    entrypoint: ['sh', '/heartbeat.sh']
+    environment:
+      HC_PING_URL: ${HC_PING_URL:-}
+    configs:
+      - source: heartbeat-script
+        target: /heartbeat.sh
+    depends_on:
+      prometheus:
+        condition: service_started
+    init: true
+    cap_drop: [ALL]
+    security_opt: ['no-new-privileges:true']
+    logging: *logging
+
 configs:
   # Inline so an install needs only this file and .env. {$$DOMAIN} reaches Caddy as {$DOMAIN}.
   caddyfile:
@@ -482,6 +564,96 @@ configs:
         }
       }
 
+  # Grafana evaluates the alert rules, so Prometheus only scrapes. Each probe target names its
+  # blackbox module (__param_module) and the service it checks; ${…} is filled in by Compose.
+  prometheus-config:
+    content: |
+      global:
+        scrape_interval: 30s
+        scrape_timeout: 10s
+
+      scrape_configs:
+        - job_name: prometheus
+          static_configs:
+            - targets: ['localhost:9090']
+
+        - job_name: blackbox
+          static_configs:
+            - targets: ['blackbox:9115']
+
+        - job_name: host
+          static_configs:
+            - targets: ['${HOST_METRICS_TARGET:-node-exporter:9100}']
+
+        - job_name: probe
+          scrape_interval: 15s
+          metrics_path: /probe
+          static_configs:
+            - targets: ['http://api:4000/api/health']
+              labels: { service: api, __param_module: http_2xx }
+            - targets: ['http://web/healthz']
+              labels: { service: web, __param_module: http_2xx }
+            - targets: ['https://host.docker.internal:${ENROLL_PUBLISH_PORT:-8443}/enroll/health']
+              labels: { service: enroll, __param_module: https_self_signed }
+            - targets: ['wazuh-manager:1514']
+              labels: { service: wazuh-events, __param_module: tcp_connect }
+            - targets: ['wazuh-manager:55000']
+              labels: { service: wazuh-api, __param_module: tcp_connect }
+            - targets: ['postgres:5432']
+              labels: { service: postgres, __param_module: tcp_connect }
+            - targets: ['redis:6379']
+              labels: { service: redis, __param_module: tcp_connect }
+          relabel_configs:
+            - source_labels: [__address__]
+              target_label: __param_target
+            - source_labels: [__param_target]
+              target_label: instance
+            - target_label: __address__
+              replacement: blackbox:9115
+
+  blackbox-config:
+    content: |
+      modules:
+        http_2xx:
+          prober: http
+          timeout: 5s
+          http:
+            preferred_ip_protocol: ip4
+        # The enrollment service's certificate is self-signed and issued for its public address,
+        # so it can't be verified here. This only checks that it answers over TLS.
+        https_self_signed:
+          prober: http
+          timeout: 5s
+          http:
+            preferred_ip_protocol: ip4
+            fail_if_not_ssl: true
+            tls_config:
+              insecure_skip_verify: true
+        tcp_connect:
+          prober: tcp
+          timeout: 5s
+          tcp:
+            preferred_ip_protocol: ip4
+
+  # healthchecks.io alerts when the pings stop: the server, Docker or the alerting is down.
+  # $$ is a literal $. The URL is a secret, so it is never printed.
+  heartbeat-script:
+    content: |
+      #!/bin/sh
+      if [ -z "$${HC_PING_URL:-}" ]; then
+        echo 'heartbeat: HC_PING_URL is not set; not pinging'
+        exec sleep 2147483647
+      fi
+      while :; do
+        if curl -fsS -m 10 -o /dev/null http://grafana:3000/grafana/api/health \
+          && curl -fsS -m 10 -o /dev/null http://prometheus:9090/-/ready; then
+          curl -fsS -m 10 --retry 3 -o /dev/null "$$HC_PING_URL" || echo 'heartbeat: ping failed' >&2
+        else
+          echo 'heartbeat: Grafana or Prometheus is not healthy; not pinging' >&2
+        fi
+        sleep 60
+      done
+
 networks:
   # Alloy and the Docker API proxy only; no route out.
   docker-api:
@@ -506,3 +678,4 @@ volumes:
   grafana-data:
   caddy_data:
   caddy_config:
+  prometheus-data:

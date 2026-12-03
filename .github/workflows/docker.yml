@@ -50,6 +50,8 @@ jobs:
                  -e 's#^ENROLL_KEY_SECRET=$#ENROLL_KEY_SECRET=Y2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2M=#' .env
           docker compose config --quiet
           COMPOSE_PROFILES=https DOMAIN=siem.example.com docker compose config --quiet
+          COMPOSE_PROFILES=monitoring docker compose config --quiet
+          COMPOSE_PROFILES=https,monitoring DOMAIN=siem.example.com docker compose config --quiet
           docker compose -f docker-compose.dev.yml config --quiet
 
       - name: Validate the Alloy config
