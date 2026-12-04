@@ -351,9 +351,26 @@ Always switch it through `COMPOSE_PROFILES` in `.env`. Grafana reads that settin
 
 Only channels whose settings are filled in are set up. **Alert email needs `SMTP_*` in `.env`**: Grafana sends the email itself and can't use the email set up in Settings → Email, which is stored encrypted in SIEMple's database.
 
-For Telegram, create a bot with [@BotFather](https://t.me/BotFather) to get its token, add the bot to your chat (or send it a message), then open `https://api.telegram.org/bot<token>/getUpdates` and copy the `chat` `id` (group IDs start with `-`). The installer asks for the token rather than taking it as an option, so it doesn't end up in your shell history; for unattended installs set `SIEMPLE_TELEGRAM_TOKEN`.
-
 For the dead man's switch, create a check at healthchecks.io with a period of 1 minute and a grace time of a few minutes, and use its ping URL.
+
+### Telegram alerts
+
+1. **Create a bot.** In Telegram, send `/newbot` to [@BotFather](https://t.me/BotFather), pick a name and a username ending in `bot`, and keep the token it replies with. Treat it like a password.
+2. **Find the chat ID.** Send your bot a message (a bot can't message you first), or add it to a group and post there. Then open `https://api.telegram.org/bot<token>/getUpdates` and copy `"chat":{"id": …}`. Your own chat's ID is a positive number; a group's starts with `-`.
+3. **Set it on the server.** Use the installer (`--telegram-chat <id>`; it asks for the token rather than taking it as an option, so it doesn't end up in your shell history, and unattended installs can set `SIEMPLE_TELEGRAM_TOKEN`), or put both in `/opt/siemple/.env` by hand and run `sudo docker compose up -d grafana`:
+
+   ```bash
+   TELEGRAM_BOT_TOKEN=123456789:AA...
+   TELEGRAM_CHAT_ID=123456789
+   ```
+
+   Monitoring must be on (`monitoring` in `COMPOSE_PROFILES`). `sudo docker compose logs grafana | grep siemple:` should then say `alerts go to: … Telegram`.
+
+4. **Check that it arrives.** In Grafana, **Alerting → Contact points → SIEMple Telegram → Test** sends a test message straight away. To test the whole path instead (a rule fires, the policy routes it, Telegram gets it), add `SIEMPLE_ALERT_TEST=1` to `.env` and run `sudo docker compose up -d grafana`: a critical **SIEMple – alert pipeline test** alert arrives within about a minute. Take the line out and run the same command again to remove the rule.
+
+Each message shows whether the alert is firing or resolved, its severity, what happened and which service, with links to the rule in Grafana and to silence it.
+
+**Rotating the token:** send `/revoke` to @BotFather and pick the bot (the old token stops working at once), put the new token in `TELEGRAM_BOT_TOKEN` in `.env`, and run `sudo docker compose up -d grafana`. The chat ID stays the same.
 
 ### The alerts
 
@@ -532,6 +549,7 @@ Settings you're most likely to change:
 | `GRAFANA_COOKIE_SECURE`                                                          | `true` with HTTPS, so Grafana's sign-in cookie is only sent over HTTPS                                                                                                                                                                       |
 | `COMPOSE_PROFILES`                                                               | Optional parts, separated by commas: `https` (Caddy) and `monitoring` (see [Monitoring and alerts](#monitoring-and-alerts))                                                                                                                  |
 | `ALERT_EMAIL_TO`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`, `HC_PING_URL`        | Where monitoring alerts go; only channels that are filled in are set up                                                                                                                                                                      |
+| `SIEMPLE_ALERT_TEST`                                                             | `1` adds an alert that always fires, to check that alerts reach your channels ([Telegram alerts](#telegram-alerts)); remove it afterwards                                                                                                    |
 | `HOST_METRICS_TARGET`                                                            | Where Prometheus reads host metrics: the bundled `node-exporter:9100` by default; `host.docker.internal:9182` for windows_exporter on Docker Desktop                                                                                         |
 | `PROMETHEUS_RETENTION`                                                           | How long Prometheus keeps its data: `15d` by default                                                                                                                                                                                         |
 

@@ -30,6 +30,16 @@ else
   cp "$src/datasource.yaml" "$out/datasources/siemple-prometheus.yaml"
   cp "$src/dashboards.yaml" "$out/dashboards/siemple-monitoring.yaml"
   cp "$src/rules.yaml" "$out/alerting/siemple-rules.yaml"
+  cp "$src/templates.yaml" "$out/alerting/siemple-templates.yaml"
+
+  # The always-firing test rule, only while SIEMPLE_ALERT_TEST=1; otherwise remove it from the database.
+  if [ "${SIEMPLE_ALERT_TEST:-}" = 1 ]; then
+    cp "$src/test-rule.yaml" "$out/alerting/siemple-test-rule.yaml"
+    log 'SIEMPLE_ALERT_TEST=1: the "alert pipeline test" rule is on and fires until you remove it'
+  else
+    printf 'apiVersion: 1\ndeleteRules:\n  - orgId: 1\n    uid: siemple-pipeline-test\n' \
+      > "$out/alerting/siemple-test-rule-off.yaml"
+  fi
 
   email='' telegram=''
   if [ -n "${SMTP_HOST:-}" ] && [ -n "${ALERT_EMAIL_TO:-}" ]; then

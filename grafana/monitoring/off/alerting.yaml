@@ -1,5 +1,6 @@
 # Used when monitoring is off: Grafana keeps provisioned rules and policies after their files are
-# gone, so remove them. Keep this list in step with the uids in ../rules.yaml.
+# gone, so remove them. Keep this list in step with the uids in ../rules.yaml, ../test-rule.yaml
+# and the template names in ../templates.yaml.
 apiVersion: 1
 
 deleteRules:
@@ -19,5 +20,11 @@ deleteRules:
     uid: siemple-api-5xx
   - orgId: 1
     uid: siemple-logs-stopped
+  - orgId: 1
+    uid: siemple-pipeline-test
+
+deleteTemplates:
+  - orgId: 1
+    name: siemple.telegram
 
 resetPolicies: [1]

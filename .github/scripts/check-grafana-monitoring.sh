@@ -28,13 +28,14 @@ compose build grafana
 on_env=(env COMPOSE_PROFILES=monitoring SMTP_HOST=smtp.example.com ALERT_EMAIL_TO=ops@example.com
   TELEGRAM_BOT_TOKEN=123456:ci-token TELEGRAM_CHAT_ID=-1001234)
 
-echo "== monitoring on, both channels"
+echo "== monitoring on, both channels, with the pipeline test rule"
+export SIEMPLE_ALERT_TEST=1
 "${on_env[@]}" docker compose up -d --no-deps loki prometheus blackbox grafana
 wait_healthy
 compose logs grafana | grep -q 'siemple: monitoring is on; alerts go to: email Telegram' \
   || fail "start.sh didn't set up both channels"
 
-[ "$(api /api/v1/provisioning/alert-rules | jq length)" = 8 ] || fail "expected 8 alert rules"
+[ "$(api /api/v1/provisioning/alert-rules | jq length)" = 9 ] || fail "expected 8 alert rules and the test rule"
 [ "$(api /api/v1/provisioning/contact-points | jq '[.[].uid] | sort | join(",")' -r)" = siemple-email,siemple-telegram ] \
   || fail "expected the email and Telegram contact points"
 # Root: email (warnings). Critical: a route per channel, repeating hourly.
@@ -42,17 +43,29 @@ compose logs grafana | grep -q 'siemple: monitoring is on; alerts go to: email T
   = 'SIEMple email|SIEMple Telegram/1h|SIEMple email/1h' ] \
   || fail "unexpected notification policy"
 api '/api/search?query=SIEMple%20Uptime' | jq -e 'length == 1' > /dev/null || fail "Uptime dashboard missing"
+api /api/v1/provisioning/templates | jq -e 'map(.name) | index("siemple.telegram") != null' > /dev/null \
+  || fail "the siemple.telegram message template is missing"
+api /api/v1/provisioning/contact-points \
+  | jq -e '.[] | select(.uid == "siemple-telegram") | .settings.message | test("siemple.telegram")' > /dev/null \
+  || fail "the Telegram contact point doesn't use the siemple.telegram template"
 
 # Rules evaluate every 30-60 s; Loki may still be starting at the first evaluation.
 rules=''
 for _ in $(seq 1 30); do
   rules="$(api /api/prometheus/grafana/api/v1/rules | jq -r '.data.groups[].rules[] | "\(.health)|\(.name)|\(.lastError // "")"')"
-  if [ "$(grep -c '^ok|' <<< "$rules")" = 8 ]; then break; fi
+  if [ "$(grep -c '^ok|' <<< "$rules")" = 9 ]; then break; fi
   sleep 5
 done
 echo "$rules"
-[ "$(grep -c '^ok|' <<< "$rules")" = 8 ] || fail "not every alert rule evaluates cleanly (see above)"
+[ "$(grep -c '^ok|' <<< "$rules")" = 9 ] || fail "not every alert rule evaluates cleanly (see above)"
 if compose logs grafana | grep -q 'Error in expanding template'; then fail "an alert annotation template doesn't expand"; fi
+
+echo "== test rule off again"
+unset SIEMPLE_ALERT_TEST
+"${on_env[@]}" docker compose up -d --no-deps grafana
+wait_healthy
+[ "$(api /api/v1/provisioning/alert-rules | jq length)" = 8 ] \
+  || fail "the test rule is left after removing SIEMPLE_ALERT_TEST"
 
 echo "== monitoring off"
 COMPOSE_PROFILES='' docker compose up -d --no-deps grafana
@@ -60,4 +73,6 @@ wait_healthy
 [ "$(api /api/v1/provisioning/alert-rules | jq length)" = 0 ] || fail "rules left after turning monitoring off"
 api /api/datasources | jq -e 'map(.name) | index("Prometheus") == null' > /dev/null \
   || fail "Prometheus data source left after turning monitoring off"
+api /api/v1/provisioning/templates | jq -e 'map(.name) | index("siemple.telegram") == null' > /dev/null \
+  || fail "message template left after turning monitoring off"
 echo "Grafana monitoring files load and evaluate cleanly."
