@@ -110,6 +110,39 @@ describe('events API', () => {
     expect(new Set(seen).size).toBe(36);
   });
 
+  it('orders events at the same moment by id as numbers, and pages through them once', async () => {
+    // Twelve events in one millisecond on their own agent, so ids cross from one digit count to
+    // the next: sorted as text, "9" would come before "12".
+    const [template] = rows();
+    if (!template) throw new Error('no fixtures');
+    const sameMoment = new Date(NOW - 2 * MINUTE + 30_000);
+    await AppDataSource.query(`SELECT setval('security_events_id_seq', 94)`); // ids 95 to 106
+    const pool = new pg.Pool({ connectionString: process.env.TEST_DATABASE_URL, max: 1 });
+    await new PostgresEventSink(pool).write(
+      Array.from({ length: 12 }, (_, i) => ({
+        ...template,
+        alertId: `tie.${i}`,
+        agentId: '099',
+        eventTime: sameMoment,
+      })),
+      { file: '2026/Dec/ossec-alerts-05.json', offset: 2 },
+    );
+    await pool.end();
+
+    const seen: string[] = [];
+    let cursor: string | null = null;
+    do {
+      const res = await list(admin, `agentId=099&limit=5${cursor ? `&cursor=${cursor}` : ''}`);
+      const body = res.body as { data: { items: IEventDto[]; nextCursor: string | null } };
+      seen.push(...body.data.items.map((e) => e.id));
+      cursor = body.data.nextCursor;
+    } while (cursor);
+    const numeric = seen.map(Number);
+    expect(numeric).toHaveLength(12);
+    expect(numeric).toEqual([...numeric].sort((a, b) => b - a));
+    expect(new Set(numeric).size).toBe(12);
+  });
+
   it('returns the columns lists need', async () => {
     const [brute] = await items(admin, 'ruleId=5712');
     expect(brute).toMatchObject({
