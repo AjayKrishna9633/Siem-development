@@ -8,6 +8,7 @@ import {
 import { DEFAULT_WAZUH_AGENT_VERSION } from '../shared/agent-install/wazuh-packages.ts';
 import { isEncryptionKey } from '../infrastructure/services/aes-gcm-secret-cipher.service.ts';
 import { ENROLL_DB_PASSWORD_PATTERN } from '../infrastructure/database/enroll-role.ts';
+import { SERVICE_ROLE_PASSWORD_PATTERN } from '../infrastructure/database/service-role.ts';
 
 const optionalText = z.preprocess((v) => (v === '' ? undefined : v), z.string().optional());
 
@@ -95,6 +96,19 @@ const envSchema = z.object({
       .string()
       .regex(ENROLL_DB_PASSWORD_PATTERN, '24-128 letters, digits, - or _ (openssl rand -hex 24)')
       .optional(),
+  ),
+  // Password of the siemple_ingest database role, which the ingest service connects as.
+  INGEST_DB_PASSWORD: z.preprocess(
+    (v) => (v === '' ? undefined : v),
+    z
+      .string()
+      .regex(SERVICE_ROLE_PASSWORD_PATTERN, '24-128 letters, digits, - or _ (openssl rand -hex 24)')
+      .optional(),
+  ),
+  // Days of agent events to keep. Older days' partitions are dropped once a day.
+  EVENTS_RETENTION_DAYS: z.preprocess(
+    (v) => (v === '' ? undefined : v),
+    z.coerce.number().int().min(1).max(3650).default(90),
   ),
 });
 
