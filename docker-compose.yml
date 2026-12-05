@@ -33,6 +33,10 @@ x-api-env: &api-env
   SETTINGS_ENCRYPTION_KEY: ${SETTINGS_ENCRYPTION_KEY:-}
   # Applied to the siemple_enroll database role after migrations.
   ENROLL_DB_PASSWORD: ${ENROLL_DB_PASSWORD:?Set ENROLL_DB_PASSWORD in .env}
+  # Applied to the siemple_ingest database role after migrations.
+  INGEST_DB_PASSWORD: ${INGEST_DB_PASSWORD:?Set INGEST_DB_PASSWORD in .env}
+  # Days of agent events to keep; the API drops older days once an hour.
+  EVENTS_RETENTION_DAYS: ${EVENTS_RETENTION_DAYS:-90}
 
 services:
   postgres:
@@ -44,8 +48,9 @@ services:
       POSTGRES_DB: ${POSTGRES_DB:-siemple}
     volumes:
       - pgdata:/var/lib/postgresql/data
-    # enroll-db: so the enrollment service, which is on no other internal network, can reach it.
-    networks: [default, enroll-db]
+    # enroll-db and ingest-db: so the enrollment and ingest services, which are on no other
+    # network, can reach it.
+    networks: [default, enroll-db, ingest-db]
     healthcheck:
       # $$ is a literal $, read inside the container.
       test: ['CMD-SHELL', 'pg_isready -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"']
@@ -149,6 +154,48 @@ services:
         condition: service_completed_successfully
       postgres:
         condition: service_healthy
+    init: true
+    read_only: true
+    security_opt: ['no-new-privileges:true']
+    cap_drop: [ALL]
+    stop_grace_period: 15s
+    logging: *logging
+
+  # Stores the Wazuh manager's alerts as agent events. Reads only the manager's alerts folder,
+  # read-only, and writes as the siemple_ingest role (insert events, keep its checkpoint). No port,
+  # no Wazuh credentials; it can reach Postgres and nothing else.
+  ingest:
+    image: ${SIEMPLE_INGEST_IMAGE:-ghcr.io/ajaykrishna9633/siemple-ingest}:${SIEMPLE_VERSION:-latest}
+    build:
+      context: ./backend
+      dockerfile: Dockerfile.ingest
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      LOG_LEVEL: ${LOG_LEVEL:-}
+      # Must be URL-safe, like DATABASE_URL.
+      INGEST_DATABASE_URL: postgres://siemple_ingest:${INGEST_DB_PASSWORD:?Set INGEST_DB_PASSWORD in .env}@postgres:5432/${POSTGRES_DB:-siemple}
+      EVENTS_RETENTION_DAYS: ${EVENTS_RETENTION_DAYS:-90}
+    volumes:
+      # Only the alerts/ folder of the manager's logs (Docker Engine 26+). The folder must exist
+      # when this starts, hence depends_on wazuh-manager below.
+      - type: volume
+        source: wazuh-logs
+        target: /var/ossec/logs/alerts
+        read_only: true
+        volume:
+          subpath: alerts
+    # The Wazuh manager's group, which owns the alert files (640, folders 750).
+    group_add: ['999']
+    networks: [ingest-db]
+    tmpfs: [/tmp]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      postgres:
+        condition: service_healthy
+      wazuh-manager:
+        condition: service_started
     init: true
     read_only: true
     security_opt: ['no-new-privileges:true']
@@ -678,6 +725,9 @@ networks:
     internal: true
   # The enrollment service alone, so its port can be published (an internal network can't).
   enroll-public:
+  # Postgres and the ingest service only; no route out.
+  ingest-db:
+    internal: true
 
 volumes:
   pgdata:

@@ -8,8 +8,10 @@ set -euo pipefail
 REPO="AjayKrishna9633/Siem-development"
 SIEMPLE_DIR="${SIEMPLE_DIR:-/opt/siemple}"
 SIEMPLE_ASSETS_URL="${SIEMPLE_ASSETS_URL:-}"
-# Inline `configs: content:` needs Compose 2.23.1.
-MIN_COMPOSE_VERSION="2.23.1"
+# Mounting only a volume's subfolder (the ingest service reads just the manager's alerts/) needs
+# Docker Engine 26 and a Compose that knows `volume: subpath`; 2.30 is a safe floor.
+MIN_DOCKER_VERSION="26.0.0"
+MIN_COMPOSE_VERSION="2.30.0"
 
 # ── Output helpers ──────────────────────────────────────────────────────────
 if [ -t 1 ]; then
@@ -89,9 +91,12 @@ check_prerequisites() {
     || die "Docker is required. Install it from https://docs.docker.com/engine/install/ (or: curl -fsSL https://get.docker.com | sh)"
   docker info > /dev/null 2>&1 \
     || die "Can't talk to Docker. Is it running, and are you root or in the 'docker' group? (try: sudo bash install.sh ...)"
+  local v
+  v="$(docker version --format '{{.Server.Version}}' 2>/dev/null)"
+  version_ge "${v%%[-+]*}" "$MIN_DOCKER_VERSION" \
+    || die "Docker Engine $MIN_DOCKER_VERSION or newer is required (found ${v:-unknown}). Update it: https://docs.docker.com/engine/install/"
   docker compose version > /dev/null 2>&1 \
     || die "The Docker Compose plugin is required (the 'docker compose' command): https://docs.docker.com/compose/install/linux/"
-  local v
   v="$(docker compose version --short 2>/dev/null | sed 's/^v//')"
   version_ge "$v" "$MIN_COMPOSE_VERSION" \
     || die "Docker Compose $MIN_COMPOSE_VERSION or newer is required (found $v)."
@@ -475,6 +480,10 @@ add_missing_settings() {
   if [ -z "$(get_env ENROLL_DB_PASSWORD)" ]; then
     set_env ENROLL_DB_PASSWORD "$(random_secret 24)"
     ok "Generated the enrollment service's database password (ENROLL_DB_PASSWORD in $SIEMPLE_DIR/.env)"
+  fi
+  if [ -z "$(get_env INGEST_DB_PASSWORD)" ]; then
+    set_env INGEST_DB_PASSWORD "$(random_secret 24)"
+    ok "Generated the ingest service's database password (INGEST_DB_PASSWORD in $SIEMPLE_DIR/.env)"
   fi
   case "$(get_env COMPOSE_PROFILES)" in
     *https*) [ -n "$(get_env GRAFANA_COOKIE_SECURE)" ] || set_env GRAFANA_COOKIE_SECURE true ;;

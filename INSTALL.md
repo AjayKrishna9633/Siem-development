@@ -30,7 +30,7 @@ To use a Windows, Mac or Linux PC as the server instead, built from the source c
 | Server  | Linux, x86-64 or ARM64 (for example a Raspberry Pi 4/5 or an ARM cloud server)                                                                                          |
 | Memory  | 2 GB RAM; 4 GB recommended (the Wazuh manager uses about 300 MB idle, more as agents report)                                                                            |
 | Disk    | 5 GB free, plus room for the database and SIEMple's own logs to grow (logs are kept 14 days by default)                                                                 |
-| Docker  | [Docker Engine](https://docs.docker.com/engine/install/) with the Compose plugin **2.23.1 or newer** (`docker compose version`)                                         |
+| Docker  | [Docker Engine](https://docs.docker.com/engine/install/) **26.0 or newer** (`docker version`) with the Compose plugin **2.30 or newer** (`docker compose version`)      |
 | Socket  | The Docker socket at `/var/run/docker.sock`, read through a read-only proxy for the health logs (`DOCKER_SOCKET` for rootless Docker)                                   |
 | Network | One free port for the web interface (80 by default); ports 80 and 443 for HTTPS; TCP 1514 and 1515 for agents; TCP 8443 for enrollment links                            |
 | openssl | Used by the installer to create the enrollment service's certificate. Preinstalled on most distributions (`apt-get install openssl` or `dnf install openssl` otherwise) |
