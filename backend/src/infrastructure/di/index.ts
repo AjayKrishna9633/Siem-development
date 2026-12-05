@@ -113,6 +113,10 @@ import { SystemClock } from '../services/system-clock.ts';
 import { PostgresEventPartitionRepository } from '../database/repositories/event-partition.repository.ts';
 import { MaintainEventPartitionsUseCase } from '../../application/use-cases/events/maintain-event-partitions.usecase.ts';
 import { EventPartitionJob } from '../jobs/event-partition.job.ts';
+import { PostgresSecurityEventRepository } from '../database/repositories/security-event.repository.ts';
+import { ListEventsUseCase } from '../../application/use-cases/events/list-events.usecase.ts';
+import { GetEventUseCase } from '../../application/use-cases/events/get-event.usecase.ts';
+import { EventsController } from '../../presentation/controllers/events.controller.ts';
 import type { IEventRetentionConfig } from '../../application/types/use-case/event.types.ts';
 import { readCertificateFingerprint } from '../services/certificate-fingerprint.ts';
 import { defaultEnrollPublicUrl } from '../../domain/policies/enrollment-link.policy.ts';
@@ -289,6 +293,10 @@ if (!container.isBound(TYPES.EventRetentionConfig)) {
 }
 container.bind(TYPES.MaintainEventPartitionsUseCase).to(MaintainEventPartitionsUseCase);
 container.bind(TYPES.EventPartitionJob).to(EventPartitionJob).inSingletonScope();
+container.bind(TYPES.SecurityEventRepository).to(PostgresSecurityEventRepository);
+container.bind(TYPES.ListEventsUseCase).to(ListEventsUseCase);
+container.bind(TYPES.GetEventUseCase).to(GetEventUseCase);
+container.bind(TYPES.EventsController).to(EventsController);
 
 container.bind(TYPES.SessionController).to(SessionController);
 container.bind(TYPES.PasswordResetController).to(PasswordResetController);
@@ -309,6 +317,7 @@ export const accountController = container.get<AccountController>(TYPES.AccountC
 export const inviteController = container.get<InviteController>(TYPES.InviteController);
 export const usersController = container.get<UsersController>(TYPES.UsersController);
 export const auditLogsController = container.get<AuditLogsController>(TYPES.AuditLogsController);
+export const eventsController = container.get<EventsController>(TYPES.EventsController);
 export const emailSettingsController = container.get<EmailSettingsController>(
   TYPES.EmailSettingsController,
 );
@@ -348,6 +357,7 @@ export const di = {
   emailSettingsController,
   healthController,
   agentsController,
+  eventsController,
   setupController,
   authMiddleware,
   auditService,
