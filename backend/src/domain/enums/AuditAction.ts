@@ -24,6 +24,7 @@ export enum AuditAction {
   AGENT_ENROLLMENT_LINK_REISSUED = 'agent.enrollment_link.reissued',
   AGENT_ENROLLMENT_LINK_CONNECTED = 'agent.enrollment_link.connected',
   AGENT_ENROLLMENT_LINK_EXPIRED = 'agent.enrollment_link.expired',
+  AGENT_COLLECTION_BASELINE_APPLIED = 'agent.collection_baseline.applied',
   // Written by the enrollment service, through enroll_record_attempt() only.
   ENROLL_PAGE_OPENED = 'agent.enroll.page_opened',
   ENROLL_SCRIPT_DOWNLOADED = 'agent.enroll.script_downloaded',
@@ -42,4 +43,5 @@ export enum AuditTargetType {
   USER = 'user',
   SYSTEM_SETTINGS = 'system_settings',
   AGENT = 'agent',
+  AGENT_GROUP = 'agent_group',
 }

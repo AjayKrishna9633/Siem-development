@@ -27,4 +27,9 @@ export interface IAgentManager {
   removeAgent(wazuhId: string): Promise<void>;
   // The given agents in as few calls as possible; ids Wazuh doesn't know are simply left out.
   getAgentsById(wazuhIds: string[]): Promise<IAgent[]>;
+  // A group's shared agent.conf, as Wazuh stores it. Throws AppError(AGENT_GROUP_NOT_FOUND).
+  getGroupConfiguration(group: string): Promise<string>;
+  // Replaces a group's agent.conf; Wazuh checks the XML and pushes it to the group's agents.
+  // Throws AppError(AGENT_GROUP_CONFIG_REJECTED) when Wazuh refuses it.
+  putGroupConfiguration(group: string, xml: string): Promise<void>;
 }

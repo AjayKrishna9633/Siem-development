@@ -132,6 +132,41 @@ export class FakeAgentManager implements IAgentManager {
     return this.version;
   }
 
+  // Each group's agent.conf, as the fake Wazuh stores it.
+  groupConfigs = new Map<string, string>([
+    [
+      'default',
+      '<agent_config>\n\n  <!-- Shared agent configuration here -->\n\n</agent_config>\n',
+    ],
+  ]);
+
+  async getGroupConfiguration(group: string): Promise<string> {
+    this.calls.push({ method: 'getGroupConfiguration', name: group });
+    this.failIfDown();
+    const config = this.groupConfigs.get(group);
+    if (config === undefined) {
+      throw new AppError(AppErrorCode.AGENT_GROUP_NOT_FOUND, ErrorMessage.AGENT_GROUP_NOT_FOUND);
+    }
+    return config;
+  }
+
+  async putGroupConfiguration(group: string, xml: string): Promise<void> {
+    this.calls.push({ method: 'putGroupConfiguration', name: group });
+    this.failIfDown();
+    if (!this.groupConfigs.has(group)) {
+      throw new AppError(AppErrorCode.AGENT_GROUP_NOT_FOUND, ErrorMessage.AGENT_GROUP_NOT_FOUND);
+    }
+    // Like Wazuh: re-indented, blank lines dropped, comments kept.
+    this.groupConfigs.set(
+      group,
+      xml
+        .split('\n')
+        .filter((line) => line.trim() !== '')
+        .map((line) => `  ${line}`)
+        .join('\n') + '\n',
+    );
+  }
+
   private failIfDown(): void {
     if (this.down) {
       throw new AppError(

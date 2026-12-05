@@ -84,7 +84,9 @@ const managerWith = (reply: { status: number; body: unknown }) => {
     if (req.url.pathname === '/security/user/authenticate') {
       return { status: 200, body: JSON.stringify({ data: { token: 'jwt' } }) };
     }
-    return { status: reply.status, body: JSON.stringify(reply.body) };
+    // Raw text (agent.conf XML) is passed through as it is.
+    const body = typeof reply.body === 'string' ? reply.body : JSON.stringify(reply.body);
+    return { status: reply.status, body };
   };
   const client = new WazuhApiClient(
     {
@@ -241,5 +243,69 @@ describe('WazuhAgentManager.getAgentsById', () => {
     await expect(manager.getAgentsById(['001'])).rejects.toMatchObject({
       code: AppErrorCode.AGENT_MANAGER_UNAVAILABLE,
     });
+  });
+});
+
+// Recorded from the same 4.14.10 manager.
+const DEFAULT_AGENT_CONF =
+  '<agent_config>\n\n  <!-- Shared agent configuration here -->\n\n</agent_config>\n';
+const CONFIG_REPLIES = {
+  updated: { message: 'Agent configuration was successfully updated', error: 0 },
+  badXml: {
+    title: 'Bad Request',
+    detail: 'XML syntax error: not well-formed (invalid token): line 3, column 0',
+    error: 1113,
+  },
+};
+
+describe('WazuhAgentManager group configuration', () => {
+  it('reads agent.conf as raw XML', async () => {
+    const { manager, calls } = managerWith({ status: 200, body: DEFAULT_AGENT_CONF });
+    await expect(manager.getGroupConfiguration('default')).resolves.toBe(DEFAULT_AGENT_CONF);
+    const [req] = calls();
+    expect(req?.method).toBe('GET');
+    expect(req?.url.pathname).toBe('/groups/default/files/agent.conf');
+    expect(req?.url.searchParams.get('raw')).toBe('true');
+  });
+
+  it('turns a missing group (1710) into AGENT_GROUP_NOT_FOUND', async () => {
+    const { manager } = managerWith({ status: 404, body: REPLIES.groupMissing });
+    await expect(manager.getGroupConfiguration('nosuch')).rejects.toMatchObject({
+      code: AppErrorCode.AGENT_GROUP_NOT_FOUND,
+    });
+    await expect(manager.putGroupConfiguration('nosuch', '<agent_config/>')).rejects.toMatchObject({
+      code: AppErrorCode.AGENT_GROUP_NOT_FOUND,
+    });
+  });
+
+  it('writes through /configuration as application/xml', async () => {
+    const { manager, calls } = managerWith({ status: 200, body: CONFIG_REPLIES.updated });
+    await manager.putGroupConfiguration('default', DEFAULT_AGENT_CONF);
+    const [req] = calls();
+    expect(req?.method).toBe('PUT');
+    expect(req?.url.pathname).toBe('/groups/default/configuration');
+    expect(req?.headers['Content-Type']).toBe('application/xml');
+    expect(req?.body).toBe(DEFAULT_AGENT_CONF);
+    expect(req?.headers['Content-Length']).toBe(String(Buffer.byteLength(DEFAULT_AGENT_CONF)));
+  });
+
+  it("passes on Wazuh's reason when it refuses the XML", async () => {
+    const { manager } = managerWith({ status: 400, body: CONFIG_REPLIES.badXml });
+    await expect(manager.putGroupConfiguration('default', '<agent_config>')).rejects.toMatchObject({
+      code: AppErrorCode.AGENT_GROUP_CONFIG_REJECTED,
+      message: expect.stringContaining('XML syntax error'),
+    });
+  });
+
+  it.each([
+    ['a 500', { status: 500, body: { error: 1000 } }],
+    ['a 200 reporting an error', { status: 200, body: { error: 1 } }],
+  ])('treats %s on write as the manager being unavailable', async (_label, reply) => {
+    const { manager } = managerWith(reply);
+    await expect(manager.putGroupConfiguration('default', '<agent_config/>')).rejects.toMatchObject(
+      {
+        code: AppErrorCode.AGENT_MANAGER_UNAVAILABLE,
+      },
+    );
   });
 });

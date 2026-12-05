@@ -58,6 +58,8 @@ const TYPES = {
   ListEventsUseCase: Symbol.for('ListEventsUseCase'),
   GetEventUseCase: Symbol.for('GetEventUseCase'),
   EventsController: Symbol.for('EventsController'),
+  ApplyCollectionBaselineUseCase: Symbol.for('ApplyCollectionBaselineUseCase'),
+  CollectionBaselineJob: Symbol.for('CollectionBaselineJob'),
   GetEmailSettingsUseCase: Symbol.for('GetEmailSettingsUseCase'),
   UpdateEmailSettingsUseCase: Symbol.for('UpdateEmailSettingsUseCase'),
   TestEmailSettingsUseCase: Symbol.for('TestEmailSettingsUseCase'),
