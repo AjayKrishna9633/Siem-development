@@ -35,7 +35,7 @@ wait_healthy
 compose logs grafana | grep -q 'siemple: monitoring is on; alerts go to: email Telegram' \
   || fail "start.sh didn't set up both channels"
 
-[ "$(api /api/v1/provisioning/alert-rules | jq length)" = 9 ] || fail "expected 8 alert rules and the test rule"
+[ "$(api /api/v1/provisioning/alert-rules | jq length)" = 12 ] || fail "expected 11 alert rules and the test rule"
 [ "$(api /api/v1/provisioning/contact-points | jq '[.[].uid] | sort | join(",")' -r)" = siemple-email,siemple-telegram ] \
   || fail "expected the email and Telegram contact points"
 # Root: email (warnings). Critical: a route per channel, repeating hourly.
@@ -53,18 +53,18 @@ api /api/v1/provisioning/contact-points \
 rules=''
 for _ in $(seq 1 30); do
   rules="$(api /api/prometheus/grafana/api/v1/rules | jq -r '.data.groups[].rules[] | "\(.health)|\(.name)|\(.lastError // "")"')"
-  if [ "$(grep -c '^ok|' <<< "$rules")" = 9 ]; then break; fi
+  if [ "$(grep -c '^ok|' <<< "$rules")" = 12 ]; then break; fi
   sleep 5
 done
 echo "$rules"
-[ "$(grep -c '^ok|' <<< "$rules")" = 9 ] || fail "not every alert rule evaluates cleanly (see above)"
+[ "$(grep -c '^ok|' <<< "$rules")" = 12 ] || fail "not every alert rule evaluates cleanly (see above)"
 if compose logs grafana | grep -q 'Error in expanding template'; then fail "an alert annotation template doesn't expand"; fi
 
 echo "== test rule off again"
 unset SIEMPLE_ALERT_TEST
 "${on_env[@]}" docker compose up -d --no-deps grafana
 wait_healthy
-[ "$(api /api/v1/provisioning/alert-rules | jq length)" = 8 ] \
+[ "$(api /api/v1/provisioning/alert-rules | jq length)" = 11 ] \
   || fail "the test rule is left after removing SIEMPLE_ALERT_TEST"
 
 echo "== monitoring off"

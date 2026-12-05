@@ -59,18 +59,18 @@ let stopping = false;
 let lastStats = { ...ingester.stats };
 let lastStatsAt = Date.now();
 
+// One line a minute, whether or not anything arrived: the monitoring profile's "ingest stopped"
+// alert fires when these lines stop. Grafana's rules match these two messages.
 const logStats = async () => {
   const stats = { ...ingester.stats };
   const position = await ingester.position();
-  const changed = Object.entries(stats).some(([k, v]) => v !== lastStats[k as keyof typeof stats]);
-  const behind = position.behindBytes ?? 0;
-  if (behind > BEHIND_WARNING_BYTES) {
-    logger.warn('Ingest is falling behind', { ...position });
-  } else if (changed) {
-    const delta = Object.fromEntries(
-      Object.entries(stats).map(([k, v]) => [k, v - lastStats[k as keyof typeof stats]]),
-    );
-    logger.info('Alerts stored', { lastMinute: delta, ...position });
+  const lastMinute = Object.fromEntries(
+    Object.entries(stats).map(([k, v]) => [k, v - lastStats[k as keyof typeof stats]]),
+  );
+  if ((position.behindBytes ?? 0) > BEHIND_WARNING_BYTES) {
+    logger.warn('Ingest is falling behind', { lastMinute, ...position });
+  } else {
+    logger.info('Ingest status', { lastMinute, ...position });
   }
   lastStats = stats;
 };

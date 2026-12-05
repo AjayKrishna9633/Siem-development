@@ -10,6 +10,7 @@ To use a Windows, Mac or Linux PC as the server instead, built from the source c
 - [First-time setup](#first-time-setup)
 - [Adding agents](#adding-agents)
   - [Sending an enrollment link](#sending-an-enrollment-link)
+- [Agent events](#agent-events)
 - [Email](#email)
 - [SIEMple health (Grafana)](#siemple-health-grafana)
 - [Monitoring and alerts](#monitoring-and-alerts)
@@ -216,6 +217,54 @@ The service logs one warning when it notices this ("client IPs aren't visible").
 - **"This link cannot be used right now":** the server side is misconfigured (usually `WAZUH_PUBLIC_ADDRESS` unset, or `ENROLL_KEY_SECRET` changed). The link isn't used up; fix the setting and the same link works. `sudo docker compose logs --tail 50 enroll` says which.
 - **The script ran but the agent doesn't connect:** see [If the agent doesn't connect](#if-the-agent-doesnt-connect); only port 1514 matters here.
 
+## Agent events
+
+Once agents are connected, **Events** (in the top bar, for every role) lists what they've reported: logins and failed logins, sudo, SSH brute force, user and group changes, file changes, package installs, configuration-check results and the like, newest first. Filter by time, severity, agent or type, search for a user name, IP address or any text from the log line, and open an event for every detail, including the original log line and the raw Wazuh alert. Each agent's page has the same list on its **Events** tab.
+
+Severity comes from the Wazuh rule's level: 0–6 **low**, 7–11 **medium**, 12–14 **high**, 15 **critical**.
+
+**How they get there.** The Wazuh manager checks everything agents send against its rules and writes the matches (level 3 and up) to a file; SIEMple's `ingest` service reads that file and stores each alert in the database, usually within a second. Nothing is lost when SIEMple or the database stops: the ingest service carries on from where it stopped, as long as the manager still has the files.
+
+### What agents collect
+
+SIEMple keeps a baseline in the configuration Wazuh shares with every agent in the `default` group, so even a minimal host reports its logins:
+
+- **Linux:** `/var/log/auth.log`, `/var/log/secure`, `/var/log/syslog`, `/var/log/messages`, `/var/log/dpkg.log` and the auditd log (whichever the host has).
+- **Windows:** PowerShell, Windows Defender and (if installed) Sysmon event logs, on top of the Application, Security and System logs the agent reads anyway.
+
+Agents pick it up by themselves within a minute; no reinstall. SIEMple checks it every hour and puts it back if it's removed.
+
+**Adding your own:** the configuration lives in Wazuh at `/var/ossec/etc/shared/default/agent.conf` inside the `wazuh-manager` container. SIEMple only manages the part between the `SIEMple baseline: start` and `SIEMple baseline: end` comments; add your own `<agent_config>` blocks above or below it and they're left alone. For example, to collect a web server's access log:
+
+```bash
+cd /opt/siemple
+sudo docker compose exec wazuh-manager vi /var/ossec/etc/shared/default/agent.conf
+```
+
+```xml
+<agent_config name="web-*">
+  <localfile>
+    <log_format>apache</log_format>
+    <location>/var/log/nginx/access.log</location>
+  </localfile>
+</agent_config>
+```
+
+**Harmless message on agents:** a Linux agent logs `(1103): Could not open file '/var/log/secure'` (or `messages`, or the audit log) once when it starts, for each file in the baseline that its distribution doesn't have. It changes nothing.
+
+### Keeping events, and disk space
+
+Events are kept for **90 days** (`EVENTS_RETENTION_DAYS` in `.env`; then `sudo docker compose up -d`). Once an hour SIEMple deletes each day that has passed that age, all at once.
+
+Plan on about **2 KB of disk per event**. A quiet server sends a few hundred events a day; package updates and configuration scans arrive in bursts of hundreds. As a guide, 1 million events take about 2 GB, and searching 30 days of them still answers in a few hundredths of a second. The ingest service stores about 2,000 events a second, far more than agents produce.
+
+### Checking it works
+
+On a Linux agent, try to log in over SSH as a user that doesn't exist (`ssh nosuchuser@localhost`). Within a few seconds **Events** shows _sshd: Attempt to login using a non-existent user_ for that agent. If nothing arrives:
+
+- `sudo docker compose ps ingest` should say `healthy`, and `sudo docker compose logs --tail 20 ingest` should show an `Ingest status` line every minute.
+- On the agent, `/var/ossec/logs/ossec.log` should show `Analyzing file: '/var/log/auth.log'` (or `/var/log/secure`). If it doesn't, the agent isn't in the `default` group, or hasn't reloaded yet.
+
 ## Email
 
 SIEMple emails invitations, password-reset links and security notices. Without email it still works: administrators get each link on screen to copy and send themselves.
@@ -374,16 +423,19 @@ Each message shows whether the alert is firing or resolved, its severity, what h
 
 ### The alerts
 
-| Alert                      | Severity | Fires when                                                                                |
-| -------------------------- | -------- | ----------------------------------------------------------------------------------------- |
-| Service down               | critical | A check (api, web, enroll, wazuh-events, wazuh-api, postgres or redis) fails for 1 minute |
-| Health check slow          | warning  | The API's health check succeeds but takes over 1 second, for 3 minutes                    |
-| Host CPU high              | warning  | CPU above 90% for 10 minutes                                                              |
-| Host memory high           | warning  | Memory above 90% for 10 minutes                                                           |
-| Host disk almost full      | warning  | A disk is more than 85% full for 5 minutes                                                |
-| Metrics source unreachable | warning  | Prometheus can't collect from one of its sources for 5 minutes                            |
-| API error rate high        | warning  | Over 5% of API requests (and at least 5) fail with a 5xx status, for 5 minutes            |
-| Log collection stopped     | warning  | No log line has reached Loki for 15 minutes (the heartbeat logs one every minute)         |
+| Alert                             | Severity | Fires when                                                                                |
+| --------------------------------- | -------- | ----------------------------------------------------------------------------------------- |
+| Service down                      | critical | A check (api, web, enroll, wazuh-events, wazuh-api, postgres or redis) fails for 1 minute |
+| Health check slow                 | warning  | The API's health check succeeds but takes over 1 second, for 3 minutes                    |
+| Host CPU high                     | warning  | CPU above 90% for 10 minutes                                                              |
+| Host memory high                  | warning  | Memory above 90% for 10 minutes                                                           |
+| Host disk almost full             | warning  | A disk is more than 85% full for 5 minutes                                                |
+| Metrics source unreachable        | warning  | Prometheus can't collect from one of its sources for 5 minutes                            |
+| API error rate high               | warning  | Over 5% of API requests (and at least 5) fail with a 5xx status, for 5 minutes            |
+| Log collection stopped            | warning  | No log line has reached Loki for 15 minutes (the heartbeat logs one every minute)         |
+| Agent event ingest stopped        | critical | The ingest service has logged no status line for 10 minutes: new events aren't stored     |
+| Agent events can't be stored      | warning  | Storing events has failed for 5 minutes (they wait in Wazuh's files meanwhile)            |
+| Agent event ingest falling behind | warning  | Over 50 MB of events has been waiting to be stored for 10 minutes                         |
 
 Critical alerts arrive about 1-2 minutes after the failure and repeat every hour until it's fixed; warnings repeat every 4 hours. A "resolved" message follows when it's fixed. If Prometheus itself stops, Grafana raises a **DatasourceError** alert for Service down, and the dead man's switch stops pinging. [docs/MONITORING_FIRE_DRILL.md](docs/MONITORING_FIRE_DRILL.md) walks through breaking each piece on purpose to check that alerts arrive.
 
@@ -541,6 +593,8 @@ Settings you're most likely to change:
 | `ENROLL_BIND`, `ENROLL_PUBLISH_PORT`                                             | The interface and port the enrollment service listens on: `0.0.0.0` and `8443` by default                                                                                                                                                    |
 | `ENROLL_RATE_LIMIT_STATUS`, `ENROLL_RATE_LIMIT_PAGE`, `ENROLL_RATE_LIMIT_SCRIPT` | Per-IP request limits for enrollment links (see [Docker Desktop and client IPs](#docker-desktop-and-client-ips))                                                                                                                             |
 | `ENROLL_KEY_SECRET`, `ENROLL_DB_PASSWORD`                                        | Created by the installer: the key that protects pending agents' keys, and the enrollment service's database password. Changing `ENROLL_KEY_SECRET` makes pending links unusable (reissue them).                                              |
+| `INGEST_DB_PASSWORD`                                                             | Created by the installer: the ingest service's database password (it may only add events)                                                                                                                                                    |
+| `EVENTS_RETENTION_DAYS`                                                          | Days of agent events to keep: 90 by default, up to 3650 ([Agent events](#keeping-events-and-disk-space))                                                                                                                                     |
 | `LOG_LEVEL`                                                                      | `debug` for more detail, `warn` for less                                                                                                                                                                                                     |
 | `LOKI_RETENTION`                                                                 | How long SIEMple's own logs are kept, in hours: `336h` (14 days) by default                                                                                                                                                                  |
 | `DOCKER_SOCKET`                                                                  | The Docker socket the read-only proxy uses: `/var/run/docker.sock` by default; for rootless Docker, e.g. `/run/user/1000/docker.sock`                                                                                                        |

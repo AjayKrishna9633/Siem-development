@@ -190,6 +190,46 @@ The detail page reads Wazuh's inventory of the agent. Windows parsing is tested 
 
   _Expected:_ status **Disconnected**, a note that the inventory below is the last one it reported, and the tabs still show it. `Start-Service WazuhSvc` brings it back to **Active**.
 
+## 12. Agent events (Linux and Windows)
+
+What agents report should reach **Events** within seconds. Run this on one Linux agent and, when the lab PC is available, one Windows agent.
+
+- [ ] **The baseline reached the agent.** On Linux: `sudo grep -c "SIEMple baseline" /var/ossec/etc/shared/agent.conf`. On Windows (PowerShell as Administrator): `Select-String "SIEMple baseline" "C:\Program Files (x86)\ossec-agent\shared\agent.conf"`.
+
+  _Expected:_ found (2 lines on Linux). On the server, `sudo docker compose logs api | grep -i "baseline"` shows it was written once, and **Audit Log** has _Updated what agents collect (SIEMple baseline)_ by **system**.
+
+- [ ] **Failed login, Linux.** `ssh nosuchuser@localhost` on the agent, then press Enter at any prompt.
+
+  _Expected:_ within a few seconds **Events** shows _sshd: Attempt to login using a non-existent user_ (level 5, low) for this agent, user `nosuchuser`, MITRE `T1110.001`. Opening it shows the log line from `/var/log/auth.log` (or `/var/log/secure`).
+
+- [ ] **Brute force.** Repeat the failed login 8 times within two minutes.
+
+  _Expected:_ also _sshd: brute force trying to get access to the system_ (level 10, medium), with the earlier lines under _Earlier log lines that led to this alert_.
+
+- [ ] **sudo, Linux.** As a normal user, run `sudo -k true` and give a wrong password.
+
+  _Expected:_ an event from the `sudo` or `pam` rules for that user.
+
+- [ ] **Failed login, Windows.** Lock the screen and sign in with a wrong password, then the right one.
+
+  _Expected:_ a Windows logon-failure event (event 4625) for this agent, from the Security log.
+
+- [ ] **PowerShell, Windows.** Run `Get-Process | Out-Null` in PowerShell, then search **Events** for `powershell` on this agent over the last hour.
+
+  _Expected:_ events from the _Microsoft-Windows-PowerShell/Operational_ channel appear if Wazuh's rules match them (many PowerShell events are below level 3 and are not stored; that's expected). If none ever appear, check that the agent's `ossec.log` mentions the channel.
+
+- [ ] **Search and filters.** Search for `nosuchuser`; set Severity to _Medium and above_; click the agent's name in a row.
+
+  _Expected:_ each narrows the list; the URL keeps the filters, so reloading shows the same list.
+
+- [ ] **Agent tab.** Open the agent from **Agents** → **Events** tab.
+
+  _Expected:_ only this agent's events; **Open in Events** opens the full page filtered to it.
+
+- [ ] **Ingest keeps up after a stop.** On the server: `sudo docker compose stop ingest`, do one more failed login on the agent, wait a minute, then `sudo docker compose start ingest`.
+
+  _Expected:_ the event appears once, shortly after the start (nothing is lost or doubled).
+
 ## When you're done
 
 To uninstall the lab agents again: Settings → Apps → **Wazuh Agent** → Uninstall. Revoke any links still under **Pending links**.

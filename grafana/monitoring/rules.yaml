@@ -46,6 +46,43 @@ groups:
             The {{ $labels.service }} check ({{ $labels.instance }}) has failed for over a minute.
             In SIEMple: docker compose ps, then docker compose logs {{ $labels.service }}.
 
+      # The ingest service logs a status line every minute, whether or not alerts arrived. No line
+      # for 10 minutes means agent events aren't being stored: analysts would be looking at a
+      # stale Events page.
+      - uid: siemple-ingest-stopped
+        title: Agent event ingest stopped
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: siemple-loki
+            model:
+              refId: A
+              queryType: instant
+              expr: >-
+                sum(count_over_time({service="ingest"} |~ "Ingest status|Ingest is falling behind" [10m]))
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: lt, params: [1] }
+        noDataState: Alerting
+        execErrState: Error
+        for: 1m
+        labels:
+          severity: critical
+          service: ingest
+        annotations:
+          summary: Agent events are not being stored
+          description: >-
+            The ingest service has logged no status line for 10 minutes, so new Wazuh alerts are
+            not reaching the Events page. In SIEMple: docker compose ps ingest, then
+            docker compose logs --tail 50 ingest. If Loki itself is down, Log collection stopped
+            fires too.
+
   - orgId: 1
     name: SIEMple warnings
     folder: SIEMple
@@ -280,3 +317,72 @@ groups:
           description: >-
             The heartbeat container logs a line every minute and none has arrived in 15 minutes.
             Check docker compose ps alloy loki docker-socket-proxy.
+
+      # Storing keeps failing (database down, out of disk, ...). Nothing is lost: the ingest service
+      # rereads from its last stored position once it works again, as long as Wazuh still has the
+      # files.
+      - uid: siemple-ingest-failing
+        title: Agent events can't be stored
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: { from: 300, to: 0 }
+            datasourceUid: siemple-loki
+            model:
+              refId: A
+              queryType: instant
+              expr: >-
+                sum(count_over_time({service="ingest", level="error"} |= "Storing alerts failed" [5m])) or vector(0)
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: gt, params: [0] }
+        noDataState: OK
+        execErrState: Error
+        for: 5m
+        labels:
+          severity: warning
+          service: ingest
+        annotations:
+          summary: The ingest service can't store agent events
+          description: >-
+            Storing Wazuh alerts has failed for over 5 minutes; they wait in the manager's files and
+            are stored once it works again. See docker compose logs --tail 50 ingest for the reason.
+
+      # More than 50 MB of the current alerts file is waiting to be stored.
+      - uid: siemple-ingest-behind
+        title: Agent event ingest falling behind
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: siemple-loki
+            model:
+              refId: A
+              queryType: instant
+              expr: >-
+                sum(count_over_time({service="ingest", level="warn"} |= "Ingest is falling behind" [10m])) or vector(0)
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: gt, params: [0] }
+        noDataState: OK
+        execErrState: Error
+        for: 10m
+        labels:
+          severity: warning
+          service: ingest
+        annotations:
+          summary: Agent events are arriving faster than they're stored
+          description: >-
+            Over 50 MB of Wazuh alerts has been waiting for 10 minutes. Usually a burst (a big
+            scan) that clears by itself; if it doesn't, the database may be slow or short of
+            resources.
