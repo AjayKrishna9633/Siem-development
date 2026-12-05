@@ -1,0 +1,12 @@
+# Copied in by start.sh only when SMTP_HOST and ALERT_EMAIL_TO are set. Grafana fills in ${…}.
+apiVersion: 1
+
+contactPoints:
+  - orgId: 1
+    name: SIEMple email
+    receivers:
+      - uid: siemple-email
+        type: email
+        settings:
+          addresses: ${ALERT_EMAIL_TO}
+          singleEmail: true

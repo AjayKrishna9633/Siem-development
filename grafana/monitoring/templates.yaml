@@ -1,0 +1,20 @@
+# Notification templates, provisioned whenever monitoring is on (see start.sh).
+# siemple.telegram is the Telegram message (parse_mode HTML): status, severity, alert name, what
+# happened, which service, and links to the rule and to silence it. One block per alert.
+# Telegram's HTML takes only a few tags (b, i, code, a, pre) and rejects a bare &, so the silence
+# link (which has several &) is escaped.
+apiVersion: 1
+
+templates:
+  - orgId: 1
+    name: siemple.telegram
+    template: |
+      {{ define "siemple.telegram" }}{{ range .Alerts }}{{ if eq .Status "firing" }}🔴 <b>FIRING</b>{{ else }}✅ <b>RESOLVED</b>{{ end }}{{ with .Labels.severity }} · {{ toUpper . }}{{ end }}
+      <b>{{ .Labels.alertname }}</b>{{ with .Annotations.summary }}
+      {{ . }}{{ end }}{{ with .Annotations.description }}
+      <i>{{ . }}</i>{{ end }}{{ with .Labels.service }}
+      Service: <code>{{ . }}</code>{{ end }}{{ with .Labels.instance }}
+      Instance: <code>{{ . }}</code>{{ end }}
+      <a href="{{ .GeneratorURL }}">Open in Grafana</a>{{ if eq .Status "firing" }} · <a href="{{ reReplaceAll "&" "&amp;" .SilenceURL }}">Silence</a>{{ end }}
+
+      {{ end }}{{ end }}

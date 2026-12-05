@@ -1,0 +1,282 @@
+# SIEMple's alert rules, provisioned only when monitoring is on (see start.sh).
+#
+# Grafana fills in environment variables here but leaves other names alone, so $labels and $A stay
+# as written. Don't escape them as $$: Grafana keeps both characters and the template breaks.
+#
+# severity=critical goes to every channel, severity=warning to email (start.sh writes the policy).
+# Host rules take node-exporter's metrics or windows_exporter's, whichever HOST_METRICS_TARGET serves.
+apiVersion: 1
+
+groups:
+  - orgId: 1
+    name: SIEMple critical
+    folder: SIEMple
+    interval: 30s
+    rules:
+      # One instance per checked service: api (its health check also fails when Postgres or Redis
+      # is down), web, enroll, wazuh-events (1514), wazuh-api (55000), postgres and redis.
+      - uid: siemple-service-down
+        title: Service down
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: { from: 300, to: 0 }
+            datasourceUid: siemple-prometheus
+            model:
+              refId: A
+              expr: probe_success{job="probe"}
+              instant: true
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: lt, params: [1] }
+        # No probe results at all, or Prometheus unreachable, is as bad as a failed check.
+        noDataState: Alerting
+        execErrState: Error
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: '{{ $labels.service }} is down'
+          description: >-
+            The {{ $labels.service }} check ({{ $labels.instance }}) has failed for over a minute.
+            In SIEMple: docker compose ps, then docker compose logs {{ $labels.service }}.
+
+  - orgId: 1
+    name: SIEMple warnings
+    folder: SIEMple
+    interval: 1m
+    rules:
+      - uid: siemple-health-slow
+        title: Health check slow
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: { from: 300, to: 0 }
+            datasourceUid: siemple-prometheus
+            model:
+              refId: A
+              expr: probe_duration_seconds{job="probe", service="api"} and on (instance) probe_success == 1
+              instant: true
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: gt, params: [1] }
+        noDataState: OK
+        execErrState: OK
+        for: 3m
+        labels:
+          severity: warning
+        annotations:
+          summary: The API health check takes over 1 s
+          description: >-
+            /api/health has taken more than a second for 3 minutes. It checks Postgres and Redis,
+            so one of them is likely slow or the host is overloaded.
+
+      - uid: siemple-host-cpu
+        title: Host CPU high
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: siemple-prometheus
+            model:
+              refId: A
+              expr: >-
+                100 * (1 - avg by (instance) (rate(node_cpu_seconds_total{mode="idle"}[5m])))
+                or
+                100 * (1 - avg by (instance) (rate(windows_cpu_time_total{mode="idle"}[5m])))
+              instant: true
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: gt, params: [90] }
+        noDataState: OK
+        execErrState: OK
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: Host CPU above 90%
+          description: 'CPU use on {{ $labels.instance }} has been above 90% for 10 minutes.'
+
+      - uid: siemple-host-memory
+        title: Host memory high
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: { from: 300, to: 0 }
+            datasourceUid: siemple-prometheus
+            model:
+              refId: A
+              expr: >-
+                100 * (1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes)
+                or
+                100 * (1 - windows_memory_available_bytes / windows_memory_physical_total_bytes)
+              instant: true
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: gt, params: [90] }
+        noDataState: OK
+        execErrState: OK
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: Host memory above 90%
+          description: 'Memory use on {{ $labels.instance }} has been above 90% for 10 minutes.'
+
+      # Real disks only: node-exporter also lists tmpfs, overlay and the container's own /etc files.
+      - uid: siemple-host-disk
+        title: Host disk almost full
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: { from: 300, to: 0 }
+            datasourceUid: siemple-prometheus
+            model:
+              refId: A
+              expr: >-
+                max by (instance, device) (100 * (1
+                  - node_filesystem_avail_bytes{fstype=~"ext[34]|xfs|btrfs|zfs", mountpoint!~"/etc/.*"}
+                  / node_filesystem_size_bytes{fstype=~"ext[34]|xfs|btrfs|zfs", mountpoint!~"/etc/.*"}))
+                or
+                max by (instance, volume) (100 * (1
+                  - windows_logical_disk_free_bytes{volume=~"[A-Z]:"}
+                  / windows_logical_disk_size_bytes{volume=~"[A-Z]:"}))
+              instant: true
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: gt, params: [85] }
+        noDataState: OK
+        execErrState: OK
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: 'Disk {{ $labels.device }}{{ $labels.volume }} above 85%'
+          description: >-
+            Disk {{ $labels.device }}{{ $labels.volume }} on {{ $labels.instance }} is more than
+            85% full. Stored logs (LOKI_RETENTION) and backups are the usual causes.
+
+      - uid: siemple-scrape-failed
+        title: Metrics source unreachable
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: { from: 300, to: 0 }
+            datasourceUid: siemple-prometheus
+            model:
+              refId: A
+              expr: up
+              instant: true
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: lt, params: [1] }
+        noDataState: OK
+        execErrState: OK
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: 'Prometheus cannot collect from {{ $labels.job }}'
+          description: >-
+            Prometheus has failed to collect from {{ $labels.instance }} (job {{ $labels.job }})
+            for 5 minutes. For job host, check HOST_METRICS_TARGET.
+
+      # At least 5 errors and over 5% of requests, so one failed request on a quiet server is quiet.
+      - uid: siemple-api-5xx
+        title: API error rate high
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: siemple-loki
+            model:
+              refId: A
+              queryType: instant
+              expr: >-
+                sum(rate({service="api"} | json | __error__="" | route != "" | status >= 500 [5m]))
+                / sum(rate({service="api"} | json | __error__="" | route != "" [5m]))
+          - refId: B
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: siemple-loki
+            model:
+              refId: B
+              queryType: instant
+              expr: >-
+                sum(count_over_time({service="api"} | json | __error__="" | route != "" | status >= 500 [5m]))
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: math
+              expression: '$A > 0.05 && $B >= 5'
+        noDataState: OK
+        execErrState: OK
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: The API is answering with server errors
+          description: >-
+            Over 5% of API requests have failed with a 5xx status for 5 minutes. See Recent errors
+            on the SIEMple Health dashboard.
+
+      # The heartbeat container logs a line every minute, so no lines means Alloy or Loki stopped.
+      - uid: siemple-logs-stopped
+        title: Log collection stopped
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: { from: 900, to: 0 }
+            datasourceUid: siemple-loki
+            model:
+              refId: A
+              queryType: instant
+              expr: sum(count_over_time({service="heartbeat"}[15m]))
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: lt, params: [1] }
+        noDataState: Alerting
+        execErrState: Error
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: No logs have reached Loki for 15 minutes
+          description: >-
+            The heartbeat container logs a line every minute and none has arrived in 15 minutes.
+            Check docker compose ps alloy loki docker-socket-proxy.

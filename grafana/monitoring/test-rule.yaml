@@ -1,0 +1,42 @@
+# A rule that always fires, to check that alerts reach your channels end to end.
+# start.sh provisions it only while SIEMPLE_ALERT_TEST=1 is in .env, and deletes it otherwise:
+# remove that line and run `docker compose up -d grafana` to get rid of it.
+# It queries Prometheus (vector(1)), so it also proves the data source works.
+apiVersion: 1
+
+groups:
+  - orgId: 1
+    name: SIEMple test
+    folder: SIEMple
+    interval: 1m
+    rules:
+      - uid: siemple-pipeline-test
+        title: SIEMple – alert pipeline test
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: { from: 300, to: 0 }
+            datasourceUid: siemple-prometheus
+            model:
+              refId: A
+              expr: vector(1)
+              instant: true
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: gt, params: [0] }
+        noDataState: Alerting
+        execErrState: Error
+        for: 0s
+        labels:
+          severity: critical
+          purpose: test
+        annotations:
+          summary: Test alert. If you can read this, SIEMple's alerts reach this channel.
+          description: >-
+            It repeats every hour while SIEMPLE_ALERT_TEST=1 is in .env. Remove that line and run
+            docker compose up -d grafana to stop it.

@@ -11,7 +11,8 @@ ENV GF_SERVER_SERVE_FROM_SUB_PATH=true \
     GF_SECURITY_CONTENT_SECURITY_POLICY=true \
     GF_LOG_LEVEL=warn \
     GF_DATABASE_WAL=true \
-    LOKI_URL=http://loki:3100
+    LOKI_URL=http://loki:3100 \
+    PROMETHEUS_URL=http://prometheus:9090
 
 # Logs Drilldown is installed at build time so offline servers work.
 USER root
@@ -24,6 +25,11 @@ ENV GF_PATHS_PLUGINS=/usr/share/grafana/siemple-plugins \
 
 COPY provisioning /etc/grafana/provisioning
 COPY dashboards /etc/grafana/dashboards
+# The monitoring profile's data source, alert rules, contact points and dashboard. start.sh picks
+# which of them this start provisions, then runs Grafana's own /run.sh.
+COPY monitoring /usr/share/siemple/monitoring
+COPY --chmod=755 start.sh /usr/share/siemple/start.sh
+ENTRYPOINT ["/usr/share/siemple/start.sh"]
 
 # The first start runs Grafana's database migrations, which can take minutes on a slow disk.
 # start-period only covers that window after a start; a later failure is still caught.
