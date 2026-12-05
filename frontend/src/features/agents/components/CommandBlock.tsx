@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Check, Copy, Eye, EyeOff } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/Button.tsx';
-import { copyText } from '../utils/copyText.ts';
+import { copyText } from '@/utils/copyText.ts';
 
 interface ICommandBlockProps {
   label: string;

@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Check, Copy, MessageSquareText, ShieldAlert } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/Button.tsx';
-import { copyText } from '../utils/copyText.ts';
+import { copyText } from '@/utils/copyText.ts';
 import { buildLinkMessage, formatLocal, formatRelative } from '../utils/linkMessage.ts';
 import type { ICreatedEnrollmentLink } from '../types/agent.types.ts';
 

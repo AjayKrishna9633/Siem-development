@@ -6,6 +6,7 @@ import { http, HttpResponse } from 'msw';
 import { server } from '@/test/server.ts';
 import { AgentDetailPage } from './AgentDetailPage.tsx';
 import { makeAgent, signInAs } from '../test-fixtures.ts';
+import { makeEvent } from '@/features/events/test-fixtures.ts';
 import type { IAgent } from '../types/agent.types.ts';
 import type {
   IAgentHardware,
@@ -344,6 +345,34 @@ describe('AgentDetailPage', () => {
     expect(processes).toHaveAttribute('aria-selected', 'true');
     expect(processes).toHaveFocus();
     await waitFor(() => expect(screen.getByText('No processes reported')).toBeInTheDocument());
+  });
+
+  it("shows the agent's own events, with a link to the full Events page", async () => {
+    const user = userEvent.setup();
+    serve();
+    const eventRequests: URLSearchParams[] = [];
+    server.use(
+      http.get('*/api/events', ({ request }) => {
+        eventRequests.push(new URL(request.url).searchParams);
+        return ok({
+          items: [makeEvent({ agent: { id: '007', name: 'web-01', ip: null } })],
+          nextCursor: null,
+        });
+      }),
+    );
+    renderPage('/agents/007?tab=events');
+
+    expect(await screen.findByText(/brute force trying/)).toBeInTheDocument();
+    expect(eventRequests.at(-1)?.get('agentId')).toBe('007');
+    // Every row is this agent, so there's no agent column.
+    expect(screen.queryByRole('columnheader', { name: 'Agent' })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Open in Events' })).toHaveAttribute(
+      'href',
+      '/events?agent=007',
+    );
+
+    await user.selectOptions(screen.getByLabelText(/Severity/), 'critical');
+    await waitFor(() => expect(eventRequests.at(-1)?.get('minLevel')).toBe('15'));
   });
 
   it('falls back to the overview for a tab it does not know', async () => {

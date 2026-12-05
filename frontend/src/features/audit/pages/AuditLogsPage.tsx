@@ -13,7 +13,7 @@ import { auditService } from '../api/auditApi.ts';
 import { AuditDetailDrawer } from '../components/AuditDetailDrawer.tsx';
 import { AuditFilters, type IActorOption } from '../components/AuditFilters.tsx';
 import { AuditTable } from '../components/AuditTable.tsx';
-import { CursorPager } from '../components/CursorPager.tsx';
+import { CursorPager } from '@/components/common/CursorPager.tsx';
 import { useAuditEntry } from '../hooks/useAuditEntry.ts';
 import { useAuditLog } from '../hooks/useAuditLog.ts';
 import {

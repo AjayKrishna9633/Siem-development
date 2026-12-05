@@ -1,6 +1,6 @@
 import React from 'react';
 import { formatDistanceStrict } from 'date-fns';
-import { useNow } from '../hooks/useNow.ts';
+import { useNow } from '@/hooks/useNow.ts';
 
 export const RelativeTime: React.FC<{ value: string; className?: string }> = ({
   value,
