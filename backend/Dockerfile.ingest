@@ -1,0 +1,46 @@
+# syntax=docker/dockerfile:1
+# The ingest service: reads the Wazuh manager's alert files and stores them as agent events.
+# Built from the same sources as the API, but its own image, process and database role, and it
+# holds no other secret.
+
+ARG NODE_VERSION=24
+
+FROM node:${NODE_VERSION}-alpine AS base
+WORKDIR /app
+
+FROM --platform=$BUILDPLATFORM node:${NODE_VERSION}-alpine AS build
+WORKDIR /app
+COPY package.json package-lock.json ./
+RUN --mount=type=cache,target=/root/.npm npm ci --no-audit --no-fund
+COPY tsconfig.json ./
+COPY src ./src
+RUN npm run build
+
+FROM base AS prod-deps
+COPY package.json package-lock.json ./
+RUN --mount=type=cache,target=/root/.npm npm ci --omit=dev --no-audit --no-fund
+
+FROM base AS runtime
+ENV NODE_ENV=production \
+    DOTENV_CONFIG_QUIET=true \
+    INGEST_ALERTS_DIR=/var/ossec/logs/alerts \
+    INGEST_HEALTH_FILE=/tmp/siemple-ingest-alive
+# Its own user (uid 10002). Compose adds the Wazuh manager's group (gid 999), which is all it
+# needs to read the alert files.
+RUN apk upgrade --no-cache \
+ && rm -rf /usr/local/lib/node_modules /opt/yarn-* \
+      /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack \
+      /usr/local/bin/yarn /usr/local/bin/yarnpkg \
+ && addgroup -S -g 10002 ingest \
+ && adduser -S -D -H -u 10002 -G ingest ingest
+COPY --from=prod-deps /app/node_modules ./node_modules
+COPY --from=build /app/dist ./dist
+COPY package.json ./
+USER ingest
+
+# Healthy while the read loop keeps completing steps: it touches this file after each one, and
+# stops touching it while the database is unreachable.
+HEALTHCHECK --interval=30s --timeout=5s --start-period=60s --retries=3 \
+  CMD ["node", "-e", "const s=require('fs').statSync(process.env.INGEST_HEALTH_FILE);process.exit(Date.now()-s.mtimeMs<120000?0:1)"]
+
+CMD ["node", "dist/ingest/server.js"]
