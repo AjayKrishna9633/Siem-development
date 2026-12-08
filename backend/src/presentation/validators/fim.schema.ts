@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { EVENT_QUERY_LIMITS, WAZUH_AGENT_ID } from '../../domain/constants/events.ts';
+import { inventoryQuerySchema, inventorySearch } from './agents.schema.ts';
 
 const optional = <T extends z.ZodType>(schema: T) =>
   z.preprocess(
@@ -13,7 +14,7 @@ const dateField = z.iso
 
 // A file path as Wazuh writes it: Linux (/etc/ssh/sshd_config) or Windows (c:\windows\...).
 // No control characters; long enough for any real path.
-const pathText = z
+export const pathText = z
   .string()
   .max(1024)
   .refine(
@@ -52,3 +53,10 @@ export const listFimChangesQuerySchema = z
     message: 'Give a path or a folder, not both',
     path: ['folder'],
   });
+
+// The agent's Files tab: paging like the inventory tabs, `search` for part of a path (same rules
+// as inventory search, since Wazuh reads it the same way) and `file` for one exact path.
+export const agentFimFilesQuerySchema = inventoryQuerySchema.extend({
+  search: inventorySearch,
+  file: z.preprocess((v) => (v === '' ? undefined : v), pathText.optional()),
+});

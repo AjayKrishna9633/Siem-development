@@ -51,7 +51,7 @@ export const inventoryParamsSchema = z.object({
 const INVENTORY_SEARCH = /^[\p{L}\p{N} ._\-:/\\+,()@~#'"<>=[\]]+$/u;
 export const INVENTORY_SEARCH_MAX = 100;
 
-const search = z.preprocess(
+export const inventorySearch = z.preprocess(
   (value) => (typeof value === 'string' ? value.trim() || undefined : value),
   z
     .string()
@@ -78,5 +78,5 @@ export const inventoryQuerySchema = z.object({
     .min(0, 'offset must be 0 or more')
     .max(1_000_000, 'offset is too large')
     .default(0),
-  search,
+  search: inventorySearch,
 });

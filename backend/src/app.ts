@@ -49,7 +49,7 @@ app.use('/api/auth', accountRoutes(di.accountController, di.authMiddleware));
 app.use('/api/auth', inviteRoutes(di.inviteController));
 app.use('/api/users', usersRoutes(di.usersController, di.authMiddleware));
 app.use('/api/audit-logs', auditLogsRoutes(di.auditLogsController, di.authMiddleware));
-app.use('/api/agents', agentsRoutes(di.agentsController, di.authMiddleware));
+app.use('/api/agents', agentsRoutes(di.agentsController, di.authMiddleware, di.agentFimController));
 app.use('/api/events', eventsRoutes(di.eventsController, di.authMiddleware));
 app.use('/api/fim', fimRoutes(di.fimController, di.authMiddleware));
 app.use('/api/settings/email', emailSettingsRoutes(di.emailSettingsController, di.authMiddleware));

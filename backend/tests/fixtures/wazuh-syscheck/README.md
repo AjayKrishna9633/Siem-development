@@ -5,7 +5,7 @@ Real replies from a Wazuh 4.14.10 manager for the lab agents `001` (Ubuntu 24.04
 
 | File                          | Request                                       | Reply                                                     |
 | ----------------------------- | --------------------------------------------- | --------------------------------------------------------- |
-| `linux-deb-files.json`        | `GET /syscheck/001?limit=3&sort=-date`        | 3 of the agent's 1,058 tracked files                      |
+| `linux-deb-files.json`        | `GET /syscheck/001?limit=3&sort=-date`        | 3 of the agent's 1,061 tracked files                      |
 | `linux-deb-files-search.json` | `GET /syscheck/001?search=siemple-fim-diff`   | Files whose path contains the text                        |
 | `linux-deb-file-exact.json`   | `GET /syscheck/001?file=/etc/ssh/sshd_config` | One file by exact path                                    |
 | `linux-deb-no-registry.json`  | `GET /syscheck/001?type=registry_key&limit=1` | Empty: Linux has no registry                              |

@@ -1,11 +1,16 @@
 import { Router, type RequestHandler } from 'express';
 import type { AgentsController } from '../controllers/agents.controller.ts';
+import type { AgentFimController } from '../controllers/agent-fim.controller.ts';
 import { authorize } from '../middlewares/auth.middleware.ts';
 import { createUserRateLimiter } from '../http/rate-limit.ts';
 import { Permission } from '../../domain/enums/Permission.ts';
 import { ErrorMessage } from '../../domain/enums/ErrorMessage.ts';
 
-export function agentsRoutes(controller: AgentsController, authMiddleware: RequestHandler): Router {
+export function agentsRoutes(
+  controller: AgentsController,
+  authMiddleware: RequestHandler,
+  fim: AgentFimController,
+): Router {
   const router = Router();
   router.use(authMiddleware);
 
@@ -40,6 +45,13 @@ export function agentsRoutes(controller: AgentsController, authMiddleware: Reque
   const inventoryLimiter = createUserRateLimiter(120, 60, ErrorMessage.TOO_MANY_INVENTORY_REQUESTS);
   router.get('/:id', canView, inventoryLimiter, controller.get);
   router.get('/:id/inventory/:section', canView, inventoryLimiter, controller.inventory);
+
+  // File integrity: what the agent's FIM tracks, its last scan (read under the inventory budget)
+  // and Scan now (admins, and a small budget of its own: each one makes the agent rescan).
+  const scanLimiter = createUserRateLimiter(6, 60, ErrorMessage.TOO_MANY_FIM_SCANS);
+  router.get('/:id/fim', canView, inventoryLimiter, fim.files);
+  router.get('/:id/fim/last-scan', canView, inventoryLimiter, fim.lastScan);
+  router.post('/:id/fim/scan', canManage, scanLimiter, fim.startScan);
 
   return router;
 }

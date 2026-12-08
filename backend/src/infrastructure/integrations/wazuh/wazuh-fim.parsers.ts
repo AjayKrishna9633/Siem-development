@@ -4,6 +4,7 @@ import type {
   IFimFileState,
   IFimWho,
 } from '../../../application/types/use-case/fim.types.ts';
+import type { IFimFile, IFimScan } from '../../../domain/types/agent-fim.types.ts';
 
 // Turns the `syscheck` block of a Wazuh FIM alert into before / after states. The shapes it
 // handles are in tests/fixtures/wazuh-alerts/fim-linux.jsonl and its README: every field is
@@ -77,6 +78,35 @@ const whoOf = (value: unknown): IFimWho | null => {
   };
   return Object.values(who).some((v) => v !== null) ? who : null;
 };
+
+// One entry of GET /syscheck/{agent} (tests/fixtures/wazuh-syscheck). `attributes` is missing on
+// some entries; registry entries have no hashes or owner.
+export const toFimFile = (raw: Json): IFimFile | null => {
+  const path = text(raw.file);
+  if (!path) return null;
+  return {
+    path,
+    type: text(raw.type) ?? 'file',
+    size: integer(raw.size),
+    permissions: text(raw.perm),
+    uid: text(raw.uid),
+    user: text(raw.uname),
+    gid: text(raw.gid),
+    group: text(raw.gname),
+    md5: text(raw.md5),
+    sha1: text(raw.sha1),
+    sha256: text(raw.sha256),
+    mtime: text(raw.mtime),
+    recordedAt: text(raw.date),
+    changes: integer(raw.changes),
+    attributes: text(raw.attributes),
+  };
+};
+
+export const toFimScan = (raw: Json): IFimScan => ({
+  startedAt: text(raw.start),
+  endedAt: text(raw.end),
+});
 
 export interface IParsedFim {
   path: string;
