@@ -68,6 +68,7 @@ export enum ErrorMessage {
   TOO_MANY_INVENTORY_REQUESTS = 'Too many inventory requests. Wait a minute and try again',
   TOO_MANY_EVENT_REQUESTS = 'Too many event requests. Wait a minute and try again',
   EVENT_NOT_FOUND = 'This event does not exist. It may be older than the retention period',
+  FIM_CHANGE_NOT_FOUND = 'This file change does not exist. It may be older than the retention period',
   EVENT_RANGE_INVALID = 'The start of the time range must be before its end',
   EVENT_RANGE_TOO_LONG = 'The time range can be at most 90 days. Choose a shorter range',
   EVENT_CURSOR_INVALID = 'The page cursor is not valid. Reload the first page of events',

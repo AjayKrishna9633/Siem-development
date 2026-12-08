@@ -119,6 +119,12 @@ import { GetEventUseCase } from '../../application/use-cases/events/get-event.us
 import { EventsController } from '../../presentation/controllers/events.controller.ts';
 import { ApplyCollectionBaselineUseCase } from '../../application/use-cases/agents/apply-collection-baseline.usecase.ts';
 import { CollectionBaselineJob } from '../jobs/collection-baseline.job.ts';
+import { PostgresFimChangeRepository } from '../database/repositories/fim-change.repository.ts';
+import {
+  GetFimChangeUseCase,
+  ListFimChangesUseCase,
+} from '../../application/use-cases/fim/fim-changes.usecases.ts';
+import { FimController } from '../../presentation/controllers/fim.controller.ts';
 import type { IEventRetentionConfig } from '../../application/types/use-case/event.types.ts';
 import { readCertificateFingerprint } from '../services/certificate-fingerprint.ts';
 import { defaultEnrollPublicUrl } from '../../domain/policies/enrollment-link.policy.ts';
@@ -302,6 +308,11 @@ container.bind(TYPES.EventsController).to(EventsController);
 // What agents collect: SIEMple's block in the 'default' group's agent.conf.
 container.bind(TYPES.ApplyCollectionBaselineUseCase).to(ApplyCollectionBaselineUseCase);
 container.bind(TYPES.CollectionBaselineJob).to(CollectionBaselineJob).inSingletonScope();
+// File integrity: the FIM alerts among the agent events.
+container.bind(TYPES.FimChangeRepository).to(PostgresFimChangeRepository);
+container.bind(TYPES.ListFimChangesUseCase).to(ListFimChangesUseCase);
+container.bind(TYPES.GetFimChangeUseCase).to(GetFimChangeUseCase);
+container.bind(TYPES.FimController).to(FimController);
 
 container.bind(TYPES.SessionController).to(SessionController);
 container.bind(TYPES.PasswordResetController).to(PasswordResetController);
@@ -323,6 +334,7 @@ export const inviteController = container.get<InviteController>(TYPES.InviteCont
 export const usersController = container.get<UsersController>(TYPES.UsersController);
 export const auditLogsController = container.get<AuditLogsController>(TYPES.AuditLogsController);
 export const eventsController = container.get<EventsController>(TYPES.EventsController);
+export const fimController = container.get<FimController>(TYPES.FimController);
 export const emailSettingsController = container.get<EmailSettingsController>(
   TYPES.EmailSettingsController,
 );
@@ -366,6 +378,7 @@ export const di = {
   healthController,
   agentsController,
   eventsController,
+  fimController,
   setupController,
   authMiddleware,
   auditService,

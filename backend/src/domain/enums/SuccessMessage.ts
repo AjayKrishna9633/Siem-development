@@ -31,6 +31,8 @@ export enum SuccessMessage {
   AGENT_INVENTORY_FETCHED = 'Agent inventory retrieved successfully',
   EVENTS_FETCHED = 'Events retrieved successfully',
   EVENT_FETCHED = 'Event retrieved successfully',
+  FIM_CHANGES_FETCHED = 'File changes retrieved successfully',
+  FIM_CHANGE_FETCHED = 'File change retrieved successfully',
   ENROLL_COMMAND_GENERATED = 'Enrollment command generated',
   ENROLLMENT_CHECKED = 'Enrollment status checked',
   ENROLLMENT_LINK_CREATED = 'Enrollment link created',

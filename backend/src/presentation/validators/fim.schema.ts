@@ -1,0 +1,54 @@
+import { z } from 'zod';
+import { EVENT_QUERY_LIMITS, WAZUH_AGENT_ID } from '../../domain/constants/events.ts';
+
+const optional = <T extends z.ZodType>(schema: T) =>
+  z.preprocess(
+    (value) => (typeof value === 'string' && value.trim() === '' ? undefined : value),
+    schema.optional(),
+  );
+
+const dateField = z.iso
+  .datetime({ offset: true, error: 'Use an ISO 8601 date and time, e.g. 2026-12-08T10:00:00Z' })
+  .transform((value) => new Date(value));
+
+// A file path as Wazuh writes it: Linux (/etc/ssh/sshd_config) or Windows (c:\windows\...).
+// No control characters; long enough for any real path.
+const pathText = z
+  .string()
+  .max(1024)
+  .refine(
+    (v) => [...v].every((ch) => ch.charCodeAt(0) >= 0x20),
+    'A path cannot contain control characters',
+  )
+  .refine(
+    (v) => v.startsWith('/') || /^[A-Za-z]:\\/.test(v),
+    'Use a full path, e.g. /etc/ssh/sshd_config',
+  );
+
+// A folder always ends with its separator, so /etc/ssh doesn't also match /etc/sshd.
+const folderText = pathText.transform((v) =>
+  v.endsWith('/') || v.endsWith('\\') ? v : `${v}${v.includes('\\') ? '\\' : '/'}`,
+);
+
+export const listFimChangesQuerySchema = z
+  .object({
+    from: optional(dateField),
+    to: optional(dateField),
+    agentId: optional(z.string().regex(WAZUH_AGENT_ID, 'agentId is a Wazuh agent id, e.g. 001')),
+    change: optional(
+      z.enum(['added', 'modified', 'deleted'], 'change is added, modified or deleted'),
+    ),
+    path: optional(pathText),
+    folder: optional(folderText),
+    limit: z.coerce
+      .number()
+      .int()
+      .min(1)
+      .max(EVENT_QUERY_LIMITS.MAX_PAGE_SIZE)
+      .default(EVENT_QUERY_LIMITS.DEFAULT_PAGE_SIZE),
+    cursor: optional(z.string().max(512)),
+  })
+  .refine((q) => !(q.path && q.folder), {
+    message: 'Give a path or a folder, not both',
+    path: ['folder'],
+  });
