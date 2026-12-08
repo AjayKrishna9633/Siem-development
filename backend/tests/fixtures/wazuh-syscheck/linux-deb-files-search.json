@@ -1,0 +1,45 @@
+{
+  "data": {
+    "affected_items": [
+      {
+        "perm": "rw-------",
+        "changes": 1,
+        "gid": "65534",
+        "sha1": "c16b52579bc308341b3d924017bb80bf5f42ffbc",
+        "date": "2026-12-08T10:03:46+00:00",
+        "file": "/etc/siemple-fim-diff/app.conf",
+        "uid": "65534",
+        "gname": "nogroup",
+        "md5": "8b1d86b0e7ce92efa3bc1c1b625e374f",
+        "size": 8,
+        "inode": 1018698,
+        "mtime": "2026-12-08T10:03:34+00:00",
+        "type": "file",
+        "uname": "nobody",
+        "sha256": "000331ea9388eb77c41a3a05f3b9a5847c96e55d542d6dde2e069c32d67f5db1"
+      },
+      {
+        "perm": "rw-r--r--",
+        "changes": 1,
+        "gid": "0",
+        "sha1": "1a1d5b18c258f6d7df2bbc12999f53ce4b91248b",
+        "date": "2026-12-08T10:03:37+00:00",
+        "file": "/etc/siemple-fim-diff/secret.conf",
+        "uid": "0",
+        "gname": "root",
+        "md5": "6c959b2109dc6f9582c9361ba0432030",
+        "size": 14,
+        "inode": 1019262,
+        "mtime": "2026-12-08T10:03:37+00:00",
+        "type": "file",
+        "uname": "root",
+        "sha256": "f1cf3923efc59d6c0208807206689825eefc986d2d425840f4a7bfa3c3d54fa7"
+      }
+    ],
+    "total_affected_items": 2,
+    "total_failed_items": 0,
+    "failed_items": []
+  },
+  "message": "FIM findings of the agent were returned",
+  "error": 0
+}

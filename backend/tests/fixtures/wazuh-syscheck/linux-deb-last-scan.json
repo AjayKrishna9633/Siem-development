@@ -1,0 +1,12 @@
+{
+  "data": {
+    "affected_items": [
+      { "start": "2026-12-08T10:02:56+00:00", "end": "2026-12-08T10:02:57+00:00" }
+    ],
+    "total_affected_items": 1,
+    "total_failed_items": 0,
+    "failed_items": []
+  },
+  "message": "Last syscheck scan of the agent was returned",
+  "error": 0
+}
