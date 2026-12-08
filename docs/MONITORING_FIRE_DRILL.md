@@ -21,6 +21,12 @@ Commands below run in `/opt/siemple` with `sudo`. The times are from a run on 20
 - [ ] After about 17 minutes (measured: 17 min 24 s): a **warning** email, `[FIRING:1] Log collection stopped`. Telegram gets it only if it's your only channel.
 - [ ] `docker compose start alloy`. A resolved email follows within about 5 minutes.
 
+## 1b. Agent event ingest (start it together with step 1: it takes about 11 minutes)
+
+- [ ] `docker compose stop ingest`
+- [ ] After about 11 minutes (measured: 11 min 11 s): a **critical** alert, `Agent event ingest stopped`, on every channel. **SIEMple Uptime** shows **Agent event ingest: Stopped**.
+- [ ] `docker compose start ingest`. It carries on from where it stopped (nothing is lost), its status line is back within a minute, and the alert resolves within about 5 minutes.
+
 ## 2. A service is down
 
 - [ ] `docker compose stop api`
@@ -32,7 +38,7 @@ Commands below run in `/opt/siemple` with `sudo`. The times are from a run on 20
 
 - [ ] `docker compose stop postgres`
 - [ ] Within about 2 minutes (measured: 1 min 52 s): `Service down` for `postgres`, and also for `api` (its health check checks the database) and `enroll`. If api's alert from step 2 was sent less than 5 minutes ago, api's message waits for that 5-minute mark.
-- [ ] `docker compose start postgres`. The API and the enrollment service reconnect by themselves (measured: under 20 s), and all three resolve.
+- [ ] `docker compose start postgres`. The API and the enrollment service reconnect by themselves (measured: under 20 s), and all three resolve. If the database stays down for over 5 minutes while agents are sending events, a warning `Agent events can't be stored` follows too (measured: 5 min 29 s); once the database is back the waiting events are stored, none lost.
 
 ## 4. The Wazuh manager is down
 

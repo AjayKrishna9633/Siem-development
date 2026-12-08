@@ -110,6 +110,16 @@ import { SyncPendingAgentsUseCase } from '../../application/use-cases/agents/syn
 import { ReissueEnrollmentLinkUseCase } from '../../application/use-cases/agents/reissue-enrollment-link.usecase.ts';
 import { PendingAgentSyncJob } from '../jobs/pending-agent-sync.job.ts';
 import { SystemClock } from '../services/system-clock.ts';
+import { PostgresEventPartitionRepository } from '../database/repositories/event-partition.repository.ts';
+import { MaintainEventPartitionsUseCase } from '../../application/use-cases/events/maintain-event-partitions.usecase.ts';
+import { EventPartitionJob } from '../jobs/event-partition.job.ts';
+import { PostgresSecurityEventRepository } from '../database/repositories/security-event.repository.ts';
+import { ListEventsUseCase } from '../../application/use-cases/events/list-events.usecase.ts';
+import { GetEventUseCase } from '../../application/use-cases/events/get-event.usecase.ts';
+import { EventsController } from '../../presentation/controllers/events.controller.ts';
+import { ApplyCollectionBaselineUseCase } from '../../application/use-cases/agents/apply-collection-baseline.usecase.ts';
+import { CollectionBaselineJob } from '../jobs/collection-baseline.job.ts';
+import type { IEventRetentionConfig } from '../../application/types/use-case/event.types.ts';
 import { readCertificateFingerprint } from '../services/certificate-fingerprint.ts';
 import { defaultEnrollPublicUrl } from '../../domain/policies/enrollment-link.policy.ts';
 import type { IEnrollmentLinkConfig } from '../../application/types/use-case/agent.types.ts';
@@ -276,6 +286,23 @@ container.bind(TYPES.SyncPendingAgentsUseCase).to(SyncPendingAgentsUseCase);
 container.bind(TYPES.ReissueEnrollmentLinkUseCase).to(ReissueEnrollmentLinkUseCase);
 container.bind(TYPES.PendingAgentSyncJob).to(PendingAgentSyncJob).inSingletonScope();
 
+// Agent events: daily partitions of security_events, kept for EVENTS_RETENTION_DAYS.
+container.bind(TYPES.EventPartitionRepository).to(PostgresEventPartitionRepository);
+if (!container.isBound(TYPES.EventRetentionConfig)) {
+  container
+    .bind<IEventRetentionConfig>(TYPES.EventRetentionConfig)
+    .toConstantValue({ retentionDays: env.EVENTS_RETENTION_DAYS });
+}
+container.bind(TYPES.MaintainEventPartitionsUseCase).to(MaintainEventPartitionsUseCase);
+container.bind(TYPES.EventPartitionJob).to(EventPartitionJob).inSingletonScope();
+container.bind(TYPES.SecurityEventRepository).to(PostgresSecurityEventRepository);
+container.bind(TYPES.ListEventsUseCase).to(ListEventsUseCase);
+container.bind(TYPES.GetEventUseCase).to(GetEventUseCase);
+container.bind(TYPES.EventsController).to(EventsController);
+// What agents collect: SIEMple's block in the 'default' group's agent.conf.
+container.bind(TYPES.ApplyCollectionBaselineUseCase).to(ApplyCollectionBaselineUseCase);
+container.bind(TYPES.CollectionBaselineJob).to(CollectionBaselineJob).inSingletonScope();
+
 container.bind(TYPES.SessionController).to(SessionController);
 container.bind(TYPES.PasswordResetController).to(PasswordResetController);
 container.bind(TYPES.AccountController).to(AccountController);
@@ -295,12 +322,17 @@ export const accountController = container.get<AccountController>(TYPES.AccountC
 export const inviteController = container.get<InviteController>(TYPES.InviteController);
 export const usersController = container.get<UsersController>(TYPES.UsersController);
 export const auditLogsController = container.get<AuditLogsController>(TYPES.AuditLogsController);
+export const eventsController = container.get<EventsController>(TYPES.EventsController);
 export const emailSettingsController = container.get<EmailSettingsController>(
   TYPES.EmailSettingsController,
 );
 export const healthController = container.get<HealthController>(TYPES.HealthController);
 export const agentsController = container.get<AgentsController>(TYPES.AgentsController);
 export const pendingAgentSyncJob = container.get<PendingAgentSyncJob>(TYPES.PendingAgentSyncJob);
+export const eventPartitionJob = container.get<EventPartitionJob>(TYPES.EventPartitionJob);
+export const collectionBaselineJob = container.get<CollectionBaselineJob>(
+  TYPES.CollectionBaselineJob,
+);
 export const tokenService = container.get<ITokenService>(TYPES.TokenService);
 export const auditService = container.get<IAuditService>(TYPES.AuditService);
 export const requestContextProvider = container.get<IRequestContextProvider>(
@@ -333,6 +365,7 @@ export const di = {
   emailSettingsController,
   healthController,
   agentsController,
+  eventsController,
   setupController,
   authMiddleware,
   auditService,

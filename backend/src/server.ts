@@ -6,11 +6,14 @@ import {
   issueSetupToken,
   mailTransports,
   pendingAgentSyncJob,
+  eventPartitionJob,
+  collectionBaselineJob,
   redisClient,
 } from './infrastructure/di/index.ts';
 import { logger } from './infrastructure/logging/logger.ts';
 import { printSetupTokenBanner } from './cli/setup-banner.ts';
 import { syncEnrollRolePassword } from './infrastructure/database/enroll-role.ts';
+import { syncIngestRolePassword } from './infrastructure/database/ingest-role.ts';
 
 await connectWithRetry(() => AppDataSource.initialize(), logger);
 const [row] = await AppDataSource.query<{ now: Date }[]>('SELECT now()');
@@ -19,6 +22,7 @@ logger.info('Database connected', { databaseTime: row?.now.toISOString() });
 const applied = await AppDataSource.runMigrations({ transaction: 'each' });
 for (const migration of applied) logger.info('Migration applied', { migration: migration.name });
 await syncEnrollRolePassword(AppDataSource, env.ENROLL_DB_PASSWORD, logger);
+await syncIngestRolePassword(AppDataSource, env.INGEST_DB_PASSWORD, logger);
 
 const setup = await issueSetupToken.execute({ replaceExisting: true });
 if (setup.status === 'issued') printSetupTokenBanner(setup.token, setup.expiresAt, appOrigin);
@@ -40,6 +44,10 @@ const server = app.listen(env.PORT, (err?: Error) => {
   logger.info('Server listening', { port: env.PORT });
   // Marks pre-registered agents connected, and expires (and removes from Wazuh) unused ones.
   pendingAgentSyncJob.start();
+  // Creates the coming days' event partitions and drops those past EVENTS_RETENTION_DAYS.
+  eventPartitionJob.start();
+  // Keeps SIEMple's baseline log collection in the 'default' agent group's agent.conf.
+  collectionBaselineJob.start();
 });
 
 let shuttingDown = false;
@@ -56,6 +64,8 @@ const shutdown = async (signal: NodeJS.Signals) => {
   forceExit.unref();
 
   pendingAgentSyncJob.stop();
+  eventPartitionJob.stop();
+  collectionBaselineJob.stop();
   try {
     await new Promise<void>((resolve, reject) => {
       server.close((err) => (err ? reject(err) : resolve()));

@@ -22,6 +22,8 @@ import { CreateEmailSettings1794268800000 } from './migrations/1794268800000-Cre
 import { CreateEnrollmentLinks1794355200000 } from './migrations/1794355200000-CreateEnrollmentLinks.ts';
 import { AddPendingAgentVersion1794441600000 } from './migrations/1794441600000-AddPendingAgentVersion.ts';
 import { AddEnrollAttemptAudit1794528000000 } from './migrations/1794528000000-AddEnrollAttemptAudit.ts';
+import { CreateSecurityEvents1794614400000 } from './migrations/1794614400000-CreateSecurityEvents.ts';
+import { AddSecurityEventSearch1794700800000 } from './migrations/1794700800000-AddSecurityEventSearch.ts';
 
 export const AppDataSource = new DataSource({
   type: 'postgres',
@@ -53,5 +55,7 @@ export const AppDataSource = new DataSource({
     CreateEnrollmentLinks1794355200000,
     AddPendingAgentVersion1794441600000,
     AddEnrollAttemptAudit1794528000000,
+    CreateSecurityEvents1794614400000,
+    AddSecurityEventSearch1794700800000,
   ],
 });

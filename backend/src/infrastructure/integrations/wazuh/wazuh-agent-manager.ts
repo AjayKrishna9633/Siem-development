@@ -204,4 +204,68 @@ export class WazuhAgentManager implements IAgentManager {
       });
     }
   }
+
+  // Raw XML: GET /groups/{group}/files/agent.conf?raw=true. (Checked against 4.14: a missing
+  // group is a 404 with error 1710.)
+  async getGroupConfiguration(group: string): Promise<string> {
+    const res = await this._api.requestText(
+      'GET',
+      `/groups/${encodeURIComponent(group)}/files/agent.conf`,
+      { query: { raw: 'true' } },
+    );
+    if (res.status === 404 && wazuhErrorNumber(res.body) === WAZUH_GROUP_NOT_FOUND) {
+      throw new AppError(AppErrorCode.AGENT_GROUP_NOT_FOUND, ErrorMessage.AGENT_GROUP_NOT_FOUND);
+    }
+    if (res.status !== 200) {
+      throw this._api.unavailable('Reading a group configuration failed', {
+        status: res.status,
+        group,
+      });
+    }
+    return res.body;
+  }
+
+  // PUT /groups/{group}/configuration takes the XML as application/xml only (the files endpoint
+  // answers 405). Wazuh refuses XML it can't parse with a 400 (error 1113).
+  async putGroupConfiguration(group: string, xml: string): Promise<void> {
+    const res = await this._api.requestText(
+      'PUT',
+      `/groups/${encodeURIComponent(group)}/configuration`,
+      { body: xml, contentType: 'application/xml' },
+    );
+    if (res.status === 404 && wazuhErrorNumber(res.body) === WAZUH_GROUP_NOT_FOUND) {
+      throw new AppError(AppErrorCode.AGENT_GROUP_NOT_FOUND, ErrorMessage.AGENT_GROUP_NOT_FOUND);
+    }
+    if (res.status === 400) {
+      throw new AppError(
+        AppErrorCode.AGENT_GROUP_CONFIG_REJECTED,
+        `${ErrorMessage.AGENT_GROUP_CONFIG_REJECTED}: ${wazuhErrorDetail(res.body)}`,
+      );
+    }
+    if (res.status !== 200 || wazuhErrorNumber(res.body) !== 0) {
+      throw this._api.unavailable('Writing a group configuration failed', {
+        status: res.status,
+        group,
+      });
+    }
+  }
 }
+
+const wazuhJson = (body: string): { error?: unknown; detail?: unknown } => {
+  try {
+    const parsed: unknown = JSON.parse(body);
+    return parsed && typeof parsed === 'object' ? (parsed as { error?: unknown }) : {};
+  } catch {
+    return {};
+  }
+};
+
+const wazuhErrorNumber = (body: string): number | null => {
+  const { error } = wazuhJson(body);
+  return typeof error === 'number' ? error : null;
+};
+
+const wazuhErrorDetail = (body: string): string => {
+  const { detail } = wazuhJson(body);
+  return typeof detail === 'string' ? detail.slice(0, 200) : 'no detail given';
+};

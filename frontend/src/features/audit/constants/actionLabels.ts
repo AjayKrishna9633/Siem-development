@@ -28,6 +28,7 @@ export const ACTION_LABELS: Readonly<Record<string, string>> = {
   'agent.enrollment_link.reissued': 'Reissued an agent enrollment link',
   'agent.enrollment_link.connected': 'Agent connected through its enrollment link',
   'agent.enrollment_link.expired': 'Agent enrollment link expired',
+  'agent.collection_baseline.applied': 'Updated what agents collect (SIEMple baseline)',
   'agent.enroll.page_opened': 'Enrollment page opened',
   'agent.enroll.script_downloaded': 'Agent install script downloaded',
   'agent.enroll.refused_unknown': 'Enrollment link refused: unknown or revoked',

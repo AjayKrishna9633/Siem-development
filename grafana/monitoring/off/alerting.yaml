@@ -21,6 +21,12 @@ deleteRules:
   - orgId: 1
     uid: siemple-logs-stopped
   - orgId: 1
+    uid: siemple-ingest-stopped
+  - orgId: 1
+    uid: siemple-ingest-failing
+  - orgId: 1
+    uid: siemple-ingest-behind
+  - orgId: 1
     uid: siemple-pipeline-test
 
 deleteTemplates:

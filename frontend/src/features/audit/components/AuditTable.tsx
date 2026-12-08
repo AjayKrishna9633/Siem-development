@@ -7,7 +7,7 @@ import { actionLabel, humanize } from '../constants/actionLabels.ts';
 import { actorName } from '../utils/actor.ts';
 import type { IAuditLog } from '../types/audit.types.ts';
 import { OutcomeBadge } from './OutcomeBadge.tsx';
-import { RelativeTime } from './RelativeTime.tsx';
+import { RelativeTime } from '@/components/common/RelativeTime.tsx';
 
 const COLUMNS = 6;
 

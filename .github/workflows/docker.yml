@@ -48,6 +48,7 @@ jobs:
                  -e 's/^WAZUH_API_PASSWORD=$/WAZUH_API_PASSWORD=Ci-api-pass.1/' \
                  -e 's/^WAZUH_ENROLLMENT_PASSWORD=$/WAZUH_ENROLLMENT_PASSWORD=ci-enrollment-password-20/' \
                  -e 's/^ENROLL_DB_PASSWORD=$/ENROLL_DB_PASSWORD=ci-enroll-db-password-0000/' \
+                 -e 's/^INGEST_DB_PASSWORD=$/INGEST_DB_PASSWORD=ci-ingest-db-password-0000/' \
                  -e 's#^ENROLL_KEY_SECRET=$#ENROLL_KEY_SECRET=Y2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2M=#' .env
           docker compose config --quiet
           COMPOSE_PROFILES=https DOMAIN=siem.example.com docker compose config --quiet
@@ -98,6 +99,10 @@ jobs:
             context: backend
             dockerfile: Dockerfile.enroll
             title: SIEMple enrollment service
+          - name: ingest
+            context: backend
+            dockerfile: Dockerfile.ingest
+            title: SIEMple ingest service
     env:
       PUBLISH: ${{ github.event_name == 'push' }}
     steps:

@@ -127,35 +127,58 @@ export class WazuhApiClient {
     path: string,
     { query = {}, body }: { query?: Record<string, string>; body?: unknown } = {},
   ): Promise<IWazuhResponse<T>> {
+    const url = this.url(path, query);
+    const payload = body === undefined ? undefined : JSON.stringify(body);
+    const res = await this.authorized(method, url, payload, 'application/json');
+    return { status: res.status, body: this.parse<T>(res.body, url.pathname) };
+  }
+
+  // Like request(), for the few endpoints that send or return raw text (a group's agent.conf
+  // is XML both ways). The body is returned as received.
+  async requestText(
+    method: HttpMethod,
+    path: string,
+    {
+      query = {},
+      body,
+      contentType = 'text/plain',
+    }: { query?: Record<string, string>; body?: string; contentType?: string } = {},
+  ): Promise<IHttpResponse> {
+    return this.authorized(method, this.url(path, query), body, contentType);
+  }
+
+  private url(path: string, query: Record<string, string>): URL {
     const url = new URL(path, this._config.baseUrl);
     for (const [key, value] of Object.entries(query)) url.searchParams.set(key, value);
-    const payload = body === undefined ? undefined : JSON.stringify(body);
-    const headers = (token: string): Record<string, string> => ({
-      Authorization: `Bearer ${token}`,
-      ...(payload !== undefined && {
-        'Content-Type': 'application/json',
-        'Content-Length': String(Buffer.byteLength(payload)),
-      }),
-    });
+    return url;
+  }
 
-    let token = await this.token();
-    let res = await this.send({
+  // Sends with the cached token. A 401 means it expired or was revoked: log in again once.
+  private async authorized(
+    method: HttpMethod,
+    url: URL,
+    payload: string | undefined,
+    contentType: string,
+  ): Promise<IHttpResponse> {
+    const build = (token: string): IHttpRequest => ({
       method,
       url,
-      headers: headers(token),
+      headers: {
+        Authorization: `Bearer ${token}`,
+        ...(payload !== undefined && {
+          'Content-Type': contentType,
+          'Content-Length': String(Buffer.byteLength(payload)),
+        }),
+      },
       ...(payload !== undefined && { body: payload }),
     });
+
+    let res = await this.send(build(await this.token()));
     if (res.status === 401) {
       await this._cache.delete(TOKEN_CACHE_KEY);
-      token = await this.token();
-      res = await this.send({
-        method,
-        url,
-        headers: headers(token),
-        ...(payload !== undefined && { body: payload }),
-      });
+      res = await this.send(build(await this.token()));
     }
-    return { status: res.status, body: this.parse<T>(res.body, url.pathname) };
+    return res;
   }
 
   private async token(): Promise<string> {
