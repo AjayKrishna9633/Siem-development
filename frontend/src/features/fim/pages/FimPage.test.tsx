@@ -1,0 +1,139 @@
+import { describe, expect, it } from 'vitest';
+import { render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
+import { http, HttpResponse } from 'msw';
+import { server } from '@/test/server.ts';
+import { FimPage } from './FimPage.tsx';
+import { makeChange, makeChangeDetail } from '../test-fixtures.ts';
+import type { IFimChange } from '../types/fim.types.ts';
+
+const ok = <T,>(data: T) => HttpResponse.json({ statusCode: 200, message: 'ok', data });
+const Location: React.FC = () => <output data-testid="url">{useLocation().search}</output>;
+const urlText = () => screen.getByTestId('url').textContent ?? '';
+
+const renderPage = (url = '/fim') =>
+  render(
+    <MemoryRouter initialEntries={[url]}>
+      <Routes>
+        <Route path="/fim" element={<FimPage />} />
+      </Routes>
+      <Location />
+    </MemoryRouter>,
+  );
+
+const mockApi = (items: IFimChange[]) => {
+  const requests: URLSearchParams[] = [];
+  server.use(
+    http.get('*/api/fim/changes/:id', ({ params }) => {
+      const change = items.find((c) => c.id === params.id);
+      return change
+        ? ok(makeChangeDetail(change))
+        : HttpResponse.json({ message: 'gone' }, { status: 404 });
+    }),
+    http.get('*/api/fim/changes', ({ request }) => {
+      requests.push(new URL(request.url).searchParams);
+      return ok({ items, nextCursor: null });
+    }),
+    http.get('*/api/agents', () => ok([])),
+  );
+  return requests;
+};
+const last = (r: URLSearchParams[]) => r.at(-1) as URLSearchParams;
+
+describe('FimPage', () => {
+  it('lists the last 24 hours of file changes, saying what changed', async () => {
+    const requests = mockApi([
+      makeChange(),
+      makeChange({
+        path: '/etc/app.conf',
+        changedAttributes: ['permission'],
+        before: { permissions: 'rw-r--r--' },
+        diff: { kind: 'metadata-only' },
+      }),
+      makeChange({ path: '/etc/new.conf', change: 'added', before: {}, diff: null }),
+    ]);
+    renderPage();
+    const table = await screen.findByRole('table', { name: 'File changes' });
+    expect(await within(table).findByText('/etc/ssh/sshd_config')).toBeInTheDocument();
+    expect(within(table).getByText('Content')).toBeInTheDocument();
+    expect(within(table).getByText('Permissions')).toBeInTheDocument();
+    expect(within(table).getAllByText('Added')).toHaveLength(2); // the badge and "what changed"
+    const span =
+      Date.parse(last(requests).get('to') ?? '') - Date.parse(last(requests).get('from') ?? '');
+    expect(span).toBe(24 * 3_600_000);
+  });
+
+  it('filters by folder, or by one file, and keeps it in the URL', async () => {
+    const requests = mockApi([]);
+    renderPage();
+    await screen.findByText(/No file changes in this period/);
+    await userEvent.type(screen.getByRole('textbox', { name: 'Folder' }), '/etc/ssh');
+    await waitFor(() => expect(last(requests).get('folder')).toBe('/etc/ssh'));
+    expect(urlText()).toContain('folder=%2Fetc%2Fssh');
+
+    await userEvent.click(screen.getByRole('button', { name: 'file' }));
+    await waitFor(() => expect(last(requests).get('path')).toBe('/etc/ssh'));
+    expect(last(requests).has('folder')).toBe(false);
+  });
+
+  it('refuses a path that is not a full path, without sending it', async () => {
+    const requests = mockApi([]);
+    renderPage();
+    await screen.findByText(/No file changes in this period/);
+    await userEvent.type(screen.getByRole('textbox', { name: 'Folder' }), 'etc/ssh');
+    expect(await screen.findByRole('alert')).toHaveTextContent(/full path/);
+    expect(requests.every((p) => !p.has('folder'))).toBe(true);
+  });
+
+  it('opens a change with before and after, and the changed lines', async () => {
+    const change = makeChange();
+    mockApi([change]);
+    renderPage();
+    await userEvent.click(
+      await screen.findByRole('row', { name: /Content: \/etc\/ssh\/sshd_config/ }),
+    );
+    const drawer = await screen.findByRole('dialog');
+    const table = await within(drawer).findByRole('table');
+    const sizeRow = within(table).getByText('Size').closest('tr') as HTMLElement;
+    expect(within(sizeRow).getByText('2.0 KB')).toBeInTheDocument(); // before
+    expect(within(sizeRow).getByText('3.2 KB')).toBeInTheDocument(); // after
+    // Only what changed is listed: permissions and owner didn't.
+    expect(within(table).queryByText('Permissions')).not.toBeInTheDocument();
+    expect(within(drawer).getByLabelText('Changed lines')).toHaveTextContent('# siemple fim test');
+    expect(within(drawer).getByText('Not recorded on this host')).toBeInTheDocument();
+    expect(urlText()).toContain(`change=${change.id}`);
+
+    await userEvent.click(
+      within(drawer).getByRole('button', { name: 'Every change to this file' }),
+    );
+    await waitFor(() => expect(urlText()).toContain('path=%2Fetc%2Fssh%2Fsshd_config'));
+  });
+
+  it("says when content is withheld, and shows who changed a file when it's known", async () => {
+    const withheld = makeChange({ path: '/etc/app/secret.conf', diff: { kind: 'withheld' } });
+    const byAlice = makeChange({
+      path: '/etc/sudoers',
+      who: { user: 'root', loginUser: 'alice', process: '/usr/bin/vim', processId: 2314 },
+    });
+    mockApi([withheld, byAlice]);
+    renderPage(`/fim?change=${withheld.id}`);
+    const drawer = await screen.findByRole('dialog');
+    expect(await within(drawer).findByText(/never leaves the host/)).toBeInTheDocument();
+
+    renderPage(`/fim?change=${byAlice.id}`);
+    const drawers = await screen.findAllByRole('dialog');
+    const second = drawers.at(-1) as HTMLElement;
+    expect(await within(second).findByText(/logged in as alice/)).toBeInTheDocument();
+    expect(within(second).getByText(/\/usr\/bin\/vim · PID 2314/)).toBeInTheDocument();
+  });
+
+  it("shows a deleted file's last state, without a before column", async () => {
+    const gone = makeChange({ path: '/etc/old.conf', change: 'deleted', before: {}, diff: null });
+    mockApi([gone]);
+    renderPage(`/fim?change=${gone.id}`);
+    const drawer = await screen.findByRole('dialog');
+    expect(await within(drawer).findByText('The file as it last was')).toBeInTheDocument();
+    expect(within(drawer).queryByText('Before')).not.toBeInTheDocument();
+  });
+});

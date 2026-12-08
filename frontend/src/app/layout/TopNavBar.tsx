@@ -27,6 +27,7 @@ export const TopNavBar: React.FC = () => {
 
   const links = [
     ...(can(user, 'alerts.view') ? [{ label: 'Events', to: '/events' }] : []),
+    ...(can(user, 'alerts.view') ? [{ label: 'File integrity', to: '/fim' }] : []),
     ...(can(user, 'agents.view') ? [{ label: 'Agents', to: '/agents' }] : []),
     ...(can(user, 'users.manage') ? [{ label: 'Users', to: '/users' }] : []),
     ...(can(user, 'audit.view') ? [{ label: 'Audit Log', to: '/audit' }] : []),

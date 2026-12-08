@@ -13,6 +13,7 @@ import {
 import { AuditLogsPage } from '@/features/audit';
 import { AddAgentPage, AgentDetailPage, AgentsPage } from '@/features/agents';
 import { EventsPage } from '@/features/events';
+import { FimPage } from '@/features/fim';
 import { EmailSettingsPage } from '@/features/email-settings';
 import { AppShell } from './layout/AppShell.tsx';
 import { Unauthorized } from '@/pages/Unauthorized.tsx';
@@ -75,6 +76,14 @@ export const AppRoutes: React.FC = () => (
         element={
           <ProtectedRoute permission="alerts.view">
             <EventsPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/fim"
+        element={
+          <ProtectedRoute permission="alerts.view">
+            <FimPage />
           </ProtectedRoute>
         }
       />
