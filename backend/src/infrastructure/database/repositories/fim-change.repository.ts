@@ -9,7 +9,13 @@ import type {
   IFimChangeFilter,
 } from '../../../application/types/use-case/fim.types.ts';
 import { parseFimAlert } from '../../integrations/wazuh/wazuh-fim.parsers.ts';
-import { buildFimWhere, FIM_PREDICATE } from '../queries/fim-change.query.ts';
+import {
+  buildFimWhere,
+  FIM_PATH,
+  FIM_PREDICATE,
+  FOLDER_WALK_PROBE,
+  folderPattern,
+} from '../queries/fim-change.query.ts';
 
 // The time as text keeps microseconds for the cursor. ORDER BY names the table's columns: the
 // id and time are selected as text under their own names (see security-event.repository.ts).
@@ -54,7 +60,13 @@ export class PostgresFimChangeRepository implements IFimChangeRepository {
     cursor: IEventCursor | null,
     limit: number,
   ): Promise<IFimChange[]> {
-    const where = buildFimWhere(filter, cursor);
+    const denseFolder = filter.folder
+      ? await this.folderFillsPageNewestFirst(filter, cursor, limit)
+      : false;
+    const where = buildFimWhere(filter, cursor, {
+      walkFolderByTime: denseFolder,
+      useChangeIndex: !filter.path && (!filter.folder || denseFolder),
+    });
     const rows = await this._db.query<IRow[]>(
       `SELECT ${COLUMNS}
          FROM security_events
@@ -66,6 +78,28 @@ export class PostgresFimChangeRepository implements IFimChangeRepository {
     // A FIM alert of a shape the parser doesn't know is left out rather than shown half-empty;
     // it's still on the Events page.
     return rows.map(toChange).filter((c): c is IFimChange => c !== null);
+  }
+
+  // Whether walking newest first will fill the page quickly: it will if at least a page of the
+  // newest FOLDER_WALK_PROBE changes that match the other filters are in the folder, because the
+  // walk then stops within those rows. Otherwise the folder is a small share of the changes and the
+  // path index finds them faster. Bounded either way: at most FOLDER_WALK_PROBE rows are read.
+  private async folderFillsPageNewestFirst(
+    filter: IFimChangeFilter,
+    cursor: IEventCursor | null,
+    limit: number,
+  ): Promise<boolean> {
+    const { folder, ...others } = filter;
+    const where = buildFimWhere(others, cursor, { useChangeIndex: true });
+    const like = where.params.length + 1;
+    const [row] = await this._db.query<{ n: number }[]>(
+      `SELECT count(*) FILTER (WHERE path LIKE $${like})::int AS n
+         FROM (SELECT ${FIM_PATH} AS path FROM security_events ${where.sql}
+                ORDER BY security_events.event_time DESC, security_events.id DESC
+                LIMIT ${FOLDER_WALK_PROBE}) AS newest`,
+      [...where.params, folderPattern(folder ?? '')],
+    );
+    return (row?.n ?? 0) >= limit;
   }
 
   async findById(id: string): Promise<IFimChangeDetail | null> {

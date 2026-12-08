@@ -196,7 +196,7 @@ What agents report should reach **Events** within seconds. Run this on one Linux
 
 - [ ] **The baseline reached the agent.** On Linux: `sudo grep -c "SIEMple baseline" /var/ossec/etc/shared/agent.conf`. On Windows (PowerShell as Administrator): `Select-String "SIEMple baseline" "C:\Program Files (x86)\ossec-agent\shared\agent.conf"`.
 
-  _Expected:_ found (2 lines on Linux). On the server, `sudo docker compose logs api | grep -i "baseline"` shows it was written once, and **Audit Log** has _Updated what agents collect (SIEMple baseline)_ by **system**.
+  _Expected:_ found (2 lines on Linux). On the server, `sudo docker compose logs api | grep -i "baseline"` shows it was written once, and **Audit Log** has _Updated what agents collect and watch (SIEMple baseline)_ by **system**.
 
 - [ ] **Failed login, Linux.** `ssh nosuchuser@localhost` on the agent, then press Enter at any prompt.
 
@@ -229,6 +229,60 @@ What agents report should reach **Events** within seconds. Run this on one Linux
 - [ ] **Ingest keeps up after a stop.** On the server: `sudo docker compose stop ingest`, do one more failed login on the agent, wait a minute, then `sudo docker compose start ingest`.
 
   _Expected:_ the event appears once, shortly after the start (nothing is lost or doubled).
+
+## 13. File integrity (Linux and Windows)
+
+Changes to watched files should reach **File integrity** within seconds. Run this on one Linux agent and, when the lab PC is available, one Windows agent. Undo each change afterwards.
+
+- [ ] **The watch list reached the agent.** On Linux: `sudo grep -a "Monitoring path: '/etc'" /var/ossec/logs/ossec.log | tail -1`. On Windows (PowerShell as Administrator): `Select-String "Monitoring path" "C:\Program Files (x86)\ossec-agent\ossec.log" | Select-Object -Last 15`.
+
+  _Expected:_ Linux shows `/etc` with `whodata` among its options (not `scheduled`). Windows lists the Startup folders, `System32\Tasks` and `System32\drivers\etc`, with `whodata`. The Startup path under `C:\Users\*` should be expanded to each user's folder.
+
+- [ ] **Persistence drill, Linux.** On the agent, as root, one after another:
+
+  ```bash
+  echo "ssh-ed25519 AAAATEST lab-drill" >> /root/.ssh/authorized_keys
+  echo "labuser ALL=(ALL) NOPASSWD:ALL" > /etc/sudoers.d/lab-drill
+  echo "* * * * * true" | crontab -
+  printf '[Service]\nExecStart=/bin/true\n' > /etc/systemd/system/lab-drill.service
+  ```
+
+  _Expected:_ within seconds, **File integrity** filtered to this agent shows: `authorized_keys` **Changed** (or **Added**) with the new key as an added line; `/etc/sudoers.d/lab-drill` **Added**; the root crontab under `/var/spool/cron` **Added** (it appears after the next scan if the host had no crontabs folder yet); `lab-drill.service` **Added**. Then remove all four and check each shows **Deleted** or **Changed**.
+
+- [ ] **A secret file.** `sudo sh -c 'echo >> /etc/shadow'`, then restore it (`sudo sed -i '$ d' /etc/shadow`).
+
+  _Expected:_ a **Changed** row for `/etc/shadow`; the drawer shows the size and hashes changed, and says the content isn't recorded and never leaves the host. No line of the file appears anywhere.
+
+- [ ] **Owner and permissions.** `sudo touch /etc/lab-drill.conf && sudo chmod 600 /etc/lab-drill.conf && sudo chown nobody /etc/lab-drill.conf`.
+
+  _Expected:_ **Added**, then **Changed** rows reading "Permissions" and "Owner"; the drawer shows only the fields that changed, before → after.
+
+- [ ] **Who did it, Linux with auditd.** On a host with auditd running (`sudo systemctl is-active auditd`; install `auditd` or `audit` if needed and restart the agent), change `/etc/hosts` as a normal user via `sudo`.
+
+  _Expected:_ the agent's log has no `(6923)` warning; the drawer's **Who** shows the user (and the login user if different) and the process, for example `/usr/bin/tee`. Without auditd it says "Not recorded on this host"; that's expected.
+
+- [ ] **Persistence drill, Windows.** In PowerShell as Administrator:
+
+  ```powershell
+  New-Item "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Startup\lab-drill.txt" -Value "drill"
+  Add-Content "$env:WINDIR\System32\drivers\etc\hosts" "`n# lab-drill"
+  schtasks /Create /TN LabDrill /TR notepad.exe /SC ONLOGON /F
+  New-ItemProperty "HKLM:\Software\Microsoft\Windows\CurrentVersion\Run" -Name LabDrill -Value "notepad.exe"
+  ```
+
+  _Expected:_ within seconds, **Added** rows for the Startup file and `System32\Tasks\LabDrill`, and a **Changed** row for `hosts` with `# lab-drill` as an added line. **Who** shows your Windows user. The Run key appears only after a scan: press **Scan now** on the agent's **Files** tab and expect the registry change within a few minutes. Undo with `Remove-Item` on the Startup file, `schtasks /Delete /TN LabDrill /F`, `Remove-ItemProperty ... -Name LabDrill`, and removing the line from `hosts`.
+
+- [ ] **A per-user Run key, Windows.** `New-ItemProperty "HKCU:\Software\Microsoft\Windows\CurrentVersion\Run" -Name LabDrill -Value "notepad.exe"`, then **Scan now**.
+
+  _Expected:_ a change under `HKEY_USERS\<your SID>\...\Run`. If none appears, the `HKEY_USERS\*` wildcard isn't working on this Wazuh version: note it, since only the machine-wide keys are then watched.
+
+- [ ] **Files tab and Scan now.** Open the agent → **Files**. Search for `sshd_config` (or `hosts` on Windows). As an administrator press **Scan now**; as a Tier 1 analyst check the button isn't there.
+
+  _Expected:_ the search narrows the list; **Show changes** opens File integrity filtered to that file. Scan now shows "Scanning…", then the last scan's new time and duration; **Audit Log** has _Started a file integrity scan on an agent_ for it. Scan now on a disconnected agent says it isn't connected.
+
+- [ ] **Filters.** On **File integrity**, set the change type to **Deleted**; switch the path box to **Folder** and enter `/etc` (or `C:\Windows\System32\drivers\etc`); enter a relative path such as `etc/hosts`.
+
+  _Expected:_ each narrows the list and is kept in the URL; the relative path is refused with a hint and not sent.
 
 ## When you're done
 

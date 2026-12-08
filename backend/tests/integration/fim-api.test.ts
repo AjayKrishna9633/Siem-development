@@ -7,9 +7,11 @@ import { AppDataSource } from '../../src/infrastructure/database/data-source.ts'
 import { PostgresEventSink } from '../../src/ingest/event-sink.ts';
 import { parseAlertLine, type IEventRow } from '../../src/ingest/alert-parser.ts';
 import {
+  FIM_CHANGE,
   FIM_PATH,
   FIM_PREDICATE,
 } from '../../src/infrastructure/database/queries/fim-change.query.ts';
+import { FIM_CHANGE_EXPRESSION } from '../../src/infrastructure/database/migrations/1794873600000-AddFimChangeTypeIndex.ts';
 import {
   FIM_PATH_EXPRESSION,
   FIM_PREDICATE as MIGRATION_PREDICATE,
@@ -151,6 +153,35 @@ describe('FIM changes API', () => {
     expect(await changes(admin, 'agentId=002')).toEqual([]);
   });
 
+  it('pages through a folder the same whichever way it is read', async () => {
+    // With a page of 2, the newest changes hold a page of this folder, so it is walked newest
+    // first; the sibling folder has one change, so it is read through the path index.
+    const all = await changes(admin, 'limit=200');
+    const expected = all.filter((c) => c.path.startsWith('/etc/siemple-fim-diff/'));
+    expect(expected.length).toBeGreaterThan(2);
+    const seen: IChangeDto[] = [];
+    let cursor: string | null = null;
+    do {
+      const res = await list(
+        admin,
+        `folder=/etc/siemple-fim-diff&limit=2${cursor ? `&cursor=${cursor}` : ''}`,
+      );
+      const page = res.body.data as { items: IChangeDto[]; nextCursor: string | null };
+      seen.push(...page.items);
+      cursor = page.nextCursor;
+    } while (cursor);
+    expect(seen.map((c) => c.id)).toEqual(expected.map((c) => c.id));
+    expect(
+      (await changes(admin, 'folder=/etc/siemple-fim-diffx&limit=2')).map((c) => c.path),
+    ).toEqual(['/etc/siemple-fim-diffx/other.conf']);
+    // A change type together with a folder or a path.
+    expect(
+      (await changes(admin, 'folder=/etc/siemple-fim-diff&change=deleted&limit=2')).every(
+        (c) => c.change === 'deleted' && c.path.startsWith('/etc/siemple-fim-diff/'),
+      ),
+    ).toBe(true);
+  });
+
   it('pages through every change once', async () => {
     const seen: string[] = [];
     let cursor: string | null = null;
@@ -194,6 +225,7 @@ describe('FIM changes API', () => {
   it('queries with the expressions the partial indexes were built on, and uses them', async () => {
     expect(FIM_PREDICATE).toBe(MIGRATION_PREDICATE);
     expect(FIM_PATH).toBe(FIM_PATH_EXPRESSION);
+    expect(FIM_CHANGE).toBe(FIM_CHANGE_EXPRESSION);
     const runner = AppDataSource.createQueryRunner();
     try {
       await runner.startTransaction();
@@ -218,6 +250,13 @@ describe('FIM changes API', () => {
             ORDER BY event_time DESC, id DESC LIMIT 51`,
         ),
       ).toMatch(/security_events_p\d{8}_event_time_id_idx1/);
+      // ... and a change type, the change-type index, already in time order (no sort).
+      const byType = await plan(
+        `SELECT id FROM security_events WHERE ${FIM_PREDICATE} AND ${range}
+          AND ${FIM_CHANGE} = 'deleted' ORDER BY event_time DESC, id DESC LIMIT 51`,
+      );
+      expect(byType).toMatch(/security_events_p\d{8}_expr_event_time_id_idx/);
+      expect(byType).not.toMatch(/Sort/);
     } finally {
       await runner.rollbackTransaction();
       await runner.release();

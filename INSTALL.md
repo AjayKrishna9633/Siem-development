@@ -11,6 +11,7 @@ To use a Windows, Mac or Linux PC as the server instead, built from the source c
 - [Adding agents](#adding-agents)
   - [Sending an enrollment link](#sending-an-enrollment-link)
 - [Agent events](#agent-events)
+- [File integrity](#file-integrity)
 - [Email](#email)
 - [SIEMple health (Grafana)](#siemple-health-grafana)
 - [Monitoring and alerts](#monitoring-and-alerts)
@@ -264,6 +265,53 @@ On a Linux agent, try to log in over SSH as a user that doesn't exist (`ssh nosu
 
 - `sudo docker compose ps ingest` should say `healthy`, and `sudo docker compose logs --tail 20 ingest` should show an `Ingest status` line every minute.
 - On the agent, `/var/ossec/logs/ossec.log` should show `Analyzing file: '/var/log/auth.log'` (or `/var/log/secure`). If it doesn't, the agent isn't in the `default` group, or hasn't reloaded yet.
+
+## File integrity
+
+**File integrity** (in the top bar, for every role) lists files that were added, changed or deleted on your agents, newest first. Filter by time, agent, change type, one file or a whole folder, and open a change to see:
+
+- **before → after** for each detail that changed (size, permissions, owner, group, modification time, hashes);
+- **the changed lines**, for the config files where SIEMple keeps them;
+- **who** made the change, where the host can record it;
+- the Wazuh rule, and every other change to the same file.
+
+Each agent's page has a **Files** tab with every file Wazuh tracks on it and when it last scanned. Administrators can press **Scan now** to check the agent's files at once instead of waiting for the next scan.
+
+### What agents watch
+
+The same SIEMple baseline as [What agents collect](#what-agents-collect) also tells agents which files to watch. Changes in these are reported **within seconds**:
+
+- **Linux:** everything in `/etc`, user crontabs, and the `.ssh` folders of root and every user in `/home`.
+- **Windows:** the Startup folders (all users and each user), Scheduled Tasks, and the `hosts` file. The registry's Run and RunOnce keys, Winlogon and Windows Defender exclusions are checked at each scan (Wazuh can't watch the registry live).
+
+The agent's own default list (`/usr/bin`, `/usr/sbin`, `/bin`, `/sbin`, `/boot` on Linux, system folders on Windows) is still checked too, at each scan: every 12 hours, or when you press Scan now.
+
+**Changed lines** are kept only for config files where they matter: `sshd_config`, `sudoers`, `passwd`, `group`, `hosts`, cron, PAM, systemd units in `/etc/systemd/system`, the shell profile scripts, `ld.so.preload`, `rc.local`, user crontabs and `authorized_keys` (so you can see which SSH key was added). **They're never kept for secrets:** `/etc/shadow`, SSH host keys, private keys (`.ssh/id_*`) and `/etc/ssl/private`. Changes to those still show up with their hashes, but their content never leaves the host.
+
+**Who did it:**
+
+- **Windows** records it itself.
+- **Linux** needs `auditd` running on the host. SIEMple doesn't install anything on your hosts. Without auditd, changes are still seen within seconds but show "Not recorded on this host", and the agent logs two harmless warnings, `(6923)` and `(6913)`. To get the user and process on a Linux host, install auditd there (`apt install auditd` or `dnf install audit`) and restart the agent.
+
+**No changed lines on a Linux host?** The agent needs the `diff` program. Some minimal images don't have it, and then the agent's log shows `(6714) Command diff output an error`. Install `diffutils` on that host. The next change after that comes with its lines.
+
+**Adding your own paths** works like adding log files: put a `<syscheck>` block in your own `<agent_config>` outside SIEMple's markers. Where your entry and SIEMple's list the same path, the most specific entry's options apply.
+
+### What to expect
+
+- **Bursts:** an agent sends at most 50 file changes a second by default, so a package upgrade that touches thousands of files reaches SIEMple over a few minutes. A scan finishes only when its changes are sent: 10,000 new files took about 3½ minutes.
+- **New folders:** a new user's `.ssh` folder (or a folder that didn't exist when the agent started) is watched from the next scan. Press Scan now to start at once.
+- **Disk space:** file changes are events like any other, about 2 KB each, kept for the same 90 days. The File integrity page stays fast with hundreds of thousands of them: every filter answered in a few hundredths of a second with 200,000 changes.
+
+### Checking it works
+
+On a Linux agent, run `sudo sh -c 'echo "# test" >> /etc/hosts'`:
+
+1. Within a few seconds **File integrity** shows a **Changed** row for `/etc/hosts` on that agent.
+2. Open it: the size and hashes changed, and the content shows the added line `# test`.
+3. Remove the line again afterwards.
+
+If nothing arrives, first check [Agent events](#checking-it-works) (file changes travel the same way). Then, on the agent, `/var/ossec/logs/ossec.log` should show `Monitoring path: '/etc'` with `whodata` or `realtime` among its options. If it shows `scheduled`, the agent hasn't picked up SIEMple's baseline yet.
 
 ## Email
 

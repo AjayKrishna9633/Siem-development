@@ -93,8 +93,9 @@ export const useAgentFiles = (wazuhId: string, refreshKey: number) => {
 };
 
 export const SCAN_POLL_MS = 2_000;
-// A scan that hasn't finished after this long is left to finish on its own.
-export const SCAN_WATCH_MS = 5 * 60_000;
+// A scan that hasn't finished after this long is left to finish on its own. A scan ends only once
+// its alerts are sent, at most 50 a second by default: 10,000 changed files took 3.4 minutes.
+export const SCAN_WATCH_MS = 15 * 60_000;
 
 type ScanState = 'idle' | 'starting' | 'scanning';
 
