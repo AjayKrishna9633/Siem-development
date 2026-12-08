@@ -1,9 +1,12 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import 'reflect-metadata';
 import {
   BASELINE_BLOCK,
   BASELINE_END,
   BASELINE_START,
+  LINUX_FIM,
+  WINDOWS_FIM,
   mergeBaseline,
 } from '../../src/domain/policies/collection-baseline.policy.ts';
 import { ApplyCollectionBaselineUseCase } from '../../src/application/use-cases/agents/apply-collection-baseline.usecase.ts';
@@ -79,6 +82,20 @@ describe('mergeBaseline', () => {
     expect(updated('').content).toBe(`${BASELINE_BLOCK}\n`);
   });
 
+  it('upgrades the version 1 block a manager stored (logs only) and keeps the rest', () => {
+    // Real agent.conf from a 4.14 manager after SIEMple wrote version 1, as Wazuh saved it.
+    const v1 = readFileSync(
+      new URL('../fixtures/wazuh-agent-conf/default-baseline-v1.conf', import.meta.url),
+      'utf8',
+    ).replace(/\r/g, '');
+    const merge = updated(v1);
+    expect(merge.previous).toBe('outdated');
+    expect(merge.content).toContain('<!-- Shared agent configuration here -->');
+    expect(merge.content).toContain(BASELINE_BLOCK);
+    expect(merge.content).not.toContain('Version 1.');
+    expect(mergeBaseline(asWazuhStores(merge.content))).toEqual({ status: 'unchanged' });
+  });
+
   it.each([
     ['only a start marker', `${FRESH}<!-- ${BASELINE_START} -->`],
     ['only an end marker', `${FRESH}<!-- ${BASELINE_END} -->`],
@@ -86,6 +103,70 @@ describe('mergeBaseline', () => {
     ['the end before the start', `<!-- ${BASELINE_END} -->\n<!-- ${BASELINE_START} -->`],
   ])('leaves the file alone with %s', (_label, current) => {
     expect(mergeBaseline(current).status).toBe('conflict');
+  });
+});
+
+// The <directories> entries of a syscheck block: their paths and whether they keep diffs.
+const watched = (block: string) =>
+  [...block.matchAll(/<directories([^>]*)>([^<]+)<\/directories>/g)].flatMap(([, attrs, list]) =>
+    (list as string).split(',').map((path) => ({
+      path,
+      diffs: (attrs as string).includes('report_changes="yes"'),
+      whodata: (attrs as string).includes('whodata="yes"'),
+    })),
+  );
+
+describe('the file integrity part of the baseline', () => {
+  it('sits inside the Linux and Windows sections', () => {
+    const linux = BASELINE_BLOCK.indexOf('<agent_config os="Linux">');
+    const windows = BASELINE_BLOCK.indexOf('<agent_config os="Windows">');
+    expect(BASELINE_BLOCK.indexOf(LINUX_FIM)).toBeGreaterThan(linux);
+    expect(BASELINE_BLOCK.indexOf(LINUX_FIM)).toBeLessThan(windows);
+    expect(BASELINE_BLOCK.indexOf(WINDOWS_FIM)).toBeGreaterThan(windows);
+  });
+
+  it('watches the critical paths as they change, with who did it where the host allows', () => {
+    const linux = watched(LINUX_FIM).map((w) => w.path);
+    for (const path of [
+      '/etc',
+      '/root/.ssh',
+      '/home/*/.ssh',
+      '/var/spool/cron',
+      '/etc/systemd/system',
+    ]) {
+      expect(linux).toContain(path);
+    }
+    expect(watched(WINDOWS_FIM).map((w) => w.path)).toContain('%WINDIR%\\System32\\drivers\\etc');
+    expect(WINDOWS_FIM).toContain('CurrentVersion\\Run</windows_registry>');
+    expect([...watched(LINUX_FIM), ...watched(WINDOWS_FIM)].every((w) => w.whodata)).toBe(true);
+  });
+
+  it('keeps diffs to config files and never for secrets', () => {
+    const diffs = watched(LINUX_FIM)
+      .filter((w) => w.diffs)
+      .map((w) => w.path);
+    expect(diffs).toEqual(
+      expect.arrayContaining([
+        '/etc/ssh/sshd_config',
+        '/etc/sudoers',
+        '/root/.ssh/authorized_keys',
+      ]),
+    );
+    // Whole folders with secrets in them are watched without diffs.
+    expect(diffs).not.toContain('/etc');
+    expect(diffs).not.toContain('/root/.ssh');
+    expect(diffs.some((p) => /shadow|ssh_host_|\/id_|private/.test(p))).toBe(false);
+    for (const secret of ['<nodiff>/etc/shadow</nodiff>', '<nodiff>/etc/gshadow</nodiff>']) {
+      expect(LINUX_FIM).toContain(secret);
+    }
+    expect(LINUX_FIM).toMatch(/<nodiff type="sregex">[^<]*\/\.ssh\/id_[^<]*<\/nodiff>/);
+  });
+
+  it("uses only what Wazuh's simple patterns understand", () => {
+    // sregex has ^, $ and |, nothing else: a group or class silently matches nothing (seen live).
+    const patterns = [...BASELINE_BLOCK.matchAll(/type="sregex">([^<]+)</g)].map((m) => m[1]);
+    expect(patterns.length).toBeGreaterThan(0);
+    for (const pattern of patterns) expect(pattern).not.toMatch(/[()[\]{}*+?\\]/);
   });
 });
 
@@ -116,7 +197,7 @@ describe('ApplyCollectionBaselineUseCase', () => {
         action: 'agent.collection_baseline.applied',
         targetType: 'agent_group',
         targetId: 'default',
-        metadata: { baselineVersion: 1, previous: 'absent' },
+        metadata: { baselineVersion: 2, previous: 'absent' },
       }),
     ]);
 
@@ -195,9 +276,7 @@ describe('CollectionBaselineJob', () => {
     manager.down = false;
     cache.values.delete(BASELINE_LOCK_KEY);
     expect(await job.tick()).toMatchObject({ status: 'updated' });
-    expect(logger.lines.map((l) => l.message)).toContain(
-      'Baseline log collection is in place again',
-    );
+    expect(logger.lines.map((l) => l.message)).toContain('The agent baseline is in place again');
   });
 
   it('skips the run when another replica holds the lock', async () => {

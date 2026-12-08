@@ -48,3 +48,33 @@ options '…'`). With a `<syscheck>` block in the `default` group's `agent.conf`
 - Settings the shared block doesn't give (the 12-hour `frequency`) stay as the agent has them.
 - `whodata` without auditd: `(6923) Who-data engine cannot start because Auditd is not running`,
   then `(6913) … Switching who-data to real-time`. The path is still watched, without the user.
+
+## The SIEMple baseline's FIM settings (checked on the Ubuntu and Rocky agents)
+
+Version 2 of the SIEMple block (`src/domain/policies/collection-baseline.policy.ts`) adds a
+`<syscheck>` section. `../wazuh-agent-conf/default-baseline-v1.conf` is the version 1 file a
+4.14 manager stored, used to test the upgrade. What was checked live:
+
+- **Overlapping paths: the most specific entry wins.** `/etc` without `report_changes` and
+  `/etc/ssh/sshd_config` with it: a change to `sshd_config` came with its diff, a change to
+  another file in `/etc` without.
+- **Paths that don't exist yet are accepted.** A listed file that appears later inside a watched
+  folder is reported as `added` in real time. A listed _folder_ that doesn't exist when syscheck
+  starts (`/var/spool/cron` on a host without cron) is only watched from the next scan.
+- **Wildcards** (`/home/*/.ssh`) are expanded at start (`Monitoring path: '/home/ubuntu/.ssh'`)
+  and again at each scan: a new user's `.ssh` appeared as `added` (mode `scheduled`) at the next
+  scan and was watched in real time with diffs after it.
+- **`sregex` has `^`, `$` and `|` only.** `^/etc/(passwd|shadow)-$` loaded without complaint and
+  matched nothing; `^/etc/passwd-$|^/etc/shadow-$` works. `[^/]` doesn't work either, so the
+  private-key nodiff is the substring `/.ssh/id_`. sregex nodiff entries aren't listed in the
+  agent's log at start (the plain ones are, as `(6004) No diff for file`). Proven by a change to
+  a `.ssh/id_rsa` inside a `report_changes` folder: "Diff truncated due to 'nodiff'
+  configuration detected for this file."
+- **Diffs need the `diff` program on Linux.** Without it (a minimal Rocky image) the agent logs
+  `ERROR: (6714): Command diff output an error` and the alert arrives with no `diff` field. After
+  `dnf install diffutils` the next change came with a diff against the last copy Wazuh had
+  kept.
+- **An `added` alert has no diff** (Wazuh keeps a first copy and diffs later changes).
+- Both agents loaded the block with no errors; the only warnings are 6923 / 6913 (no auditd).
+- Not checked here (no Windows agent in this lab): the Windows part, including the
+  `C:\Users\*` and `HKEY_USERS\*` wildcards and registry `report_changes`. See the lab checklist.

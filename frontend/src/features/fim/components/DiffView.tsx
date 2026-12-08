@@ -14,7 +14,8 @@ export const DiffView: React.FC<{ diff: FimDiff | null }> = ({ diff }) => {
   if (!diff) {
     return (
       <p className="text-sm text-muted">
-        Content changes aren't recorded for this path; the hashes show whether it changed.
+        The changed lines weren't recorded: SIEMple keeps them only for selected config files, and a
+        Linux host needs the diff tool installed. The hashes show whether the content changed.
       </p>
     );
   }

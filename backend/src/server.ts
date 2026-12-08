@@ -46,7 +46,7 @@ const server = app.listen(env.PORT, (err?: Error) => {
   pendingAgentSyncJob.start();
   // Creates the coming days' event partitions and drops those past EVENTS_RETENTION_DAYS.
   eventPartitionJob.start();
-  // Keeps SIEMple's baseline log collection in the 'default' agent group's agent.conf.
+  // Keeps SIEMple's agent baseline (log collection and file watching) in the 'default' agent group's agent.conf.
   collectionBaselineJob.start();
 });
 

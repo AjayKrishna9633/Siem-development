@@ -1,4 +1,4 @@
-// SIEMple's baseline log collection for agents, kept in the 'default' Wazuh group's shared
+// SIEMple's baseline log collection and file watching for agents, kept in the 'default' Wazuh group's shared
 // agent.conf. Wazuh pushes that file to every agent in the group, which reloads within seconds.
 //
 // The baseline sits between two marker comments. Only that block is SIEMple's: everything else in
@@ -28,12 +28,101 @@ const eventChannel = (channel: string) => `    <localfile>
       <log_format>eventchannel</log_format>
     </localfile>`;
 
+// File integrity (syscheck). How Wazuh 4.14 combines this with the agent's own ossec.conf, checked
+// on real agents (tests/fixtures/wazuh-syscheck/README.md):
+// - A path listed here and in ossec.conf gets the options given here; the agent's other paths,
+//   its scan frequency and its ignore / nodiff lists stay, and these lists are added to them.
+// - When paths overlap, the most specific entry's options apply: /etc is watched without diffs,
+//   /etc/ssh/sshd_config inside it with them.
+// - A path that doesn't exist yet is accepted and reported as added when it appears.
+// - Wildcards (/home/*/.ssh) are expanded when the agent starts and at each scan, so a new user's
+//   folder is watched from the next scan (or Scan now).
+// - whodata records who made the change: always on Windows, on Linux only where auditd runs.
+//   Without auditd the agent logs a warning and watches in real time, without the user.
+// - sregex is Wazuh's simple pattern: ^, $ and | only, no groups or character classes.
+
+const watch = (paths: string[], diffs = false) =>
+  `      <directories whodata="yes"${diffs ? ' report_changes="yes"' : ''}>${paths.join(',')}</directories>`;
+
+const registry = (key: string) =>
+  `      <windows_registry arch="both" report_changes="yes">${key}</windows_registry>`;
+
+// Text files where seeing the changed lines matters and nothing secret is inside.
+const LINUX_DIFF_PATHS = [
+  '/etc/ssh/sshd_config',
+  '/etc/ssh/sshd_config.d',
+  '/etc/sudoers',
+  '/etc/sudoers.d',
+  '/etc/passwd',
+  '/etc/group',
+  '/etc/hosts',
+  '/etc/crontab',
+  '/etc/anacrontab',
+  '/etc/cron.d',
+  '/etc/cron.hourly',
+  '/etc/cron.daily',
+  '/etc/cron.weekly',
+  '/etc/cron.monthly',
+  '/etc/pam.d',
+  '/etc/ld.so.preload',
+  '/etc/systemd/system',
+  '/etc/profile',
+  '/etc/profile.d',
+  '/etc/bash.bashrc',
+  '/etc/rc.local',
+];
+
+// Files whose content must never leave the host. Changes still alert, with hashes but no lines.
+const LINUX_NO_DIFF = ['/etc/shadow', '/etc/shadow-', '/etc/gshadow', '/etc/gshadow-'];
+const LINUX_NO_DIFF_PATTERN = '/.ssh/id_|^/etc/ssh/ssh_host_|^/etc/ssl/private/';
+
+// Copies the system makes of passwd, shadow and friends: they change with the originals.
+const LINUX_IGNORE = ['/etc/ld.so.cache', '/etc/.pwd.lock'];
+const LINUX_IGNORE_PATTERN = ['passwd', 'shadow', 'group', 'gshadow', 'subuid', 'subgid']
+  .map((name) => `^/etc/${name}-$`)
+  .join('|');
+
+export const LINUX_FIM = [
+  '    <syscheck>',
+  watch(['/etc']),
+  watch(LINUX_DIFF_PATHS, true),
+  watch(['/var/spool/cron'], true),
+  watch(['/root/.ssh', '/home/*/.ssh']),
+  watch(['/root/.ssh/authorized_keys', '/home/*/.ssh/authorized_keys'], true),
+  ...LINUX_IGNORE.map((path) => `      <ignore>${path}</ignore>`),
+  `      <ignore type="sregex">${LINUX_IGNORE_PATTERN}</ignore>`,
+  ...LINUX_NO_DIFF.map((path) => `      <nodiff>${path}</nodiff>`),
+  `      <nodiff type="sregex">${LINUX_NO_DIFF_PATTERN}</nodiff>`,
+  '    </syscheck>',
+].join('\n');
+
+// Startup folders and scheduled tasks hold binary or UTF-16 files, so only hosts gets diffs.
+// Registry keys are checked at each scan (Wazuh can't watch them live); report_changes shows the
+// new value, such as the command a Run entry starts.
+export const WINDOWS_FIM = [
+  '    <syscheck>',
+  watch([
+    '%PROGRAMDATA%\\Microsoft\\Windows\\Start Menu\\Programs\\Startup',
+    'C:\\Users\\*\\AppData\\Roaming\\Microsoft\\Windows\\Start Menu\\Programs\\Startup',
+    '%WINDIR%\\System32\\Tasks',
+  ]),
+  watch(['%WINDIR%\\System32\\drivers\\etc'], true),
+  registry('HKEY_LOCAL_MACHINE\\Software\\Microsoft\\Windows\\CurrentVersion\\Run'),
+  registry('HKEY_LOCAL_MACHINE\\Software\\Microsoft\\Windows\\CurrentVersion\\RunOnce'),
+  registry('HKEY_USERS\\*\\Software\\Microsoft\\Windows\\CurrentVersion\\Run'),
+  registry('HKEY_USERS\\*\\Software\\Microsoft\\Windows\\CurrentVersion\\RunOnce'),
+  registry('HKEY_LOCAL_MACHINE\\Software\\Microsoft\\Windows NT\\CurrentVersion\\Winlogon'),
+  registry('HKEY_LOCAL_MACHINE\\Software\\Microsoft\\Windows Defender\\Exclusions'),
+  '    </syscheck>',
+].join('\n');
+
 // Bump when the content changes, so the audit entry says which version agents now get.
-export const BASELINE_VERSION = 1;
+// 2: file integrity watching added.
+export const BASELINE_VERSION = 2;
 
 export const BASELINE_BLOCK = [
   START_LINE,
-  `<!-- Version ${BASELINE_VERSION}. To change what agents collect, add your own <agent_config> outside this block. -->`,
+  `<!-- Version ${BASELINE_VERSION}. To change what agents collect or watch, add your own <agent_config> outside this block. -->`,
   // Logins, sudo, SSH and service messages (Debian/Ubuntu and RHEL-family names), the kernel
   // audit log, and package changes.
   '<agent_config os="Linux">',
@@ -46,6 +135,7 @@ export const BASELINE_BLOCK = [
       <log_format>audit</log_format>
       <location>/var/log/audit/audit.log</location>
     </localfile>`,
+  LINUX_FIM,
   '</agent_config>',
   // The Windows agent already reads Application, Security and System. These add PowerShell,
   // Defender and, where it's installed, Sysmon.
@@ -53,6 +143,7 @@ export const BASELINE_BLOCK = [
   eventChannel('Microsoft-Windows-PowerShell/Operational'),
   eventChannel('Microsoft-Windows-Windows Defender/Operational'),
   eventChannel('Microsoft-Windows-Sysmon/Operational'),
+  WINDOWS_FIM,
   '</agent_config>',
   END_LINE,
 ].join('\n');
