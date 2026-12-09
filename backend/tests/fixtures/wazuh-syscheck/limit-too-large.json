@@ -1,0 +1,4 @@
+{
+  "title": "Bad Request",
+  "detail": "100001 is greater than the maximum of 100000. Failed validating 'maximum' in schema: {'default': 500, 'format': 'int32', 'maximum': 100000, 'minimum': 1, 'type': 'integer'}. On instance: 100001"
+}

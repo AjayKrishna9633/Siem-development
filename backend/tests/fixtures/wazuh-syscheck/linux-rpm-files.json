@@ -1,0 +1,65 @@
+{
+  "data": {
+    "affected_items": [
+      {
+        "attributes": "",
+        "perm": "rwxr-xr-x",
+        "changes": 1,
+        "gid": "0",
+        "sha1": "ea575115c63480452bc5d6ba644aae58880e4d12",
+        "date": "2026-11-30T07:04:01+00:00",
+        "file": "/usr/sbin/create-cracklib-dict",
+        "uid": "0",
+        "gname": "root",
+        "md5": "8d966f8dd87868b5cdd80abec865bfc5",
+        "size": 994,
+        "inode": 995032,
+        "mtime": "2015-08-18T18:41:16+00:00",
+        "type": "file",
+        "uname": "root",
+        "sha256": "521de28d9a9b8bd5c1bd6907d04889c6a5e5db73353861a984a93d2f8801a4c0"
+      },
+      {
+        "attributes": "",
+        "perm": "rwxr-xr-x",
+        "changes": 1,
+        "gid": "0",
+        "sha1": "19b7b3ffe3e69f6b17f3bc4f6d6717ea843bf735",
+        "date": "2026-11-30T07:04:01+00:00",
+        "file": "/usr/sbin/applygnupgdefaults",
+        "uid": "0",
+        "gname": "root",
+        "md5": "0c40434e52d69599672483af9b8f1abd",
+        "size": 2221,
+        "inode": 995015,
+        "mtime": "2018-01-25T15:06:39+00:00",
+        "type": "file",
+        "uname": "root",
+        "sha256": "27c38fc03c86c8712ecbaf1ff689ef8061c0e9ab9ca5cf9d98a35b0c49a34a33"
+      },
+      {
+        "attributes": "",
+        "perm": "rwxr-xr-x",
+        "changes": 1,
+        "gid": "0",
+        "sha1": "ec930db595f079fefc1def3f6345e06dc5b2f8b5",
+        "date": "2026-11-30T07:04:01+00:00",
+        "file": "/usr/sbin/addgnupghome",
+        "uid": "0",
+        "gname": "root",
+        "md5": "36c9c29537110e2f2beae56f67f3f92f",
+        "size": 3079,
+        "inode": 995010,
+        "mtime": "2019-03-18T18:40:54+00:00",
+        "type": "file",
+        "uname": "root",
+        "sha256": "5a0b0b80fb7121d408fbd732f278ddaa93dd092bd5551b9b42dfffa5ac28199a"
+      }
+    ],
+    "total_affected_items": 1163,
+    "total_failed_items": 0,
+    "failed_items": []
+  },
+  "message": "FIM findings of the agent were returned",
+  "error": 0
+}

@@ -17,6 +17,7 @@ import { NetworkTab } from '../components/detail/NetworkTab.tsx';
 import { NoInventory } from '../components/detail/NoInventory.tsx';
 import { OverviewTab } from '../components/detail/OverviewTab.tsx';
 import { AgentEventsPanel } from '@/features/events';
+import { AgentFilesPanel } from '@/features/fim';
 import {
   HOTFIX_COLUMNS,
   PACKAGE_COLUMNS,
@@ -26,11 +27,13 @@ import {
 import { orDash } from '../utils/inventory.ts';
 import type { IAgent } from '../types/agent.types.ts';
 
-type TabKey = 'overview' | 'events' | 'network' | 'software' | 'ports' | 'processes' | 'updates';
+type TabKey =
+  'overview' | 'events' | 'files' | 'network' | 'software' | 'ports' | 'processes' | 'updates';
 
 const TABS: IInventoryTab<TabKey>[] = [
   { key: 'overview', label: 'Overview' },
   { key: 'events', label: 'Events' },
+  { key: 'files', label: 'Files' },
   { key: 'network', label: 'Network' },
   { key: 'software', label: 'Software' },
   { key: 'ports', label: 'Ports' },
@@ -72,6 +75,8 @@ const TabPanel: React.FC<{ agent: IAgent; tab: TabKey }> = ({ agent, tab }) => {
       return <OverviewTab wazuhId={id} />;
     case 'events':
       return <AgentEventsPanel agentId={id} />;
+    case 'files':
+      return <AgentFilesPanel agentId={id} />;
     case 'network':
       return <NetworkTab wazuhId={id} />;
     case 'software':

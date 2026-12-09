@@ -119,6 +119,20 @@ import { GetEventUseCase } from '../../application/use-cases/events/get-event.us
 import { EventsController } from '../../presentation/controllers/events.controller.ts';
 import { ApplyCollectionBaselineUseCase } from '../../application/use-cases/agents/apply-collection-baseline.usecase.ts';
 import { CollectionBaselineJob } from '../jobs/collection-baseline.job.ts';
+import { PostgresFimChangeRepository } from '../database/repositories/fim-change.repository.ts';
+import {
+  GetFimChangeUseCase,
+  ListFimChangesUseCase,
+} from '../../application/use-cases/fim/fim-changes.usecases.ts';
+import { FimController } from '../../presentation/controllers/fim.controller.ts';
+import { WazuhAgentFim } from '../integrations/wazuh/wazuh-agent-fim.ts';
+import { CachedAgentFim } from '../integrations/wazuh/cached-agent-fim.ts';
+import {
+  GetAgentFimScanUseCase,
+  ListAgentFimFilesUseCase,
+  StartAgentFimScanUseCase,
+} from '../../application/use-cases/agents/agent-fim.usecases.ts';
+import { AgentFimController } from '../../presentation/controllers/agent-fim.controller.ts';
 import type { IEventRetentionConfig } from '../../application/types/use-case/event.types.ts';
 import { readCertificateFingerprint } from '../services/certificate-fingerprint.ts';
 import { defaultEnrollPublicUrl } from '../../domain/policies/enrollment-link.policy.ts';
@@ -249,6 +263,16 @@ if (!container.isBound(TYPES.AgentInventory)) {
       ),
     );
 }
+if (!container.isBound(TYPES.AgentFim)) {
+  container
+    .bind(TYPES.AgentFim)
+    .toConstantValue(
+      new CachedAgentFim(
+        new WazuhAgentFim(wazuhApiClient()),
+        container.get<ICacheService>(TYPES.CacheService),
+      ),
+    );
+}
 if (!container.isBound(TYPES.AgentEnrollmentConfig)) {
   container.bind<IAgentEnrollmentConfig>(TYPES.AgentEnrollmentConfig).toConstantValue({
     publicAddress: env.WAZUH_PUBLIC_ADDRESS,
@@ -302,6 +326,15 @@ container.bind(TYPES.EventsController).to(EventsController);
 // What agents collect: SIEMple's block in the 'default' group's agent.conf.
 container.bind(TYPES.ApplyCollectionBaselineUseCase).to(ApplyCollectionBaselineUseCase);
 container.bind(TYPES.CollectionBaselineJob).to(CollectionBaselineJob).inSingletonScope();
+// File integrity: the FIM alerts among the agent events.
+container.bind(TYPES.FimChangeRepository).to(PostgresFimChangeRepository);
+container.bind(TYPES.ListFimChangesUseCase).to(ListFimChangesUseCase);
+container.bind(TYPES.GetFimChangeUseCase).to(GetFimChangeUseCase);
+container.bind(TYPES.FimController).to(FimController);
+container.bind(TYPES.ListAgentFimFilesUseCase).to(ListAgentFimFilesUseCase);
+container.bind(TYPES.GetAgentFimScanUseCase).to(GetAgentFimScanUseCase);
+container.bind(TYPES.StartAgentFimScanUseCase).to(StartAgentFimScanUseCase);
+container.bind(TYPES.AgentFimController).to(AgentFimController);
 
 container.bind(TYPES.SessionController).to(SessionController);
 container.bind(TYPES.PasswordResetController).to(PasswordResetController);
@@ -323,6 +356,8 @@ export const inviteController = container.get<InviteController>(TYPES.InviteCont
 export const usersController = container.get<UsersController>(TYPES.UsersController);
 export const auditLogsController = container.get<AuditLogsController>(TYPES.AuditLogsController);
 export const eventsController = container.get<EventsController>(TYPES.EventsController);
+export const fimController = container.get<FimController>(TYPES.FimController);
+export const agentFimController = container.get<AgentFimController>(TYPES.AgentFimController);
 export const emailSettingsController = container.get<EmailSettingsController>(
   TYPES.EmailSettingsController,
 );
@@ -366,6 +401,8 @@ export const di = {
   healthController,
   agentsController,
   eventsController,
+  fimController,
+  agentFimController,
   setupController,
   authMiddleware,
   auditService,

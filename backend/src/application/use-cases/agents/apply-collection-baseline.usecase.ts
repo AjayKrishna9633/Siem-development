@@ -14,7 +14,7 @@ import {
   mergeBaseline,
 } from '../../../domain/policies/collection-baseline.policy.ts';
 
-// Keeps SIEMple's baseline log collection in the 'default' group's agent.conf: adds it when it's
+// Keeps SIEMple's agent baseline (log collection and file watching) in the 'default' group's agent.conf: adds it when it's
 // missing, refreshes it when SIEMple's version changes, and never touches the rest of the file.
 @injectable()
 export class ApplyCollectionBaselineUseCase implements IApplyCollectionBaselineUseCase {

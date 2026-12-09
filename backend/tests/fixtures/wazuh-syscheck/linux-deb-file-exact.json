@@ -1,0 +1,28 @@
+{
+  "data": {
+    "affected_items": [
+      {
+        "perm": "rw-r--r--",
+        "changes": 1,
+        "gid": "0",
+        "sha1": "ac48d651d147d748d007e03d064a80f59cd0d0f7",
+        "date": "2026-12-08T10:03:55+00:00",
+        "file": "/etc/ssh/sshd_config",
+        "uid": "0",
+        "gname": "root",
+        "md5": "32662540a7208b8359f68a9e3d3b2bcd",
+        "size": 3536,
+        "inode": 1061779,
+        "mtime": "2026-12-08T10:03:55+00:00",
+        "type": "file",
+        "uname": "root",
+        "sha256": "3ddc820941918e9c3aafe4d4d7d6d7412964b95f625c08218d5d8605d3dad72a"
+      }
+    ],
+    "total_affected_items": 1,
+    "total_failed_items": 0,
+    "failed_items": []
+  },
+  "message": "FIM findings of the agent were returned",
+  "error": 0
+}

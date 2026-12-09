@@ -24,6 +24,8 @@ import { AddPendingAgentVersion1794441600000 } from './migrations/1794441600000-
 import { AddEnrollAttemptAudit1794528000000 } from './migrations/1794528000000-AddEnrollAttemptAudit.ts';
 import { CreateSecurityEvents1794614400000 } from './migrations/1794614400000-CreateSecurityEvents.ts';
 import { AddSecurityEventSearch1794700800000 } from './migrations/1794700800000-AddSecurityEventSearch.ts';
+import { AddFimChangeIndexes1794787200000 } from './migrations/1794787200000-AddFimChangeIndexes.ts';
+import { AddFimChangeTypeIndex1794873600000 } from './migrations/1794873600000-AddFimChangeTypeIndex.ts';
 
 export const AppDataSource = new DataSource({
   type: 'postgres',
@@ -57,5 +59,7 @@ export const AppDataSource = new DataSource({
     AddEnrollAttemptAudit1794528000000,
     CreateSecurityEvents1794614400000,
     AddSecurityEventSearch1794700800000,
+    AddFimChangeIndexes1794787200000,
+    AddFimChangeTypeIndex1794873600000,
   ],
 });

@@ -1,0 +1,235 @@
+import React, { useState } from 'react';
+import { Link } from 'react-router';
+import { Braces, ExternalLink } from 'lucide-react';
+import { Drawer } from '@/components/ui/Drawer.tsx';
+import { Button } from '@/components/ui/Button.tsx';
+import { CodeChip } from '@/components/ui/Badge.tsx';
+import { MonoLabel } from '@/components/ui/Panel.tsx';
+import { FILE_FIELDS, describeChange, formatValue } from '../utils/fim.ts';
+import type { IFimChangeDetail, IFimFileState } from '../types/fim.types.ts';
+import { ChangeBadge } from './ChangeBadge.tsx';
+import { DiffView } from './DiffView.tsx';
+
+interface IFimChangeDrawerProps {
+  change: IFimChangeDetail | null;
+  loading: boolean;
+  error: string | null;
+  onClose: () => void;
+  // Shows every change to this file (left out where that's the current view).
+  onShowFile?: (path: string) => void;
+}
+
+const exactTime = (iso: string) => {
+  const date = new Date(iso);
+  return Number.isNaN(date.getTime())
+    ? iso
+    : date.toLocaleString(undefined, { dateStyle: 'full', timeStyle: 'medium' });
+};
+
+// How Wazuh noticed the change: watching the path, watching with who-did-it, or at a scan.
+const noticed = (mode: string | null) =>
+  mode === 'realtime'
+    ? 'in real time'
+    : mode === 'whodata'
+      ? 'in real time, with who did it'
+      : 'at a scan';
+
+const mitreUrl = (id: string) => {
+  const m = /^T(\d{4})(?:\.(\d{3}))?$/.exec(id);
+  return m ? `https://attack.mitre.org/techniques/T${m[1]}/${m[2] ? `${m[2]}/` : ''}` : null;
+};
+
+const Section: React.FC<{ title: string; children: React.ReactNode }> = ({ title, children }) => (
+  <section aria-label={title} className="space-y-2">
+    <MonoLabel>{title}</MonoLabel>
+    {children}
+  </section>
+);
+
+export const FimChangeDrawer: React.FC<IFimChangeDrawerProps> = ({
+  change,
+  loading,
+  error,
+  onClose,
+  onShowFile,
+}) => (
+  <Drawer
+    label="File change"
+    title={change ? change.path : 'File change'}
+    description={change ? exactTime(change.time) : undefined}
+    onClose={onClose}
+  >
+    {change ? (
+      <ChangeDetails change={change} onShowFile={onShowFile} />
+    ) : (
+      <p
+        className={error ? 'text-sm text-high' : 'font-mono text-xs text-muted'}
+        role={error ? 'alert' : undefined}
+      >
+        {error ?? (loading ? 'Loading change…' : 'This change could not be found.')}
+      </p>
+    )}
+  </Drawer>
+);
+
+const ChangeDetails: React.FC<{
+  change: IFimChangeDetail;
+  onShowFile?: (path: string) => void;
+}> = ({ change, onShowFile }) => {
+  const [showRaw, setShowRaw] = useState(false);
+  const changed = new Set(Object.keys(change.before) as (keyof IFimFileState)[]);
+  const rows =
+    change.change === 'modified'
+      ? FILE_FIELDS.filter((f) => changed.has(f.key))
+      : FILE_FIELDS.filter((f) => change.after[f.key] !== null);
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-center gap-2">
+        <ChangeBadge change={change.change} />
+        <span className="text-sm text-ink">{describeChange(change)}</span>
+        <span className="text-xs text-muted">· noticed {noticed(change.mode)}</span>
+      </div>
+
+      <dl className="grid grid-cols-[7rem_1fr] gap-x-3 gap-y-2 text-sm">
+        <dt>
+          <MonoLabel>Agent</MonoLabel>
+        </dt>
+        <dd>
+          <Link
+            to={`/agents/${change.agent.id}?tab=files`}
+            className="text-ink hover:text-accent hover:underline"
+          >
+            {change.agent.name}
+          </Link>
+          <span className="ml-2 font-mono text-xs text-muted">{change.agent.id}</span>
+        </dd>
+        <dt>
+          <MonoLabel>Who</MonoLabel>
+        </dt>
+        <dd>
+          {change.who ? (
+            <span>
+              {change.who.user ?? 'unknown user'}
+              {change.who.loginUser && change.who.loginUser !== change.who.user && (
+                <span className="text-muted"> (logged in as {change.who.loginUser})</span>
+              )}
+              {change.who.process && (
+                <span className="block break-all font-mono text-xs text-muted">
+                  {change.who.process}
+                  {change.who.processId !== null && ` · PID ${change.who.processId}`}
+                </span>
+              )}
+            </span>
+          ) : (
+            <span className="text-muted">Not recorded on this host</span>
+          )}
+        </dd>
+        <dt>
+          <MonoLabel>Rule</MonoLabel>
+        </dt>
+        <dd className="flex flex-wrap items-center gap-2">
+          <CodeChip>{change.rule.id}</CodeChip>
+          <span className="text-xs text-muted">level {change.rule.level}</span>
+          {change.rule.mitre.map((id) => {
+            const url = mitreUrl(id);
+            return url ? (
+              <a
+                key={id}
+                href={url}
+                target="_blank"
+                rel="noreferrer noopener"
+                className="inline-flex items-center gap-1 font-mono text-xs text-accent hover:underline"
+              >
+                {id}
+                <ExternalLink className="size-3" />
+              </a>
+            ) : null;
+          })}
+        </dd>
+      </dl>
+
+      <Section
+        title={
+          change.change === 'modified'
+            ? 'What changed'
+            : change.change === 'deleted'
+              ? 'The file as it last was'
+              : 'The new file'
+        }
+      >
+        {rows.length === 0 ? (
+          <p className="text-sm text-muted">Wazuh reported no details.</p>
+        ) : (
+          <table className="w-full table-fixed border-collapse text-left text-sm">
+            <thead>
+              <tr className="border-b border-line">
+                <th className="w-28 py-1.5 pr-3 font-mono text-[10px] font-normal uppercase text-muted">
+                  Field
+                </th>
+                {change.change === 'modified' && (
+                  <th className="py-1.5 pr-3 font-mono text-[10px] font-normal uppercase text-muted">
+                    Before
+                  </th>
+                )}
+                <th className="py-1.5 font-mono text-[10px] font-normal uppercase text-muted">
+                  {change.change === 'modified' ? 'After' : 'Value'}
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((field) => (
+                <tr key={field.key} className="border-b border-line last:border-0 align-top">
+                  <td className="py-2 pr-3 text-muted">{field.label}</td>
+                  {change.change === 'modified' && (
+                    <td
+                      className={`break-all py-2 pr-3 text-muted line-through decoration-subtle ${field.mono ? 'font-mono text-xs' : ''}`}
+                    >
+                      {formatValue(field.key, change.before[field.key])}
+                    </td>
+                  )}
+                  <td
+                    className={`break-all py-2 text-ink ${field.mono ? 'font-mono text-xs' : ''}`}
+                  >
+                    {formatValue(field.key, change.after[field.key])}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </Section>
+
+      {change.change === 'modified' && (
+        <Section title="Content">
+          <DiffView diff={change.diff} />
+        </Section>
+      )}
+
+      <div className="flex flex-wrap gap-2">
+        {onShowFile && (
+          <Button size="sm" variant="outline" onClick={() => onShowFile(change.path)}>
+            Every change to this file
+          </Button>
+        )}
+        <Button
+          size="sm"
+          variant="ghost"
+          icon={<Braces className="size-3.5" />}
+          aria-expanded={showRaw}
+          onClick={() => setShowRaw((v) => !v)}
+        >
+          {showRaw ? 'Hide raw alert' : 'Show raw alert'}
+        </Button>
+      </div>
+      {showRaw && (
+        <pre
+          aria-label="Raw alert"
+          className="max-h-96 overflow-auto rounded border border-line-strong bg-canvas p-3 font-mono text-xs text-ink"
+        >
+          {JSON.stringify(change.raw, null, 2)}
+        </pre>
+      )}
+    </div>
+  );
+};

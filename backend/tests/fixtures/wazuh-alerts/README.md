@@ -3,10 +3,43 @@
 Real lines from `/var/ossec/logs/alerts/alerts.json` on a Wazuh 4.14.10 manager: the file the
 ingest service tails. One JSON object per line, as Wazuh writes them.
 
-| File          | Agents                                                                 | Captured        |
-| ------------- | ---------------------------------------------------------------------- | --------------- |
-| `linux.jsonl` | `inv-ubuntu` (Ubuntu 24.04 container), `inv-rocky` (Rocky 9 container) | lab, 2026-12-05 |
-| Windows       | not captured yet: needs a Windows agent (lab PC)                       |                 |
+| File              | Agents                                                                 | Captured        |
+| ----------------- | ---------------------------------------------------------------------- | --------------- |
+| `linux.jsonl`     | `inv-ubuntu` (Ubuntu 24.04 container), `inv-rocky` (Rocky 9 container) | lab, 2026-12-05 |
+| `fim-linux.jsonl` | `inv-ubuntu`: file integrity (syscheck) alerts, one of each kind       | lab, 2026-12-08 |
+| Windows           | not captured yet: needs a Windows agent (lab PC)                       |                 |
+
+## FIM alerts (`fim-linux.jsonl`)
+
+Made by changing files under a real-time, `report_changes` test path on the Ubuntu agent: a
+content change, a content change to a `nodiff` file, a permission change, an owner and group
+change, a file added and deleted, a change to `/etc/ssh/sshd_config`, and a change under a
+`whodata` path on a host without auditd (it fell back to real-time). A change to an `ignore`d
+file produced no alert, as expected.
+
+| Rule | Level | `syscheck.event` | Groups                                                    |
+| ---- | ----- | ---------------- | --------------------------------------------------------- |
+| 550  | 7     | `modified`       | `ossec, syscheck, syscheck_entry_modified, syscheck_file` |
+| 554  | 5     | `added`          | `…, syscheck_entry_added, …`                              |
+| 553  | 7     | `deleted`        | `…, syscheck_entry_deleted, …`; MITRE T1070.004, T1485    |
+
+The `syscheck` block:
+
+- Always: `path`, `mode` (`realtime`, `whodata` or `scheduled`), `event`, and the file as it is
+  now in `*_after` fields: `size_after`, `perm_after`, `uid_after`, `gid_after`, `uname_after`,
+  `gname_after`, `inode_after`, `mtime_after`, `md5_after`, `sha1_after`, `sha256_after`. A
+  **deleted** file's alert also uses `*_after` for the file as it last was.
+- On `modified`, only what changed has a `*_before` value, and `changed_attributes` names it:
+  `size,mtime,md5,sha1,sha256` for content; `permission`; `uid,gid,user_name,group_name`.
+- `diff` only on paths with `report_changes`, and not always a diff: either the changed lines
+  (`1a2\n> a=2`), or the text `No content changes were found for this file.` (a metadata-only
+  change), or `Diff truncated due to 'nodiff' configuration detected for this file.` (the file's
+  content never left the host).
+- No `audit` block (user, process) here: the host has no auditd. Windows and Linux-with-auditd
+  `whodata` alerts are not captured yet.
+
+A change to `/etc/hosts` gave no real-time alert: in a container it's a file Docker mounts, which
+directory watching doesn't see. On a real host it's an ordinary file.
 
 ## How they were made
 

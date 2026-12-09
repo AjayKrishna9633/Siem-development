@@ -31,6 +31,7 @@ export const AUDIT_CATEGORY_BY_ACTION: Readonly<Record<AuditAction, AuditCategor
   [AuditAction.AGENT_ENROLLMENT_LINK_CONNECTED]: AuditCategory.AGENT,
   [AuditAction.AGENT_ENROLLMENT_LINK_EXPIRED]: AuditCategory.AGENT,
   [AuditAction.AGENT_COLLECTION_BASELINE_APPLIED]: AuditCategory.AGENT,
+  [AuditAction.AGENT_FIM_SCAN_REQUESTED]: AuditCategory.AGENT,
   [AuditAction.ENROLL_PAGE_OPENED]: AuditCategory.AGENT,
   [AuditAction.ENROLL_SCRIPT_DOWNLOADED]: AuditCategory.AGENT,
   [AuditAction.ENROLL_REFUSED_UNKNOWN]: AuditCategory.AGENT,

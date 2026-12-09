@@ -67,7 +67,10 @@ export class CollectionBaselineJob {
       if (!claimed) return null;
       const result = await this._apply.execute();
       if (result.status === 'updated') {
-        this._logger.info('Baseline log collection written to the agent group', { ...result });
+        this._logger.info(
+          'Agent baseline (log collection and file watching) written to the agent group',
+          { ...result },
+        );
       }
       if (result.status === 'conflict') {
         this._problem(`The SIEMple block in agent.conf can't be updated: ${result.reason}`, {
@@ -78,7 +81,7 @@ export class CollectionBaselineJob {
       }
       return result;
     } catch (err) {
-      this._problem('Could not check the baseline log collection; retrying in a minute', {
+      this._problem('Could not check the agent baseline; retrying in a minute', {
         reason: err instanceof Error ? err.message : 'unknown',
       });
       return 'failed';
@@ -96,7 +99,7 @@ export class CollectionBaselineJob {
   }
 
   private _recovered(): void {
-    if (this._lastProblem !== null) this._logger.info('Baseline log collection is in place again');
+    if (this._lastProblem !== null) this._logger.info('The agent baseline is in place again');
     this._lastProblem = null;
   }
 }
