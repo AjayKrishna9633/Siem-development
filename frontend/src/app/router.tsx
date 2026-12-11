@@ -15,6 +15,8 @@ import { AddAgentPage, AgentDetailPage, AgentsPage } from '@/features/agents';
 import { EventsPage } from '@/features/events';
 import { FimPage } from '@/features/fim';
 import { EmailSettingsPage } from '@/features/email-settings';
+import { FimSettingsPage } from '@/features/fim-settings';
+import { SettingsHome } from '@/components/common/SettingsTabs.tsx';
 import { AppShell } from './layout/AppShell.tsx';
 import { Unauthorized } from '@/pages/Unauthorized.tsx';
 import { UserManagement } from '@/pages/settings/UserManagement.tsx';
@@ -108,6 +110,15 @@ export const AppRoutes: React.FC = () => (
         element={
           <ProtectedRoute permission="agents.view">
             <AgentDetailPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route path="/settings" element={<SettingsHome />} />
+      <Route
+        path="/settings/file-integrity"
+        element={
+          <ProtectedRoute permission="agents.manage">
+            <FimSettingsPage />
           </ProtectedRoute>
         }
       />

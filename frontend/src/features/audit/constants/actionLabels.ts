@@ -30,6 +30,7 @@ export const ACTION_LABELS: Readonly<Record<string, string>> = {
   'agent.enrollment_link.expired': 'Agent enrollment link expired',
   'agent.collection_baseline.applied': 'Updated what agents collect and watch (SIEMple baseline)',
   'agent.fim_scan.requested': 'Started a file integrity scan on an agent',
+  'agent.fim_settings.changed': 'Changed the file integrity paths agents watch or ignore',
   'agent.enroll.page_opened': 'Enrollment page opened',
   'agent.enroll.script_downloaded': 'Agent install script downloaded',
   'agent.enroll.refused_unknown': 'Enrollment link refused: unknown or revoked',

@@ -58,10 +58,8 @@ describe('email setup hints', () => {
         <TopNavBar />
       </MemoryRouter>,
     );
-    expect(screen.getByRole('link', { name: 'Settings' })).toHaveAttribute(
-      'href',
-      '/settings/email',
-    );
+    // /settings opens the first Settings page the user may use (SettingsTabs.tsx).
+    expect(screen.getByRole('link', { name: 'Settings' })).toHaveAttribute('href', '/settings');
     unmount();
 
     signInAs('t1_analyst', ['alerts.view']);
