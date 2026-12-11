@@ -8,6 +8,7 @@ import { AgentModel } from './models/agent.model.ts';
 import { EmailSettingsModel } from './models/email-settings.model.ts';
 import { PendingAgentModel } from './models/pending-agent.model.ts';
 import { EnrollmentTokenModel } from './models/enrollment-token.model.ts';
+import { FimSettingsModel } from './models/fim-settings.model.ts';
 import { Baseline1793404800000 } from './migrations/1793404800000-Baseline.ts';
 import { RemoveTenancy1793491200000 } from './migrations/1793491200000-RemoveTenancy.ts';
 import { CreateAuditLogs1793577600000 } from './migrations/1793577600000-CreateAuditLogs.ts';
@@ -26,6 +27,7 @@ import { CreateSecurityEvents1794614400000 } from './migrations/1794614400000-Cr
 import { AddSecurityEventSearch1794700800000 } from './migrations/1794700800000-AddSecurityEventSearch.ts';
 import { AddFimChangeIndexes1794787200000 } from './migrations/1794787200000-AddFimChangeIndexes.ts';
 import { AddFimChangeTypeIndex1794873600000 } from './migrations/1794873600000-AddFimChangeTypeIndex.ts';
+import { CreateFimSettings1794960000000 } from './migrations/1794960000000-CreateFimSettings.ts';
 
 export const AppDataSource = new DataSource({
   type: 'postgres',
@@ -41,6 +43,7 @@ export const AppDataSource = new DataSource({
     EmailSettingsModel,
     PendingAgentModel,
     EnrollmentTokenModel,
+    FimSettingsModel,
   ],
   migrations: [
     Baseline1793404800000,
@@ -61,5 +64,6 @@ export const AppDataSource = new DataSource({
     AddSecurityEventSearch1794700800000,
     AddFimChangeIndexes1794787200000,
     AddFimChangeTypeIndex1794873600000,
+    CreateFimSettings1794960000000,
   ],
 });

@@ -36,6 +36,8 @@ export enum SuccessMessage {
   AGENT_FIM_FILES_FETCHED = 'Monitored files retrieved successfully',
   AGENT_FIM_SCAN_FETCHED = 'Last file scan retrieved successfully',
   AGENT_FIM_SCAN_STARTED = 'File scan started',
+  FIM_SETTINGS_FETCHED = 'File integrity paths retrieved successfully',
+  FIM_SETTINGS_SAVED = 'File integrity paths saved',
   ENROLL_COMMAND_GENERATED = 'Enrollment command generated',
   ENROLLMENT_CHECKED = 'Enrollment status checked',
   ENROLLMENT_LINK_CREATED = 'Enrollment link created',

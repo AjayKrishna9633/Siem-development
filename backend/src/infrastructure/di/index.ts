@@ -133,6 +133,10 @@ import {
   StartAgentFimScanUseCase,
 } from '../../application/use-cases/agents/agent-fim.usecases.ts';
 import { AgentFimController } from '../../presentation/controllers/agent-fim.controller.ts';
+import { TypeOrmFimSettingsRepository } from '../database/repositories/fim-settings.repository.ts';
+import { GetFimSettingsUseCase } from '../../application/use-cases/fim-settings/get-fim-settings.usecase.ts';
+import { UpdateFimSettingsUseCase } from '../../application/use-cases/fim-settings/update-fim-settings.usecase.ts';
+import { FimSettingsController } from '../../presentation/controllers/fim-settings.controller.ts';
 import type { IEventRetentionConfig } from '../../application/types/use-case/event.types.ts';
 import { readCertificateFingerprint } from '../services/certificate-fingerprint.ts';
 import { defaultEnrollPublicUrl } from '../../domain/policies/enrollment-link.policy.ts';
@@ -161,6 +165,7 @@ container.bind(TYPES.SystemSettingsMapper).to(SystemSettingsMapper);
 container.bind(TYPES.SystemSettingsRepository).to(TypeOrmSystemSettingsRepository);
 container.bind(TYPES.AuthTokenRepository).to(TypeOrmAuthTokenRepository);
 container.bind(TYPES.EmailSettingsRepository).to(TypeOrmEmailSettingsRepository);
+container.bind(TYPES.FimSettingsRepository).to(TypeOrmFimSettingsRepository);
 container
   .bind(TYPES.SecretCipher)
   .toConstantValue(new AesGcmSecretCipher(env.SETTINGS_ENCRYPTION_KEY));
@@ -335,6 +340,9 @@ container.bind(TYPES.ListAgentFimFilesUseCase).to(ListAgentFimFilesUseCase);
 container.bind(TYPES.GetAgentFimScanUseCase).to(GetAgentFimScanUseCase);
 container.bind(TYPES.StartAgentFimScanUseCase).to(StartAgentFimScanUseCase);
 container.bind(TYPES.AgentFimController).to(AgentFimController);
+container.bind(TYPES.GetFimSettingsUseCase).to(GetFimSettingsUseCase);
+container.bind(TYPES.UpdateFimSettingsUseCase).to(UpdateFimSettingsUseCase);
+container.bind(TYPES.FimSettingsController).to(FimSettingsController);
 
 container.bind(TYPES.SessionController).to(SessionController);
 container.bind(TYPES.PasswordResetController).to(PasswordResetController);
@@ -358,6 +366,9 @@ export const auditLogsController = container.get<AuditLogsController>(TYPES.Audi
 export const eventsController = container.get<EventsController>(TYPES.EventsController);
 export const fimController = container.get<FimController>(TYPES.FimController);
 export const agentFimController = container.get<AgentFimController>(TYPES.AgentFimController);
+export const fimSettingsController = container.get<FimSettingsController>(
+  TYPES.FimSettingsController,
+);
 export const emailSettingsController = container.get<EmailSettingsController>(
   TYPES.EmailSettingsController,
 );
@@ -403,6 +414,7 @@ export const di = {
   eventsController,
   fimController,
   agentFimController,
+  fimSettingsController,
   setupController,
   authMiddleware,
   auditService,

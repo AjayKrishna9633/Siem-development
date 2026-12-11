@@ -50,6 +50,7 @@ const statusByCode: Record<AppErrorCode, number> = {
   [AppErrorCode.STORED_SECRET_UNREADABLE]: HttpStatusCode.CONFLICT,
   [AppErrorCode.EMAIL_MANAGED_BY_ENV]: HttpStatusCode.CONFLICT,
   [AppErrorCode.EMAIL_NOT_CONFIGURED]: HttpStatusCode.CONFLICT,
+  [AppErrorCode.FIM_SETTINGS_CHANGED_ELSEWHERE]: HttpStatusCode.CONFLICT,
 };
 
 const PG_INVALID_TEXT_REPRESENTATION = '22P02';
