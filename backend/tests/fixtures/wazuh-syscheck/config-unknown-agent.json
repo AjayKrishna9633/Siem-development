@@ -1,0 +1,11 @@
+{
+  "title": "Resource Not Found",
+  "detail": "Agent does not exist",
+  "remediation": "Please, use `GET /agents?select=id,name` to find all available agents",
+  "dapi_errors": {
+    "node01": {
+      "error": "Agent does not exist"
+    }
+  },
+  "error": 1701
+}

@@ -3,11 +3,12 @@
 Real lines from `/var/ossec/logs/alerts/alerts.json` on a Wazuh 4.14.10 manager: the file the
 ingest service tails. One JSON object per line, as Wazuh writes them.
 
-| File              | Agents                                                                 | Captured        |
-| ----------------- | ---------------------------------------------------------------------- | --------------- |
-| `linux.jsonl`     | `inv-ubuntu` (Ubuntu 24.04 container), `inv-rocky` (Rocky 9 container) | lab, 2026-12-05 |
-| `fim-linux.jsonl` | `inv-ubuntu`: file integrity (syscheck) alerts, one of each kind       | lab, 2026-12-08 |
-| Windows           | not captured yet: needs a Windows agent (lab PC)                       |                 |
+| File                     | Agents                                                                                                                                     | Captured        |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------ | --------------- |
+| `linux.jsonl`            | `inv-ubuntu` (Ubuntu 24.04 container), `inv-rocky` (Rocky 9 container)                                                                     | lab, 2026-12-05 |
+| `fim-linux.jsonl`        | `inv-ubuntu`: file integrity (syscheck) alerts, one of each kind                                                                           | lab, 2026-12-08 |
+| `fim-diff-missing.jsonl` | `/etc/crontab` modified on `inv-ubuntu` (with its diff) and on `inv-rocky` with `diff` moved away (no `diff` field; the agent logged 6714) | lab, 2026-12-11 |
+| Windows                  | not captured yet: needs a Windows agent (lab PC)                                                                                           |                 |
 
 ## FIM alerts (`fim-linux.jsonl`)
 

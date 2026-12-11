@@ -6,7 +6,7 @@ import type {
   CacheKey,
   ICacheService,
 } from '../../../application/interfaces/services/cache.service.interface.ts';
-import type { IFimFile, IFimScan } from '../../../domain/types/agent-fim.types.ts';
+import type { IFimFile, IFimScan, IFimWatchedPath } from '../../../domain/types/agent-fim.types.ts';
 import type { IInventoryPage } from '../../../domain/types/agent-inventory.types.ts';
 import { INVENTORY_CACHE_TTL_SECONDS } from './cached-agent-inventory.ts';
 
@@ -41,6 +41,11 @@ export class CachedAgentFim implements IAgentFim {
   async startScan(wazuhId: string): Promise<void> {
     await this._inner.startScan(wazuhId);
     await this._cache.set(this.markerKey(wazuhId), Date.now(), INVENTORY_CACHE_TTL_SECONDS);
+  }
+
+  // Cached like the tabs: the settings only change when the agent restarts.
+  async getWatchedPaths(wazuhId: string): Promise<IFimWatchedPath[] | null> {
+    return this.cached(wazuhId, 'watched-paths', () => this._inner.getWatchedPaths(wazuhId));
   }
 
   private markerKey(wazuhId: string): CacheKey {

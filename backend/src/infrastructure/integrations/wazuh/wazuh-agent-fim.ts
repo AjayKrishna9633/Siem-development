@@ -3,7 +3,7 @@ import type {
   IAgentFim,
   IFimFileQuery,
 } from '../../../application/interfaces/services/agent-fim.interface.ts';
-import type { IFimFile, IFimScan } from '../../../domain/types/agent-fim.types.ts';
+import type { IFimFile, IFimScan, IFimWatchedPath } from '../../../domain/types/agent-fim.types.ts';
 import type { IInventoryPage } from '../../../domain/types/agent-inventory.types.ts';
 import { AppError } from '../../../domain/errors/AppError.ts';
 import { AppErrorCode } from '../../../domain/enums/AppErrorCode.ts';
@@ -19,6 +19,8 @@ const WAZUH_AGENT_NOT_ACTIVE = 1707;
 // "There is no database for agent ...": never connected (or unknown; the agent page asks Wazuh
 // about the agent itself first).
 const WAZUH_NO_AGENT_DB = 2007;
+// "Action only available for active agents": live settings come from the agent itself.
+const WAZUH_AGENT_NOT_ACTIVE_FOR_ACTION = 1740;
 
 const WAZUH_AGENT_ID = /^\d{3,}$/;
 const MANAGER_AGENT_ID = '000';
@@ -92,6 +94,39 @@ export class WazuhAgentFim implements IAgentFim {
         wazuhId,
       });
     }
+  }
+
+  // GET /agents/{id}/config/syscheck/syscheck: the agent's settings as it runs them now, so a
+  // path whose whodata failed shows "realtime" (checked live). Null when the agent isn't
+  // connected (1740), since only a connected agent can answer.
+  async getWatchedPaths(wazuhId: string): Promise<IFimWatchedPath[] | null> {
+    this.checkId(wazuhId);
+    const res = await this._api.request<{
+      error?: number;
+      data?: { syscheck?: { directories?: unknown } };
+    }>('GET', `/agents/${wazuhId}/config/syscheck/syscheck`);
+    if (res.body.error === WAZUH_AGENT_NOT_FOUND) throw notFound();
+    if (res.body.error === WAZUH_AGENT_NOT_ACTIVE_FOR_ACTION) return null;
+    const directories = res.body.data?.syscheck?.directories;
+    if (res.status !== 200 || !Array.isArray(directories)) {
+      throw this._api.unavailable('Reading the agent FIM settings failed', {
+        status: res.status,
+        error: res.body.error ?? null,
+        wazuhId,
+      });
+    }
+    return directories.filter(isRaw).flatMap((entry) =>
+      typeof entry.dir === 'string'
+        ? [
+            {
+              path: entry.dir,
+              options: Array.isArray(entry.opts)
+                ? entry.opts.filter((o): o is string => typeof o === 'string')
+                : [],
+            },
+          ]
+        : [],
+    );
   }
 
   private checkId(wazuhId: string): void {

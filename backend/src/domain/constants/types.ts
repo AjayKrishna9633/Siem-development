@@ -68,6 +68,7 @@ const TYPES = {
   ListAgentFimFilesUseCase: Symbol.for('ListAgentFimFilesUseCase'),
   GetAgentFimScanUseCase: Symbol.for('GetAgentFimScanUseCase'),
   StartAgentFimScanUseCase: Symbol.for('StartAgentFimScanUseCase'),
+  GetAgentFimCapabilitiesUseCase: Symbol.for('GetAgentFimCapabilitiesUseCase'),
   AgentFimController: Symbol.for('AgentFimController'),
   FimSettingsRepository: Symbol.for('FimSettingsRepository'),
   GetFimSettingsUseCase: Symbol.for('GetFimSettingsUseCase'),

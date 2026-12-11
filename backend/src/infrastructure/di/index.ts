@@ -128,6 +128,7 @@ import { FimController } from '../../presentation/controllers/fim.controller.ts'
 import { WazuhAgentFim } from '../integrations/wazuh/wazuh-agent-fim.ts';
 import { CachedAgentFim } from '../integrations/wazuh/cached-agent-fim.ts';
 import {
+  GetAgentFimCapabilitiesUseCase,
   GetAgentFimScanUseCase,
   ListAgentFimFilesUseCase,
   StartAgentFimScanUseCase,
@@ -339,6 +340,7 @@ container.bind(TYPES.FimController).to(FimController);
 container.bind(TYPES.ListAgentFimFilesUseCase).to(ListAgentFimFilesUseCase);
 container.bind(TYPES.GetAgentFimScanUseCase).to(GetAgentFimScanUseCase);
 container.bind(TYPES.StartAgentFimScanUseCase).to(StartAgentFimScanUseCase);
+container.bind(TYPES.GetAgentFimCapabilitiesUseCase).to(GetAgentFimCapabilitiesUseCase);
 container.bind(TYPES.AgentFimController).to(AgentFimController);
 container.bind(TYPES.GetFimSettingsUseCase).to(GetFimSettingsUseCase);
 container.bind(TYPES.UpdateFimSettingsUseCase).to(UpdateFimSettingsUseCase);

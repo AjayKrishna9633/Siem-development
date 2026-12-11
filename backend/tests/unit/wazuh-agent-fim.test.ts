@@ -189,6 +189,47 @@ describe('WazuhAgentFim.startScan', () => {
   });
 });
 
+describe('WazuhAgentFim.getWatchedPaths', () => {
+  it("reads the agent's live settings, path by path", async () => {
+    const { fim, calls } = fimWith({
+      status: 200,
+      body: fixture('linux-deb-config-whodata-fallback.json'),
+    });
+    const watched = await fim.getWatchedPaths('001');
+    expect(calls()[0]?.url.pathname).toBe('/agents/001/config/syscheck/syscheck');
+    expect(watched).toHaveLength(30);
+    // whodata was asked for; without auditd the agent watches in real time instead.
+    expect(watched?.find((w) => w.path === '/etc/ssh/sshd_config')?.options).toEqual(
+      expect.arrayContaining(['realtime', 'report_changes']),
+    );
+    expect(watched?.some((w) => w.options.includes('check_whodata'))).toBe(false);
+  });
+
+  it('is null for an agent that is not connected (1740)', async () => {
+    const { fim } = fimWith({ status: 400, body: fixture('config-not-active.json') });
+    expect(await fim.getWatchedPaths('003')).toBeNull();
+  });
+
+  it('turns 1701 into AGENT_NOT_FOUND and anything else into unavailable', async () => {
+    await expect(
+      fimWith({ status: 404, body: fixture('config-unknown-agent.json') }).fim.getWatchedPaths(
+        '999',
+      ),
+    ).rejects.toMatchObject({ code: AppErrorCode.AGENT_NOT_FOUND });
+    await expect(
+      fimWith({ status: 200, body: { data: {} } }).fim.getWatchedPaths('001'),
+    ).rejects.toMatchObject({ code: AppErrorCode.AGENT_MANAGER_UNAVAILABLE });
+  });
+
+  it("refuses the manager's own id without asking Wazuh", async () => {
+    const { fim, calls } = fimWith({ status: 200, body: {} });
+    await expect(fim.getWatchedPaths('000')).rejects.toMatchObject({
+      code: AppErrorCode.AGENT_NOT_FOUND,
+    });
+    expect(calls()).toHaveLength(0);
+  });
+});
+
 // Counts calls to the live adapter behind the cache.
 class CountingFim implements IAgentFim {
   calls: string[] = [];
@@ -202,6 +243,10 @@ class CountingFim implements IAgentFim {
   }
   async startScan() {
     this.calls.push('start');
+  }
+  async getWatchedPaths() {
+    this.calls.push('watched');
+    return null;
   }
 }
 
@@ -232,5 +277,13 @@ describe('CachedAgentFim', () => {
     await cached.getLastScan('001');
     await cached.getLastScan('001');
     expect(inner.calls).toEqual(['scan', 'scan']);
+  });
+
+  it('caches the watched paths, even a null answer', async () => {
+    const inner = new CountingFim();
+    const cached = new CachedAgentFim(inner, new MemoryCache());
+    expect(await cached.getWatchedPaths('001')).toBeNull();
+    expect(await cached.getWatchedPaths('001')).toBeNull();
+    expect(inner.calls).toEqual(['watched']);
   });
 });

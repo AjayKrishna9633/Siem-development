@@ -1,0 +1,610 @@
+{
+  "data": {
+    "syscheck": {
+      "disabled": "no",
+      "frequency": 43200,
+      "skip_nfs": "yes",
+      "skip_dev": "yes",
+      "skip_sys": "yes",
+      "skip_proc": "yes",
+      "scan_on_start": "yes",
+      "max_files_per_second": 0,
+      "file_limit": {
+        "enabled": "yes",
+        "entries": 100000
+      },
+      "diff": {
+        "disk_quota": {
+          "enabled": "yes",
+          "limit": 1048576
+        },
+        "file_size": {
+          "enabled": "yes",
+          "limit": 51200
+        }
+      },
+      "directories": [
+        {
+          "opts": [
+            "check_md5sum",
+            "check_sha1sum",
+            "check_perm",
+            "check_size",
+            "check_owner",
+            "check_group",
+            "check_mtime",
+            "check_inode",
+            "check_sha256sum"
+          ],
+          "dir": "/bin",
+          "recursion_level": 256,
+          "diff_size_limit": 51200
+        },
+        {
+          "opts": [
+            "check_md5sum",
+            "check_sha1sum",
+            "check_perm",
+            "check_size",
+            "check_owner",
+            "check_group",
+            "check_mtime",
+            "check_inode",
+            "check_sha256sum"
+          ],
+          "dir": "/boot",
+          "recursion_level": 256,
+          "diff_size_limit": 51200
+        },
+        {
+          "opts": [
+            "check_md5sum",
+            "check_sha1sum",
+            "check_perm",
+            "check_size",
+            "check_owner",
+            "check_group",
+            "check_mtime",
+            "check_inode",
+            "realtime",
+            "check_sha256sum"
+          ],
+          "dir": "/etc",
+          "recursion_level": 256,
+          "diff_size_limit": 51200
+        },
+        {
+          "opts": [
+            "check_md5sum",
+            "check_sha1sum",
+            "check_perm",
+            "check_size",
+            "check_owner",
+            "check_group",
+            "check_mtime",
+            "check_inode",
+            "realtime",
+            "report_changes",
+            "check_sha256sum"
+          ],
+          "dir": "/etc/anacrontab",
+          "recursion_level": 256,
+          "diff_size_limit": 51200
+        },
+        {
+          "opts": [
+            "check_md5sum",
+            "check_sha1sum",
+            "check_perm",
+            "check_size",
+            "check_owner",
+            "check_group",
+            "check_mtime",
+            "check_inode",
+            "realtime",
+            "report_changes",
+            "check_sha256sum"
+          ],
+          "dir": "/etc/bash.bashrc",
+          "recursion_level": 256,
+          "diff_size_limit": 51200
+        },
+        {
+          "opts": [
+            "check_md5sum",
+            "check_sha1sum",
+            "check_perm",
+            "check_size",
+            "check_owner",
+            "check_group",
+            "check_mtime",
+            "check_inode",
+            "realtime",
+            "report_changes",
+            "check_sha256sum"
+          ],
+          "dir": "/etc/cron.d",
+          "recursion_level": 256,
+          "diff_size_limit": 51200
+        },
+        {
+          "opts": [
+            "check_md5sum",
+            "check_sha1sum",
+            "check_perm",
+            "check_size",
+            "check_owner",
+            "check_group",
+            "check_mtime",
+            "check_inode",
+            "realtime",
+            "report_changes",
+            "check_sha256sum"
+          ],
+          "dir": "/etc/cron.daily",
+          "recursion_level": 256,
+          "diff_size_limit": 51200
+        },
+        {
+          "opts": [
+            "check_md5sum",
+            "check_sha1sum",
+            "check_perm",
+            "check_size",
+            "check_owner",
+            "check_group",
+            "check_mtime",
+            "check_inode",
+            "realtime",
+            "report_changes",
+            "check_sha256sum"
+          ],
+          "dir": "/etc/cron.hourly",
+          "recursion_level": 256,
+          "diff_size_limit": 51200
+        },
+        {
+          "opts": [
+            "check_md5sum",
+            "check_sha1sum",
+            "check_perm",
+            "check_size",
+            "check_owner",
+            "check_group",
+            "check_mtime",
+            "check_inode",
+            "realtime",
+            "report_changes",
+            "check_sha256sum"
+          ],
+          "dir": "/etc/cron.monthly",
+          "recursion_level": 256,
+          "diff_size_limit": 51200
+        },
+        {
+          "opts": [
+            "check_md5sum",
+            "check_sha1sum",
+            "check_perm",
+            "check_size",
+            "check_owner",
+            "check_group",
+            "check_mtime",
+            "check_inode",
+            "realtime",
+            "report_changes",
+            "check_sha256sum"
+          ],
+          "dir": "/etc/cron.weekly",
+          "recursion_level": 256,
+          "diff_size_limit": 51200
+        },
+        {
+          "opts": [
+            "check_md5sum",
+            "check_sha1sum",
+            "check_perm",
+            "check_size",
+            "check_owner",
+            "check_group",
+            "check_mtime",
+            "check_inode",
+            "realtime",
+            "report_changes",
+            "check_sha256sum"
+          ],
+          "dir": "/etc/crontab",
+          "recursion_level": 256,
+          "diff_size_limit": 51200
+        },
+        {
+          "opts": [
+            "check_md5sum",
+            "check_sha1sum",
+            "check_perm",
+            "check_size",
+            "check_owner",
+            "check_group",
+            "check_mtime",
+            "check_inode",
+            "realtime",
+            "report_changes",
+            "check_sha256sum"
+          ],
+          "dir": "/etc/group",
+          "recursion_level": 256,
+          "diff_size_limit": 51200
+        },
+        {
+          "opts": [
+            "check_md5sum",
+            "check_sha1sum",
+            "check_perm",
+            "check_size",
+            "check_owner",
+            "check_group",
+            "check_mtime",
+            "check_inode",
+            "realtime",
+            "report_changes",
+            "check_sha256sum"
+          ],
+          "dir": "/etc/hosts",
+          "recursion_level": 256,
+          "diff_size_limit": 51200
+        },
+        {
+          "opts": [
+            "check_md5sum",
+            "check_sha1sum",
+            "check_perm",
+            "check_size",
+            "check_owner",
+            "check_group",
+            "check_mtime",
+            "check_inode",
+            "realtime",
+            "report_changes",
+            "check_sha256sum"
+          ],
+          "dir": "/etc/ld.so.preload",
+          "recursion_level": 256,
+          "diff_size_limit": 51200
+        },
+        {
+          "opts": [
+            "check_md5sum",
+            "check_sha1sum",
+            "check_perm",
+            "check_size",
+            "check_owner",
+            "check_group",
+            "check_mtime",
+            "check_inode",
+            "realtime",
+            "report_changes",
+            "check_sha256sum"
+          ],
+          "dir": "/etc/pam.d",
+          "recursion_level": 256,
+          "diff_size_limit": 51200
+        },
+        {
+          "opts": [
+            "check_md5sum",
+            "check_sha1sum",
+            "check_perm",
+            "check_size",
+            "check_owner",
+            "check_group",
+            "check_mtime",
+            "check_inode",
+            "realtime",
+            "report_changes",
+            "check_sha256sum"
+          ],
+          "dir": "/etc/passwd",
+          "recursion_level": 256,
+          "diff_size_limit": 51200
+        },
+        {
+          "opts": [
+            "check_md5sum",
+            "check_sha1sum",
+            "check_perm",
+            "check_size",
+            "check_owner",
+            "check_group",
+            "check_mtime",
+            "check_inode",
+            "realtime",
+            "report_changes",
+            "check_sha256sum"
+          ],
+          "dir": "/etc/profile",
+          "recursion_level": 256,
+          "diff_size_limit": 51200
+        },
+        {
+          "opts": [
+            "check_md5sum",
+            "check_sha1sum",
+            "check_perm",
+            "check_size",
+            "check_owner",
+            "check_group",
+            "check_mtime",
+            "check_inode",
+            "realtime",
+            "report_changes",
+            "check_sha256sum"
+          ],
+          "dir": "/etc/profile.d",
+          "recursion_level": 256,
+          "diff_size_limit": 51200
+        },
+        {
+          "opts": [
+            "check_md5sum",
+            "check_sha1sum",
+            "check_perm",
+            "check_size",
+            "check_owner",
+            "check_group",
+            "check_mtime",
+            "check_inode",
+            "realtime",
+            "report_changes",
+            "check_sha256sum"
+          ],
+          "dir": "/etc/rc.local",
+          "recursion_level": 256,
+          "diff_size_limit": 51200
+        },
+        {
+          "opts": [
+            "check_md5sum",
+            "check_sha1sum",
+            "check_perm",
+            "check_size",
+            "check_owner",
+            "check_group",
+            "check_mtime",
+            "check_inode",
+            "realtime",
+            "report_changes",
+            "check_sha256sum"
+          ],
+          "dir": "/etc/ssh/sshd_config",
+          "recursion_level": 256,
+          "diff_size_limit": 51200
+        },
+        {
+          "opts": [
+            "check_md5sum",
+            "check_sha1sum",
+            "check_perm",
+            "check_size",
+            "check_owner",
+            "check_group",
+            "check_mtime",
+            "check_inode",
+            "realtime",
+            "report_changes",
+            "check_sha256sum"
+          ],
+          "dir": "/etc/ssh/sshd_config.d",
+          "recursion_level": 256,
+          "diff_size_limit": 51200
+        },
+        {
+          "opts": [
+            "check_md5sum",
+            "check_sha1sum",
+            "check_perm",
+            "check_size",
+            "check_owner",
+            "check_group",
+            "check_mtime",
+            "check_inode",
+            "realtime",
+            "report_changes",
+            "check_sha256sum"
+          ],
+          "dir": "/etc/sudoers",
+          "recursion_level": 256,
+          "diff_size_limit": 51200
+        },
+        {
+          "opts": [
+            "check_md5sum",
+            "check_sha1sum",
+            "check_perm",
+            "check_size",
+            "check_owner",
+            "check_group",
+            "check_mtime",
+            "check_inode",
+            "realtime",
+            "report_changes",
+            "check_sha256sum"
+          ],
+          "dir": "/etc/sudoers.d",
+          "recursion_level": 256,
+          "diff_size_limit": 51200
+        },
+        {
+          "opts": [
+            "check_md5sum",
+            "check_sha1sum",
+            "check_perm",
+            "check_size",
+            "check_owner",
+            "check_group",
+            "check_mtime",
+            "check_inode",
+            "realtime",
+            "report_changes",
+            "check_sha256sum"
+          ],
+          "dir": "/etc/systemd/system",
+          "recursion_level": 256,
+          "diff_size_limit": 51200
+        },
+        {
+          "opts": [
+            "check_md5sum",
+            "check_sha1sum",
+            "check_perm",
+            "check_size",
+            "check_owner",
+            "check_group",
+            "check_mtime",
+            "check_inode",
+            "realtime",
+            "check_sha256sum"
+          ],
+          "dir": "/root/.ssh",
+          "recursion_level": 256,
+          "diff_size_limit": 51200
+        },
+        {
+          "opts": [
+            "check_md5sum",
+            "check_sha1sum",
+            "check_perm",
+            "check_size",
+            "check_owner",
+            "check_group",
+            "check_mtime",
+            "check_inode",
+            "realtime",
+            "report_changes",
+            "check_sha256sum"
+          ],
+          "dir": "/root/.ssh/authorized_keys",
+          "recursion_level": 256,
+          "diff_size_limit": 51200
+        },
+        {
+          "opts": [
+            "check_md5sum",
+            "check_sha1sum",
+            "check_perm",
+            "check_size",
+            "check_owner",
+            "check_group",
+            "check_mtime",
+            "check_inode",
+            "check_sha256sum"
+          ],
+          "dir": "/sbin",
+          "recursion_level": 256,
+          "diff_size_limit": 51200
+        },
+        {
+          "opts": [
+            "check_md5sum",
+            "check_sha1sum",
+            "check_perm",
+            "check_size",
+            "check_owner",
+            "check_group",
+            "check_mtime",
+            "check_inode",
+            "check_sha256sum"
+          ],
+          "dir": "/usr/bin",
+          "recursion_level": 256,
+          "diff_size_limit": 51200
+        },
+        {
+          "opts": [
+            "check_md5sum",
+            "check_sha1sum",
+            "check_perm",
+            "check_size",
+            "check_owner",
+            "check_group",
+            "check_mtime",
+            "check_inode",
+            "check_sha256sum"
+          ],
+          "dir": "/usr/sbin",
+          "recursion_level": 256,
+          "diff_size_limit": 51200
+        },
+        {
+          "opts": [
+            "check_md5sum",
+            "check_sha1sum",
+            "check_perm",
+            "check_size",
+            "check_owner",
+            "check_group",
+            "check_mtime",
+            "check_inode",
+            "realtime",
+            "report_changes",
+            "check_sha256sum"
+          ],
+          "dir": "/var/spool/cron",
+          "recursion_level": 256,
+          "diff_size_limit": 51200
+        }
+      ],
+      "nodiff": ["/etc/shadow", "/etc/shadow-", "/etc/gshadow", "/etc/gshadow-"],
+      "ignore": [
+        "/etc/mtab",
+        "/etc/hosts.deny",
+        "/etc/mail/statistics",
+        "/etc/random-seed",
+        "/etc/random.seed",
+        "/etc/adjtime",
+        "/etc/httpd/logs",
+        "/etc/utmpx",
+        "/etc/wtmpx",
+        "/etc/cups/certs",
+        "/etc/dumpdates",
+        "/etc/svc/volatile",
+        "/etc/ld.so.cache",
+        "/etc/.pwd.lock",
+        "/etc/passwd.lock",
+        "/etc/shadow.lock",
+        "/etc/group.lock",
+        "/etc/gshadow.lock",
+        "/etc/subuid.lock",
+        "/etc/subgid.lock",
+        "/etc/.updated",
+        "/etc/lvm/archive",
+        "/etc/lvm/backup",
+        "/etc/cups/subscriptions.conf",
+        "/etc/cups/printers.conf.O"
+      ],
+      "ignore_sregex": [
+        ".log$|.swp$",
+        "^/etc/passwd-$|^/etc/shadow-$|^/etc/group-$|^/etc/gshadow-$|^/etc/subuid-$|^/etc/subgid-$"
+      ],
+      "whodata": {
+        "restart_audit": "yes",
+        "startup_healthcheck": "yes",
+        "queue_size": 16384,
+        "provider": "audit"
+      },
+      "allow_remote_prefilter_cmd": "no",
+      "synchronization": {
+        "enabled": "yes",
+        "queue_size": 16384,
+        "interval": 300,
+        "max_eps": 10,
+        "response_timeout": 30,
+        "max_interval": 3600,
+        "thread_pool": 1
+      },
+      "max_eps": 50,
+      "process_priority": 10,
+      "database": "disk"
+    }
+  },
+  "error": 0
+}

@@ -2,7 +2,11 @@ import type {
   IAgentFim,
   IFimFileQuery,
 } from '../../src/application/interfaces/services/agent-fim.interface.ts';
-import type { IFimFile, IFimScan } from '../../src/domain/types/agent-fim.types.ts';
+import type {
+  IFimFile,
+  IFimScan,
+  IFimWatchedPath,
+} from '../../src/domain/types/agent-fim.types.ts';
 import type { IInventoryPage } from '../../src/domain/types/agent-inventory.types.ts';
 import { AppError } from '../../src/domain/errors/AppError.ts';
 import { AppErrorCode } from '../../src/domain/enums/AppErrorCode.ts';
@@ -31,6 +35,7 @@ export const makeFimFile = (path: string, overrides: Partial<IFimFile> = {}): IF
 export class FakeAgentFim implements IAgentFim {
   files = new Map<string, IFimFile[]>();
   scans = new Map<string, IFimScan>();
+  watched = new Map<string, IFimWatchedPath[]>();
   // Agents that exist in Wazuh but aren't connected.
   inactive = new Set<string>();
   // Registered but never connected: no FIM data at all.
@@ -42,6 +47,7 @@ export class FakeAgentFim implements IAgentFim {
   reset(): void {
     this.files.clear();
     this.scans.clear();
+    this.watched.clear();
     this.inactive.clear();
     this.neverConnected.clear();
     this.down = false;
@@ -82,5 +88,11 @@ export class FakeAgentFim implements IAgentFim {
       throw new AppError(AppErrorCode.AGENT_NOT_ACTIVE, ErrorMessage.AGENT_NOT_ACTIVE);
     }
     this.started.push(wazuhId);
+  }
+
+  async getWatchedPaths(wazuhId: string): Promise<IFimWatchedPath[] | null> {
+    this.check(wazuhId);
+    if (this.inactive.has(wazuhId) || this.neverConnected.has(wazuhId)) return null;
+    return this.watched.get(wazuhId) ?? [];
   }
 }
