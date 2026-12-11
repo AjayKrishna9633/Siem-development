@@ -5,6 +5,7 @@ import {
   BASELINE_BLOCK,
   BASELINE_END,
   BASELINE_START,
+  BASELINE_VERSION,
   LINUX_FIM,
   WINDOWS_FIM,
   mergeBaseline,
@@ -96,6 +97,23 @@ describe('mergeBaseline', () => {
     expect(mergeBaseline(asWazuhStores(merge.content))).toEqual({ status: 'unchanged' });
   });
 
+  it('upgrades a version 2 block (file watching without the noise ignores) by itself', () => {
+    // Version 2 as Wazuh stores it (re-indented): what installs run before version 3.
+    const v2 = readFileSync(
+      new URL('../fixtures/wazuh-agent-conf/default-baseline-v2.conf', import.meta.url),
+      'utf8',
+    ).replace(/\r/g, '');
+    expect(v2).toContain('Version 2.');
+    const merge = updated(v2);
+    expect(merge.previous).toBe('outdated');
+    expect(merge.content).toContain('<!-- Shared agent configuration here -->');
+    expect(merge.content).toContain(`<!-- Version ${BASELINE_VERSION}.`);
+    expect(merge.content).toContain('<ignore>/etc/passwd.lock</ignore>');
+    expect(merge.content).not.toContain('Version 2.');
+    expect(merge.content.split(BASELINE_START)).toHaveLength(2);
+    expect(mergeBaseline(asWazuhStores(merge.content))).toEqual({ status: 'unchanged' });
+  });
+
   it.each([
     ['only a start marker', `${FRESH}<!-- ${BASELINE_START} -->`],
     ['only an end marker', `${FRESH}<!-- ${BASELINE_END} -->`],
@@ -115,6 +133,10 @@ const watched = (block: string) =>
       whodata: (attrs as string).includes('whodata="yes"'),
     })),
   );
+
+// The plain <ignore> entries of a syscheck block (sregex ones are checked on their own).
+const ignored = (block: string) =>
+  [...block.matchAll(/<ignore>([^<]+)<\/ignore>/g)].map((m) => m[1] as string);
 
 describe('the file integrity part of the baseline', () => {
   it('sits inside the Linux and Windows sections', () => {
@@ -162,6 +184,51 @@ describe('the file integrity part of the baseline', () => {
     expect(LINUX_FIM).toMatch(/<nodiff type="sregex">[^<]*\/\.ssh\/id_[^<]*<\/nodiff>/);
   });
 
+  it('ignores the files the system rewrites on its own', () => {
+    const linux = ignored(LINUX_FIM);
+    for (const lock of ['passwd', 'shadow', 'group', 'gshadow', 'subuid', 'subgid']) {
+      expect(linux).toContain(`/etc/${lock}.lock`);
+    }
+    expect(linux).toEqual(expect.arrayContaining(['/etc/.updated', '/etc/lvm/backup']));
+    expect(ignored(WINDOWS_FIM)).toContain(
+      '%WINDIR%\\System32\\Tasks\\Microsoft\\Windows\\UpdateOrchestrator\\Schedule Scan',
+    );
+  });
+
+  it('never ignores a path an attacker would use to stay on the host', () => {
+    // Every watched path, plus what starts programs or grants access. An ignore that equals one
+    // of these, or holds it (a parent folder), would hide that persistence.
+    const persistence = [
+      ...watched(LINUX_FIM).map((w) => w.path),
+      ...watched(WINDOWS_FIM).map((w) => w.path),
+      '/etc/ld.so.preload',
+      '/etc/resolv.conf',
+      '/etc/ssl/certs',
+      '/etc/alternatives',
+      '/etc/cups/printers.conf',
+      '%WINDIR%\\System32\\Tasks',
+      '%WINDIR%\\System32\\Tasks\\Microsoft\\Windows\\UpdateOrchestrator',
+    ];
+    const covers = (ignore: string, path: string) =>
+      path === ignore || path.startsWith(`${ignore}/`) || path.startsWith(`${ignore}\\`);
+    for (const ignore of [...ignored(LINUX_FIM), ...ignored(WINDOWS_FIM)]) {
+      for (const path of persistence)
+        expect(covers(ignore, path), `${ignore} hides ${path}`).toBe(false);
+    }
+  });
+
+  it('ignores Windows Update tasks by exact name, so a new task in that folder still shows', () => {
+    const tasks = ignored(WINDOWS_FIM);
+    expect(tasks.length).toBeGreaterThan(0);
+    for (const task of tasks) {
+      expect(task).toMatch(
+        /^%WINDIR%\\System32\\Tasks\\Microsoft\\Windows\\UpdateOrchestrator\\[^\\*?]+$/,
+      );
+    }
+    // Plain entries only on Windows: no pattern that could match more than the names.
+    expect(WINDOWS_FIM).not.toContain('type="sregex"');
+  });
+
   it("uses only what Wazuh's simple patterns understand", () => {
     // sregex has ^, $ and |, nothing else: a group or class silently matches nothing (seen live).
     const patterns = [...BASELINE_BLOCK.matchAll(/type="sregex">([^<]+)</g)].map((m) => m[1]);
@@ -197,7 +264,7 @@ describe('ApplyCollectionBaselineUseCase', () => {
         action: 'agent.collection_baseline.applied',
         targetType: 'agent_group',
         targetId: 'default',
-        metadata: { baselineVersion: 2, previous: 'absent' },
+        metadata: { baselineVersion: BASELINE_VERSION, previous: 'absent' },
       }),
     ]);
 

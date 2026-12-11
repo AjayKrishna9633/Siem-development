@@ -53,7 +53,9 @@ options '…'`). With a `<syscheck>` block in the `default` group's `agent.conf`
 
 Version 2 of the SIEMple block (`src/domain/policies/collection-baseline.policy.ts`) adds a
 `<syscheck>` section. `../wazuh-agent-conf/default-baseline-v1.conf` is the version 1 file a
-4.14 manager stored, used to test the upgrade. What was checked live:
+4.14 manager stored, used to test the upgrade. `default-baseline-v2.conf` is generated, not
+captured: version 2's policy merged into that v1 file, then re-indented with blank lines dropped
+the way Wazuh saves it. It tests the upgrade to version 3 (noise ignores). What was checked live:
 
 - **Overlapping paths: the most specific entry wins.** `/etc` without `report_changes` and
   `/etc/ssh/sshd_config` with it: a change to `sshd_config` came with its diff, a change to

@@ -76,11 +76,30 @@ const LINUX_DIFF_PATHS = [
 const LINUX_NO_DIFF = ['/etc/shadow', '/etc/shadow-', '/etc/gshadow', '/etc/gshadow-'];
 const LINUX_NO_DIFF_PATTERN = '/.ssh/id_|^/etc/ssh/ssh_host_|^/etc/ssl/private/';
 
+// Files the system rewrites on its own, none of which anything runs or reads as configuration.
+// Persistence needs something to start the payload (cron, systemd, sudoers, profile scripts,
+// authorized_keys), and every such file stays watched, so ignoring these hides no foothold.
+// Wazuh's own defaults (mtab, adjtime, random-seed, *.log, *.swp) are kept by the agent and
+// combine with these, so they aren't repeated.
+const ACCOUNT_FILES = ['passwd', 'shadow', 'group', 'gshadow', 'subuid', 'subgid'];
+const LINUX_IGNORE = [
+  '/etc/ld.so.cache',
+  '/etc/.pwd.lock',
+  // shadow-utils locks each file while useradd / usermod / passwd run: created and deleted
+  // within milliseconds, six rows per account change in the lab (Ubuntu and Rocky).
+  ...ACCOUNT_FILES.map((name) => `/etc/${name}.lock`),
+  // systemd's "/usr was updated" stamp, touched after package upgrades.
+  '/etc/.updated',
+  // LVM's metadata history, written on every volume change.
+  '/etc/lvm/archive',
+  '/etc/lvm/backup',
+  // CUPS rewrites its subscriptions as they renew and keeps .O copies of old files.
+  '/etc/cups/subscriptions.conf',
+  '/etc/cups/subscriptions.conf.O',
+  '/etc/cups/printers.conf.O',
+];
 // Copies the system makes of passwd, shadow and friends: they change with the originals.
-const LINUX_IGNORE = ['/etc/ld.so.cache', '/etc/.pwd.lock'];
-const LINUX_IGNORE_PATTERN = ['passwd', 'shadow', 'group', 'gshadow', 'subuid', 'subgid']
-  .map((name) => `^/etc/${name}-$`)
-  .join('|');
+const LINUX_IGNORE_PATTERN = ACCOUNT_FILES.map((name) => `^/etc/${name}-$`).join('|');
 
 export const LINUX_FIM = [
   '    <syscheck>',
@@ -95,6 +114,33 @@ export const LINUX_FIM = [
   `      <nodiff type="sregex">${LINUX_NO_DIFF_PATTERN}</nodiff>`,
   '    </syscheck>',
 ].join('\n');
+
+// Windows Update's own scheduled tasks. The Update Orchestrator service (as the machine account,
+// HOSTNAME$) rewrites their next run times many times a day. They are ignored by exact name, not
+// as a folder: a new task dropped into UpdateOrchestrator is still reported as added, and so is
+// every task anywhere else. What this gives up: an attacker who rewrites one of these named
+// tasks to start a payload (T1053.005) isn't seen here. A name Windows doesn't use on a host
+// matches nothing; one missing from this list stays visible as noise, never hidden.
+const UPDATE_ORCHESTRATOR = '%WINDIR%\\System32\\Tasks\\Microsoft\\Windows\\UpdateOrchestrator';
+const UPDATE_ORCHESTRATOR_TASKS = [
+  'Schedule Scan',
+  'Schedule Scan Static Task',
+  'Schedule Maintenance Work',
+  'Schedule Wake To Work',
+  'Schedule Work',
+  'Start Oobe Expedite Work',
+  'StartOobeAppsScan_LicenseAccepted',
+  'StartOobeAppsScanAfterUpdate',
+  'USO_UxBroker',
+  'UUS Failover Task',
+  'Reboot_AC',
+  'Reboot_Battery',
+  'Report policies',
+  'UpdateModelTask',
+  'Universal Orchestrator Start',
+  'Universal Orchestrator Idle Start',
+];
+const WINDOWS_IGNORE = UPDATE_ORCHESTRATOR_TASKS.map((task) => `${UPDATE_ORCHESTRATOR}\\${task}`);
 
 // Startup folders and scheduled tasks hold binary or UTF-16 files, so only hosts gets diffs.
 // Registry keys are checked at each scan (Wazuh can't watch them live); report_changes shows the
@@ -113,12 +159,17 @@ export const WINDOWS_FIM = [
   registry('HKEY_USERS\\*\\Software\\Microsoft\\Windows\\CurrentVersion\\RunOnce'),
   registry('HKEY_LOCAL_MACHINE\\Software\\Microsoft\\Windows NT\\CurrentVersion\\Winlogon'),
   registry('HKEY_LOCAL_MACHINE\\Software\\Microsoft\\Windows Defender\\Exclusions'),
+  ...WINDOWS_IGNORE.map((path) => `      <ignore>${path}</ignore>`),
   '    </syscheck>',
 ].join('\n');
 
 // Bump when the content changes, so the audit entry says which version agents now get.
+// Installs pick a new block up by themselves: the job compares the block's content, not this
+// number, at start and every hour.
 // 2: file integrity watching added.
-export const BASELINE_VERSION = 2;
+// 3: noisy files ignored (account-file locks and other system rewrites on Linux, Windows
+//    Update's own scheduled tasks on Windows).
+export const BASELINE_VERSION = 3;
 
 export const BASELINE_BLOCK = [
   START_LINE,
