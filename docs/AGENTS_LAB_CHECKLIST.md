@@ -276,6 +276,10 @@ Changes to watched files should reach **File integrity** within seconds. Run thi
 
   _Expected:_ a change under `HKEY_USERS\<your SID>\...\Run`. If none appears, the `HKEY_USERS\*` wildcard isn't working on this Wazuh version: note it, since only the machine-wide keys are then watched.
 
+- [ ] **Windows agents scan hourly.** After SIEMple has written baseline version 4 (Audit Log: _Updated what agents collect and watch_, version 4), ask the manager's API for the Windows agent's effective setting: `GET /agents/001/config/syscheck/syscheck`. Then, in PowerShell as Administrator: `Select-String "C:\Program Files (x86)\ossec-agent\ossec.log" -Pattern "\(6010\)" | Select-Object -Last 1`.
+
+  _Expected:_ the API shows `frequency` 3600, and the agent's log shows `(6010) File integrity monitoring scan frequency: 3600 seconds`. This confirms that the shared `agent.conf` value replaces the agent's own 12 hours. A Linux agent still shows 43200. If the Windows agent shows 43200, the override doesn't work on this Wazuh version: note it in PROJECT_GUIDE section 21.
+
 - [ ] **Files tab and Scan now.** Open the agent → **Files**. Search for `sshd_config` (or `hosts` on Windows). As an administrator press **Scan now**; as a Tier 1 analyst check the button isn't there.
 
   _Expected:_ the search narrows the list; **Show changes** opens File integrity filtered to that file. Scan now shows "Scanning…", then the last scan's new time and duration; **Audit Log** has _Started a file integrity scan on an agent_ for it. Scan now on a disconnected agent says it isn't connected.

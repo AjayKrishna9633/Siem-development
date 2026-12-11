@@ -228,9 +228,20 @@ export const linuxFim = (extras: IFimPathLists = emptyFimExtras().linux): string
     '    </syscheck>',
   ].join('\n');
 
+// How often Windows agents run a full scan. Wazuh has no registry-only interval: <frequency>
+// drives one scheduled scan of files and registry together, including the agent's own defaults
+// (all of HKLM\System\CurrentControlSet\Services and HKLM\Security). Hourly instead of Wazuh's
+// 12 hours, so a Run-key change shows within the hour. Measured on a Windows 11 agent: clean
+// scans took 60, 61 and 93 seconds, with no noticeable CPU load. Linux keeps the agent's own
+// frequency: it has no registry, and its default scan covers the large /usr/bin and /boot trees.
+// A shared agent.conf value replaces the one in the agent's ossec.conf (Wazuh docs; lab
+// checklist section 13 checks it on an agent).
+export const WINDOWS_SCAN_FREQUENCY_SECONDS = 3600;
+
 export const windowsFim = (extras: IFimPathLists = emptyFimExtras().windows): string =>
   [
     '    <syscheck>',
+    `      <frequency>${WINDOWS_SCAN_FREQUENCY_SECONDS}</frequency>`,
     ...WINDOWS_WATCH.map((group) => watch(group.paths, group.diffs)),
     ...WINDOWS_REGISTRY.map(registry),
     `      <ignore type="sregex">${WINDOWS_IGNORE_PATTERN}</ignore>`,
@@ -247,7 +258,8 @@ export const WINDOWS_FIM = windowsFim();
 // 2: file integrity watching added.
 // 3: noisy files ignored (account-file locks and other system rewrites on Linux, Windows
 //    Update's own scheduled tasks on Windows), and an administrator's extra paths.
-export const BASELINE_VERSION = 3;
+// 4: Windows agents scan hourly instead of every 12 hours.
+export const BASELINE_VERSION = 4;
 
 // The block for the given administrator entries, which must already have passed
 // usableFimExtras (fim-paths.policy.ts).

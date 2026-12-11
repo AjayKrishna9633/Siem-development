@@ -151,6 +151,29 @@ describe('the file integrity part of the baseline', () => {
     expect(BASELINE_BLOCK.indexOf(WINDOWS_FIM)).toBeGreaterThan(windows);
   });
 
+  it('scans Windows agents hourly and leaves Linux at the agent’s own frequency', () => {
+    expect(WINDOWS_FIM).toContain('<frequency>3600</frequency>');
+    expect(LINUX_FIM).not.toContain('<frequency>');
+    // Exactly one, inside the Windows section's syscheck block.
+    const windows = BASELINE_BLOCK.slice(BASELINE_BLOCK.indexOf('<agent_config os="Windows">'));
+    expect(BASELINE_BLOCK.match(/<frequency>/g)).toHaveLength(1);
+    expect(windows).toMatch(/<syscheck>\s*<frequency>3600<\/frequency>/);
+  });
+
+  it('rewrites a version 3 block (no Windows frequency) by itself', () => {
+    const v3 = asWazuhStores(
+      BASELINE_BLOCK.replace('Version 4.', 'Version 3.').replace(
+        /\n\s*<frequency>3600<\/frequency>/,
+        '',
+      ),
+    );
+    expect(v3).not.toContain('<frequency>');
+    const merge = updated(v3);
+    expect(merge.previous).toBe('outdated');
+    expect(merge.content).toContain('<frequency>3600</frequency>');
+    expect(mergeBaseline(asWazuhStores(merge.content))).toEqual({ status: 'unchanged' });
+  });
+
   it('watches the critical paths as they change, with who did it where the host allows', () => {
     const linux = watched(LINUX_FIM).map((w) => w.path);
     for (const path of [
