@@ -3,6 +3,7 @@ import type { IApiResponse } from '@/types/auth.ts';
 import type {
   IFimChangeDetail,
   IFimChangePage,
+  IFimCapabilities,
   IFimChangeQuery,
   IFimFileList,
   IFimScan,
@@ -47,6 +48,14 @@ export const fimService = {
   async lastScan(wazuhId: string): Promise<IFimScan | null> {
     const res = await api.get<IApiResponse<IFimScan | null>>(
       agentPath(wazuhId, '/last-scan'),
+      INLINE_ERRORS,
+    );
+    return res.data.data;
+  },
+
+  async capabilities(wazuhId: string): Promise<IFimCapabilities> {
+    const res = await api.get<IApiResponse<IFimCapabilities>>(
+      agentPath(wazuhId, '/capabilities'),
       INLINE_ERRORS,
     );
     return res.data.data;

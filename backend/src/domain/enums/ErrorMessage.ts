@@ -50,6 +50,8 @@ export enum ErrorMessage {
   ENROLLMENT_PASSWORD_MISSING = 'Set WAZUH_ENROLLMENT_PASSWORD in .env, then restart SIEMple',
   AGENT_GROUP_NOT_FOUND = 'This group does not exist in Wazuh',
   AGENT_GROUP_CONFIG_REJECTED = 'Wazuh refused the group configuration',
+  FIM_SETTINGS_CHANGED_ELSEWHERE = 'Someone else changed the file integrity paths since you opened them. Reload to see their changes, then try again',
+  TOO_MANY_FIM_SETTINGS_SAVES = 'Too many saves. Each one makes agents reload their configuration: wait a minute and try again',
   AGENT_NOT_FOUND = 'This agent does not exist in Wazuh. It may have been removed',
   AGENT_NAME_TAKEN = 'An agent with this name is already registered. Choose another name, or remove the old agent in Wazuh first',
   AGENT_MANAGER_UNAVAILABLE = "SIEMple can't reach the Wazuh manager. Check that the wazuh-manager service is running and the WAZUH_API_* settings are correct",

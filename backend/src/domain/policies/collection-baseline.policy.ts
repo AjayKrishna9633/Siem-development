@@ -10,6 +10,8 @@
 // file listed both here and in the agent's own ossec.conf is read once (Wazuh logs "is
 // duplicated" and keeps one reader), and a file a host doesn't have is skipped.
 
+import { emptyFimExtras, type FimExtras, type IFimPathLists } from '../types/fim-settings.types.ts';
+
 export const COLLECTION_BASELINE_GROUP = 'default';
 
 export const BASELINE_START = 'SIEMple baseline: start';
@@ -40,12 +42,16 @@ const eventChannel = (channel: string) => `    <localfile>
 // - whodata records who made the change: always on Windows, on Linux only where auditd runs.
 //   Without auditd the agent logs a warning and watches in real time, without the user.
 // - sregex is Wazuh's simple pattern: ^, $ and | only, no groups or character classes.
+// - A plain <ignore> matches the START of a path, ignoring case (strncasecmp in Wazuh 4.14's
+//   fim_check_ignore): /etc/sudo would also hide /etc/sudoers. On Windows it is expanded
+//   (%WINDIR%) and lowercased first. An sregex <ignore> is neither expanded nor lowercased, and
+//   is matched against the path as the agent has it, which Windows agents lowercase.
 
-const watch = (paths: string[], diffs = false) =>
-  `      <directories whodata="yes"${diffs ? ' report_changes="yes"' : ''}>${paths.join(',')}</directories>`;
-
-const registry = (key: string) =>
-  `      <windows_registry arch="both" report_changes="yes">${key}</windows_registry>`;
+// One <directories> entry: the paths and whether changed lines are kept.
+export interface IFimWatchGroup {
+  paths: readonly string[];
+  diffs: boolean;
+}
 
 // Text files where seeing the changed lines matters and nothing secret is inside.
 const LINUX_DIFF_PATHS = [
@@ -72,81 +78,221 @@ const LINUX_DIFF_PATHS = [
   '/etc/rc.local',
 ];
 
+export const LINUX_WATCH: readonly IFimWatchGroup[] = [
+  { paths: ['/etc'], diffs: false },
+  { paths: LINUX_DIFF_PATHS, diffs: true },
+  { paths: ['/var/spool/cron'], diffs: true },
+  { paths: ['/root/.ssh', '/home/*/.ssh'], diffs: false },
+  { paths: ['/root/.ssh/authorized_keys', '/home/*/.ssh/authorized_keys'], diffs: true },
+];
+
 // Files whose content must never leave the host. Changes still alert, with hashes but no lines.
-const LINUX_NO_DIFF = ['/etc/shadow', '/etc/shadow-', '/etc/gshadow', '/etc/gshadow-'];
+export const LINUX_NO_DIFF = ['/etc/shadow', '/etc/shadow-', '/etc/gshadow', '/etc/gshadow-'];
 const LINUX_NO_DIFF_PATTERN = '/.ssh/id_|^/etc/ssh/ssh_host_|^/etc/ssl/private/';
 
+// Files the system rewrites on its own, none of which anything runs or reads as configuration.
+// Persistence needs something to start the payload (cron, systemd, sudoers, profile scripts,
+// authorized_keys), and every such file stays watched, so ignoring these hides no foothold.
+// Being prefixes (see above) they also cover names that start with them, such as
+// /etc/passwd.lock.bak; nothing reads those either. Wazuh's own defaults (mtab, adjtime,
+// random-seed, *.log, *.swp) are kept by the agent and combine with these, so they aren't repeated.
+export const LINUX_ACCOUNT_FILES = ['passwd', 'shadow', 'group', 'gshadow', 'subuid', 'subgid'];
+export const LINUX_IGNORE = [
+  '/etc/ld.so.cache',
+  '/etc/.pwd.lock',
+  // shadow-utils locks each file while useradd / usermod / passwd run: created and deleted
+  // within milliseconds, six rows per account change in the lab (Ubuntu and Rocky).
+  ...LINUX_ACCOUNT_FILES.map((name) => `/etc/${name}.lock`),
+  // systemd's "/usr was updated" stamp, touched after package upgrades.
+  '/etc/.updated',
+  // LVM's metadata history, written on every volume change.
+  '/etc/lvm/archive',
+  '/etc/lvm/backup',
+  // CUPS rewrites its subscriptions as they renew and keeps .O copies of old files.
+  '/etc/cups/subscriptions.conf',
+  '/etc/cups/printers.conf.O',
+];
 // Copies the system makes of passwd, shadow and friends: they change with the originals.
-const LINUX_IGNORE = ['/etc/ld.so.cache', '/etc/.pwd.lock'];
-const LINUX_IGNORE_PATTERN = ['passwd', 'shadow', 'group', 'gshadow', 'subuid', 'subgid']
-  .map((name) => `^/etc/${name}-$`)
-  .join('|');
-
-export const LINUX_FIM = [
-  '    <syscheck>',
-  watch(['/etc']),
-  watch(LINUX_DIFF_PATHS, true),
-  watch(['/var/spool/cron'], true),
-  watch(['/root/.ssh', '/home/*/.ssh']),
-  watch(['/root/.ssh/authorized_keys', '/home/*/.ssh/authorized_keys'], true),
-  ...LINUX_IGNORE.map((path) => `      <ignore>${path}</ignore>`),
-  `      <ignore type="sregex">${LINUX_IGNORE_PATTERN}</ignore>`,
-  ...LINUX_NO_DIFF.map((path) => `      <nodiff>${path}</nodiff>`),
-  `      <nodiff type="sregex">${LINUX_NO_DIFF_PATTERN}</nodiff>`,
-  '    </syscheck>',
-].join('\n');
+export const LINUX_IGNORE_PATTERN = LINUX_ACCOUNT_FILES.map((name) => `^/etc/${name}-$`).join('|');
 
 // Startup folders and scheduled tasks hold binary or UTF-16 files, so only hosts gets diffs.
+export const WINDOWS_WATCH: readonly IFimWatchGroup[] = [
+  {
+    paths: [
+      '%PROGRAMDATA%\\Microsoft\\Windows\\Start Menu\\Programs\\Startup',
+      'C:\\Users\\*\\AppData\\Roaming\\Microsoft\\Windows\\Start Menu\\Programs\\Startup',
+      '%WINDIR%\\System32\\Tasks',
+    ],
+    diffs: false,
+  },
+  { paths: ['%WINDIR%\\System32\\drivers\\etc'], diffs: true },
+];
+
 // Registry keys are checked at each scan (Wazuh can't watch them live); report_changes shows the
 // new value, such as the command a Run entry starts.
-export const WINDOWS_FIM = [
-  '    <syscheck>',
-  watch([
-    '%PROGRAMDATA%\\Microsoft\\Windows\\Start Menu\\Programs\\Startup',
-    'C:\\Users\\*\\AppData\\Roaming\\Microsoft\\Windows\\Start Menu\\Programs\\Startup',
-    '%WINDIR%\\System32\\Tasks',
-  ]),
-  watch(['%WINDIR%\\System32\\drivers\\etc'], true),
-  registry('HKEY_LOCAL_MACHINE\\Software\\Microsoft\\Windows\\CurrentVersion\\Run'),
-  registry('HKEY_LOCAL_MACHINE\\Software\\Microsoft\\Windows\\CurrentVersion\\RunOnce'),
-  registry('HKEY_USERS\\*\\Software\\Microsoft\\Windows\\CurrentVersion\\Run'),
-  registry('HKEY_USERS\\*\\Software\\Microsoft\\Windows\\CurrentVersion\\RunOnce'),
-  registry('HKEY_LOCAL_MACHINE\\Software\\Microsoft\\Windows NT\\CurrentVersion\\Winlogon'),
-  registry('HKEY_LOCAL_MACHINE\\Software\\Microsoft\\Windows Defender\\Exclusions'),
-  '    </syscheck>',
-].join('\n');
+export const WINDOWS_REGISTRY = [
+  'HKEY_LOCAL_MACHINE\\Software\\Microsoft\\Windows\\CurrentVersion\\Run',
+  'HKEY_LOCAL_MACHINE\\Software\\Microsoft\\Windows\\CurrentVersion\\RunOnce',
+  'HKEY_USERS\\*\\Software\\Microsoft\\Windows\\CurrentVersion\\Run',
+  'HKEY_USERS\\*\\Software\\Microsoft\\Windows\\CurrentVersion\\RunOnce',
+  'HKEY_LOCAL_MACHINE\\Software\\Microsoft\\Windows NT\\CurrentVersion\\Winlogon',
+  'HKEY_LOCAL_MACHINE\\Software\\Microsoft\\Windows Defender\\Exclusions',
+];
 
-// Bump when the content changes, so the audit entry says which version agents now get.
+// Windows Update's own scheduled tasks. The Update Orchestrator service (as the machine account,
+// HOSTNAME$) rewrites their next run times many times a day. They are ignored by exact name with
+// an anchored sregex, not a plain <ignore>: a plain entry is a prefix, so "Schedule Work" would
+// also hide an attacker's "Schedule Work Updater". A new task in UpdateOrchestrator, or anywhere
+// else, is still reported. What this gives up: an attacker who rewrites one of these named tasks
+// to start a payload (T1053.005) isn't seen here.
+// sregex isn't expanded or lowercased, so the folder is written out as the agent has it: expanded
+// and lowercase. If a host's Windows folder isn't C:\Windows, or the agent sees the path in
+// another case, the pattern matches nothing and the noise stays visible; nothing is hidden.
+const UPDATE_ORCHESTRATOR = 'c:\\windows\\system32\\tasks\\microsoft\\windows\\updateorchestrator';
+export const UPDATE_ORCHESTRATOR_TASKS = [
+  'Schedule Scan',
+  'Schedule Scan Static Task',
+  'Schedule Maintenance Work',
+  'Schedule Wake To Work',
+  'Schedule Work',
+  'Start Oobe Expedite Work',
+  'StartOobeAppsScan_LicenseAccepted',
+  'StartOobeAppsScanAfterUpdate',
+  'USO_UxBroker',
+  'UUS Failover Task',
+  'Reboot_AC',
+  'Reboot_Battery',
+  'Report policies',
+  'UpdateModelTask',
+  'Universal Orchestrator Start',
+  'Universal Orchestrator Idle Start',
+];
+export const WINDOWS_IGNORE_PATTERN = UPDATE_ORCHESTRATOR_TASKS.map(
+  (task) => `^${UPDATE_ORCHESTRATOR}\\${task.toLowerCase()}$`,
+).join('|');
+
+// Paths whose hiding would hide persistence or access: an administrator's ignore may not cover
+// any of them, nor anything inside them (fim-paths.policy.ts). SIEMple's broader watched folders
+// (/etc) may not be covered either, but folders inside them can be ignored.
+export const LINUX_PROTECTED = [
+  ...LINUX_WATCH.flatMap((group) => group.paths).filter((path) => path !== '/etc'),
+  ...LINUX_NO_DIFF,
+  '/etc/ssh',
+  '/etc/ssl',
+  '/etc/security',
+  '/etc/sysctl.conf',
+  '/etc/sysctl.d',
+  '/etc/modprobe.d',
+  '/etc/environment',
+  '/etc/nsswitch.conf',
+  '/etc/resolv.conf',
+  '/etc/rc.d',
+  '/etc/init.d',
+  '/etc/xdg/autostart',
+];
+export const WINDOWS_PROTECTED = WINDOWS_WATCH.flatMap((group) => group.paths);
+
+// Text inside an element. Paths are validated before they get here (fim-paths.policy.ts); this
+// is the second guard against breaking out of the element.
+const xmlText = (value: string): string =>
+  value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+const watch = (paths: readonly string[], diffs = false) =>
+  `      <directories whodata="yes"${diffs ? ' report_changes="yes"' : ''}>${paths.map(xmlText).join(',')}</directories>`;
+
+const ignore = (path: string) => `      <ignore>${xmlText(path)}</ignore>`;
+
+const registry = (key: string) =>
+  `      <windows_registry arch="both" report_changes="yes">${key}</windows_registry>`;
+
+// An administrator's entries, after SIEMple's: one <directories> per path (a comma would split
+// it), whodata and no diffs. Nothing is written when there are none.
+const adminEntries = (extras: IFimPathLists): string[] =>
+  extras.watch.length + extras.ignore.length === 0
+    ? []
+    : [
+        '      <!-- Added by an administrator in SIEMple: Settings, File integrity -->',
+        ...extras.watch.map((path) => watch([path])),
+        ...extras.ignore.map(ignore),
+      ];
+
+export const linuxFim = (extras: IFimPathLists = emptyFimExtras().linux): string =>
+  [
+    '    <syscheck>',
+    ...LINUX_WATCH.map((group) => watch(group.paths, group.diffs)),
+    ...LINUX_IGNORE.map(ignore),
+    `      <ignore type="sregex">${LINUX_IGNORE_PATTERN}</ignore>`,
+    ...LINUX_NO_DIFF.map((path) => `      <nodiff>${path}</nodiff>`),
+    `      <nodiff type="sregex">${LINUX_NO_DIFF_PATTERN}</nodiff>`,
+    ...adminEntries(extras),
+    '    </syscheck>',
+  ].join('\n');
+
+// How often Windows agents run a full scan. Wazuh has no registry-only interval: <frequency>
+// drives one scheduled scan of files and registry together, including the agent's own defaults
+// (all of HKLM\System\CurrentControlSet\Services and HKLM\Security). Hourly instead of Wazuh's
+// 12 hours, so a Run-key change shows within the hour. Measured on a Windows 11 agent: clean
+// scans took 60, 61 and 93 seconds, with no noticeable CPU load. Linux keeps the agent's own
+// frequency: it has no registry, and its default scan covers the large /usr/bin and /boot trees.
+// A shared agent.conf value replaces the one in the agent's ossec.conf (Wazuh docs; lab
+// checklist section 13 checks it on an agent).
+export const WINDOWS_SCAN_FREQUENCY_SECONDS = 3600;
+
+export const windowsFim = (extras: IFimPathLists = emptyFimExtras().windows): string =>
+  [
+    '    <syscheck>',
+    `      <frequency>${WINDOWS_SCAN_FREQUENCY_SECONDS}</frequency>`,
+    ...WINDOWS_WATCH.map((group) => watch(group.paths, group.diffs)),
+    ...WINDOWS_REGISTRY.map(registry),
+    `      <ignore type="sregex">${WINDOWS_IGNORE_PATTERN}</ignore>`,
+    ...adminEntries(extras),
+    '    </syscheck>',
+  ].join('\n');
+
+export const LINUX_FIM = linuxFim();
+export const WINDOWS_FIM = windowsFim();
+
+// Bump when SIEMple's own content changes, so the audit entry says which version agents now get.
+// An administrator's entries don't change it. Installs pick a new block up by themselves: the job
+// compares the block's content, not this number, at start and every hour.
 // 2: file integrity watching added.
-export const BASELINE_VERSION = 2;
+// 3: noisy files ignored (account-file locks and other system rewrites on Linux, Windows
+//    Update's own scheduled tasks on Windows), and an administrator's extra paths.
+// 4: Windows agents scan hourly instead of every 12 hours.
+export const BASELINE_VERSION = 4;
 
-export const BASELINE_BLOCK = [
-  START_LINE,
-  `<!-- Version ${BASELINE_VERSION}. To change what agents collect or watch, add your own <agent_config> outside this block. -->`,
-  // Logins, sudo, SSH and service messages (Debian/Ubuntu and RHEL-family names), the kernel
-  // audit log, and package changes.
-  '<agent_config os="Linux">',
-  syslogFile('/var/log/auth.log'),
-  syslogFile('/var/log/secure'),
-  syslogFile('/var/log/syslog'),
-  syslogFile('/var/log/messages'),
-  syslogFile('/var/log/dpkg.log'),
-  `    <localfile>
+// The block for the given administrator entries, which must already have passed
+// usableFimExtras (fim-paths.policy.ts).
+export const buildBaselineBlock = (extras: FimExtras = emptyFimExtras()): string =>
+  [
+    START_LINE,
+    `<!-- Version ${BASELINE_VERSION}. To change what agents collect or watch, add your own <agent_config> outside this block. -->`,
+    // Logins, sudo, SSH and service messages (Debian/Ubuntu and RHEL-family names), the kernel
+    // audit log, and package changes.
+    '<agent_config os="Linux">',
+    syslogFile('/var/log/auth.log'),
+    syslogFile('/var/log/secure'),
+    syslogFile('/var/log/syslog'),
+    syslogFile('/var/log/messages'),
+    syslogFile('/var/log/dpkg.log'),
+    `    <localfile>
       <log_format>audit</log_format>
       <location>/var/log/audit/audit.log</location>
     </localfile>`,
-  LINUX_FIM,
-  '</agent_config>',
-  // The Windows agent already reads Application, Security and System. These add PowerShell,
-  // Defender and, where it's installed, Sysmon.
-  '<agent_config os="Windows">',
-  eventChannel('Microsoft-Windows-PowerShell/Operational'),
-  eventChannel('Microsoft-Windows-Windows Defender/Operational'),
-  eventChannel('Microsoft-Windows-Sysmon/Operational'),
-  WINDOWS_FIM,
-  '</agent_config>',
-  END_LINE,
-].join('\n');
+    linuxFim(extras.linux),
+    '</agent_config>',
+    // The Windows agent already reads Application, Security and System. These add PowerShell,
+    // Defender and, where it's installed, Sysmon.
+    '<agent_config os="Windows">',
+    eventChannel('Microsoft-Windows-PowerShell/Operational'),
+    eventChannel('Microsoft-Windows-Windows Defender/Operational'),
+    eventChannel('Microsoft-Windows-Sysmon/Operational'),
+    windowsFim(extras.windows),
+    '</agent_config>',
+    END_LINE,
+  ].join('\n');
+
+export const BASELINE_BLOCK = buildBaselineBlock();
 
 export type BaselineMerge =
   | { status: 'unchanged' }

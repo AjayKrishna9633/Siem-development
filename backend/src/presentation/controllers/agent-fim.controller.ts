@@ -9,6 +9,7 @@ import { actorFrom } from '../http/actor.ts';
 import { agentParamsSchema } from '../validators/agents.schema.ts';
 import { agentFimFilesQuerySchema } from '../validators/fim.schema.ts';
 import type {
+  IGetAgentFimCapabilitiesUseCase,
   IGetAgentFimScanUseCase,
   IListAgentFimFilesUseCase,
   IStartAgentFimScanUseCase,
@@ -21,6 +22,8 @@ export class AgentFimController {
     @inject(TYPES.ListAgentFimFilesUseCase) private readonly _files: IListAgentFimFilesUseCase,
     @inject(TYPES.GetAgentFimScanUseCase) private readonly _scan: IGetAgentFimScanUseCase,
     @inject(TYPES.StartAgentFimScanUseCase) private readonly _start: IStartAgentFimScanUseCase,
+    @inject(TYPES.GetAgentFimCapabilitiesUseCase)
+    private readonly _capabilities: IGetAgentFimCapabilitiesUseCase,
   ) {}
 
   files = catchAsync(async (req: Request, res: Response): Promise<void> => {
@@ -42,6 +45,16 @@ export class AgentFimController {
     res
       .status(HttpStatusCode.OK)
       .json(new ApiResponse(HttpStatusCode.OK, scan, SuccessMessage.AGENT_FIM_SCAN_FETCHED));
+  });
+
+  capabilities = catchAsync(async (req: Request, res: Response): Promise<void> => {
+    const { id } = agentParamsSchema.parse(req.params);
+    const result = await this._capabilities.execute({ actor: actorFrom(req), wazuhId: id });
+    res
+      .status(HttpStatusCode.OK)
+      .json(
+        new ApiResponse(HttpStatusCode.OK, result, SuccessMessage.AGENT_FIM_CAPABILITIES_FETCHED),
+      );
   });
 
   // 202: the scan runs on the agent; the page polls the last scan to see it finish.

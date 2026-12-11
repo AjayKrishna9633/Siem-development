@@ -18,6 +18,16 @@ Real replies from a Wazuh 4.14.10 manager for the lab agents `001` (Ubuntu 24.04
 | `run-scan-not-active.json`    | `PUT /syscheck?agents_list=003`               | HTTP 200 with `failed_items` code 1707 (agent not active) |
 | `limit-too-large.json`        | `GET /syscheck/001?limit=100001`              | HTTP 400, no error number                                 |
 
+The agents' live FIM settings, captured 2026-12-11 with SIEMple's baseline version 4 on both
+agents:
+
+| File                                     | Request                                    | Reply                                                     |
+| ---------------------------------------- | ------------------------------------------ | --------------------------------------------------------- |
+| `linux-deb-config-whodata-fallback.json` | `GET /agents/001/config/syscheck/syscheck` | The settings Ubuntu runs now, with no auditd              |
+| `linux-rpm-config-whodata-fallback.json` | `GET /agents/002/config/syscheck/syscheck` | The same on Rocky                                         |
+| `config-not-active.json`                 | `GET /agents/003/config/syscheck/syscheck` | HTTP 400, error 1740 ("only available for active agents") |
+| `config-unknown-agent.json`              | `GET /agents/999/config/syscheck/syscheck` | HTTP 404, error 1701                                      |
+
 An unknown agent id gives the same 400 / 2007 as a never-connected one.
 
 ## What the replies say
@@ -53,7 +63,9 @@ options '…'`). With a `<syscheck>` block in the `default` group's `agent.conf`
 
 Version 2 of the SIEMple block (`src/domain/policies/collection-baseline.policy.ts`) adds a
 `<syscheck>` section. `../wazuh-agent-conf/default-baseline-v1.conf` is the version 1 file a
-4.14 manager stored, used to test the upgrade. What was checked live:
+4.14 manager stored, used to test the upgrade. `default-baseline-v2.conf` is generated, not
+captured: version 2's policy merged into that v1 file, then re-indented with blank lines dropped
+the way Wazuh saves it. It tests the upgrade to version 3 (noise ignores). What was checked live:
 
 - **Overlapping paths: the most specific entry wins.** `/etc` without `report_changes` and
   `/etc/ssh/sshd_config` with it: a change to `sshd_config` came with its diff, a change to
@@ -76,5 +88,22 @@ Version 2 of the SIEMple block (`src/domain/policies/collection-baseline.policy.
   kept.
 - **An `added` alert has no diff** (Wazuh keeps a first copy and diffs later changes).
 - Both agents loaded the block with no errors; the only warnings are 6923 / 6913 (no auditd).
+
+## Whodata that couldn't start (checked 2026-12-11, for the Files tab notices)
+
+Neither lab container runs auditd. With baseline version 4 (whodata on every path), both agents
+logged `WARNING: (6923): Who-data engine cannot start because Auditd is not running.` and then
+`WARNING: (6913): Who-data engine could not start. Switching who-data to real-time.` The
+agent's live settings then list those paths with `realtime` and without `check_whodata`, which
+is how the Files tab knows. The agent builds that answer from what it runs now, not from the
+configuration file (`getSyscheckConfig` in Wazuh's `syscheckd/src/config.c`). Not seen in the lab
+yet: an agent where whodata works (`check_whodata` in the list; Windows, or Linux with auditd),
+and Windows paths in this answer. See the lab checklist.
+
+The diff test was repeated the same day: with `diff` moved away on the Rocky agent, a change to
+`/etc/crontab` logged `(6714)` and its alert came without `diff`
+(`../wazuh-alerts/fim-diff-missing.jsonl`). A file the agent hadn't recorded yet came as `added`
+without trying a diff, so only `modified` changes count as evidence.
+
 - Not checked here (no Windows agent in this lab): the Windows part, including the
   `C:\Users\*` and `HKEY_USERS\*` wildcards and registry `report_changes`. See the lab checklist.

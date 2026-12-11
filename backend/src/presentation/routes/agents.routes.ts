@@ -51,6 +51,7 @@ export function agentsRoutes(
   const scanLimiter = createUserRateLimiter(6, 60, ErrorMessage.TOO_MANY_FIM_SCANS);
   router.get('/:id/fim', canView, inventoryLimiter, fim.files);
   router.get('/:id/fim/last-scan', canView, inventoryLimiter, fim.lastScan);
+  router.get('/:id/fim/capabilities', canView, inventoryLimiter, fim.capabilities);
   router.post('/:id/fim/scan', canManage, scanLimiter, fim.startScan);
 
   return router;

@@ -4,6 +4,7 @@ import { LogOut, SquareTerminal, UserRound } from 'lucide-react';
 import { useAuthStore, roleLabel, can } from '@/features/auth';
 import { cn } from '@/lib/cn.ts';
 import { Avatar } from '@/components/ui/Misc.tsx';
+import { settingsPagesFor } from '@/components/common/settingsPages.ts';
 
 export const TopNavBar: React.FC = () => {
   const { user, logout } = useAuthStore();
@@ -31,7 +32,7 @@ export const TopNavBar: React.FC = () => {
     ...(can(user, 'agents.view') ? [{ label: 'Agents', to: '/agents' }] : []),
     ...(can(user, 'users.manage') ? [{ label: 'Users', to: '/users' }] : []),
     ...(can(user, 'audit.view') ? [{ label: 'Audit Log', to: '/audit' }] : []),
-    ...(can(user, 'settings.manage') ? [{ label: 'Settings', to: '/settings/email' }] : []),
+    ...(settingsPagesFor(user).length > 0 ? [{ label: 'Settings', to: '/settings' }] : []),
     { label: 'Profile', to: '/profile' },
   ];
 

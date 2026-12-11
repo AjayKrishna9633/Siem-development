@@ -1,0 +1,17 @@
+{
+  "data": {
+    "affected_items": [
+      {
+        "format": "rpm",
+        "version": "3.7-12.el9",
+        "name": "diffutils",
+        "agent_id": "002"
+      }
+    ],
+    "total_affected_items": 1,
+    "total_failed_items": 0,
+    "failed_items": []
+  },
+  "message": "All specified syscollector information was returned",
+  "error": 0
+}

@@ -6,6 +6,7 @@ import { Panel, PanelHeader } from '@/components/ui/Panel.tsx';
 import { Button } from '@/components/ui/Button.tsx';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog.tsx';
 import { LocalTime } from '@/components/common/LocalTime.tsx';
+import { SettingsTabs } from '@/components/common/SettingsTabs.tsx';
 import { useRemote } from '@/hooks/useRemote.ts';
 import { apiErrorMessage } from '@/lib/errors.ts';
 import { emailSettingsService } from '../api/emailSettingsApi.ts';
@@ -75,6 +76,7 @@ export const EmailSettingsPage: React.FC = () => {
         icon={<Mail className="size-5" />}
         actions={settings && <EmailStatusBadge source={settings.source} />}
       />
+      <SettingsTabs />
 
       {error && (
         <p

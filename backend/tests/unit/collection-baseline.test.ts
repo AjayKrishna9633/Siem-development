@@ -5,10 +5,14 @@ import {
   BASELINE_BLOCK,
   BASELINE_END,
   BASELINE_START,
+  BASELINE_VERSION,
   LINUX_FIM,
+  UPDATE_ORCHESTRATOR_TASKS,
   WINDOWS_FIM,
+  WINDOWS_IGNORE_PATTERN,
   mergeBaseline,
 } from '../../src/domain/policies/collection-baseline.policy.ts';
+import { fimExtrasProblems } from '../../src/domain/policies/fim-paths.policy.ts';
 import { ApplyCollectionBaselineUseCase } from '../../src/application/use-cases/agents/apply-collection-baseline.usecase.ts';
 import {
   BASELINE_LOCK_KEY,
@@ -25,6 +29,7 @@ import type {
   LogFields,
 } from '../../src/application/interfaces/services/logger.interface.ts';
 import { FakeAgentManager } from '../helpers/fake-agent-manager.ts';
+import { FakeFimSettingsRepository } from '../helpers/fake-fim-settings.ts';
 
 // What a fresh 4.14 manager has in the default group.
 const FRESH = '<agent_config>\n\n  <!-- Shared agent configuration here -->\n\n</agent_config>\n';
@@ -96,6 +101,23 @@ describe('mergeBaseline', () => {
     expect(mergeBaseline(asWazuhStores(merge.content))).toEqual({ status: 'unchanged' });
   });
 
+  it('upgrades a version 2 block (file watching without the noise ignores) by itself', () => {
+    // Version 2 as Wazuh stores it (re-indented): what installs run before version 3.
+    const v2 = readFileSync(
+      new URL('../fixtures/wazuh-agent-conf/default-baseline-v2.conf', import.meta.url),
+      'utf8',
+    ).replace(/\r/g, '');
+    expect(v2).toContain('Version 2.');
+    const merge = updated(v2);
+    expect(merge.previous).toBe('outdated');
+    expect(merge.content).toContain('<!-- Shared agent configuration here -->');
+    expect(merge.content).toContain(`<!-- Version ${BASELINE_VERSION}.`);
+    expect(merge.content).toContain('<ignore>/etc/passwd.lock</ignore>');
+    expect(merge.content).not.toContain('Version 2.');
+    expect(merge.content.split(BASELINE_START)).toHaveLength(2);
+    expect(mergeBaseline(asWazuhStores(merge.content))).toEqual({ status: 'unchanged' });
+  });
+
   it.each([
     ['only a start marker', `${FRESH}<!-- ${BASELINE_START} -->`],
     ['only an end marker', `${FRESH}<!-- ${BASELINE_END} -->`],
@@ -116,6 +138,10 @@ const watched = (block: string) =>
     })),
   );
 
+// The plain <ignore> entries of a syscheck block (sregex ones are checked on their own).
+const ignored = (block: string) =>
+  [...block.matchAll(/<ignore>([^<]+)<\/ignore>/g)].map((m) => m[1] as string);
+
 describe('the file integrity part of the baseline', () => {
   it('sits inside the Linux and Windows sections', () => {
     const linux = BASELINE_BLOCK.indexOf('<agent_config os="Linux">');
@@ -123,6 +149,29 @@ describe('the file integrity part of the baseline', () => {
     expect(BASELINE_BLOCK.indexOf(LINUX_FIM)).toBeGreaterThan(linux);
     expect(BASELINE_BLOCK.indexOf(LINUX_FIM)).toBeLessThan(windows);
     expect(BASELINE_BLOCK.indexOf(WINDOWS_FIM)).toBeGreaterThan(windows);
+  });
+
+  it('scans Windows agents hourly and leaves Linux at the agent’s own frequency', () => {
+    expect(WINDOWS_FIM).toContain('<frequency>3600</frequency>');
+    expect(LINUX_FIM).not.toContain('<frequency>');
+    // Exactly one, inside the Windows section's syscheck block.
+    const windows = BASELINE_BLOCK.slice(BASELINE_BLOCK.indexOf('<agent_config os="Windows">'));
+    expect(BASELINE_BLOCK.match(/<frequency>/g)).toHaveLength(1);
+    expect(windows).toMatch(/<syscheck>\s*<frequency>3600<\/frequency>/);
+  });
+
+  it('rewrites a version 3 block (no Windows frequency) by itself', () => {
+    const v3 = asWazuhStores(
+      BASELINE_BLOCK.replace('Version 4.', 'Version 3.').replace(
+        /\n\s*<frequency>3600<\/frequency>/,
+        '',
+      ),
+    );
+    expect(v3).not.toContain('<frequency>');
+    const merge = updated(v3);
+    expect(merge.previous).toBe('outdated');
+    expect(merge.content).toContain('<frequency>3600</frequency>');
+    expect(mergeBaseline(asWazuhStores(merge.content))).toEqual({ status: 'unchanged' });
   });
 
   it('watches the critical paths as they change, with who did it where the host allows', () => {
@@ -162,13 +211,91 @@ describe('the file integrity part of the baseline', () => {
     expect(LINUX_FIM).toMatch(/<nodiff type="sregex">[^<]*\/\.ssh\/id_[^<]*<\/nodiff>/);
   });
 
+  it('ignores the files the system rewrites on its own', () => {
+    const linux = ignored(LINUX_FIM);
+    for (const lock of ['passwd', 'shadow', 'group', 'gshadow', 'subuid', 'subgid']) {
+      expect(linux).toContain(`/etc/${lock}.lock`);
+    }
+    expect(linux).toEqual(expect.arrayContaining(['/etc/.updated', '/etc/lvm/backup']));
+    expect(sregexMatches(WINDOWS_IGNORE_PATTERN, `${ORCHESTRATOR}\\schedule scan`)).toBe(true);
+  });
+
+  it('never ignores a path an attacker would use to stay on the host', () => {
+    // Wazuh compares a plain <ignore> with the START of each path, ignoring case, so an ignore
+    // hides a path when that path, or a folder holding it, starts with it.
+    const persistence = [
+      ...watched(LINUX_FIM).map((w) => w.path),
+      '/etc/ld.so.preload',
+      '/etc/resolv.conf',
+      '/etc/ssl/certs',
+      '/etc/alternatives',
+      '/etc/cups/printers.conf',
+    ];
+    for (const ignore of ignored(LINUX_FIM)) {
+      for (const path of persistence) {
+        // Inside /etc is fine (that's where the noise is); inside a persistence path isn't.
+        const hides =
+          path.toLowerCase().startsWith(ignore.toLowerCase()) ||
+          (path !== '/etc' && ignore.toLowerCase().startsWith(`${path.toLowerCase()}/`));
+        expect(hides, `${ignore} hides ${path}`).toBe(false);
+      }
+    }
+    // And they pass the same check an administrator's ignores do.
+    const linuxOnly = {
+      linux: { watch: [], ignore: ignored(LINUX_FIM) },
+      windows: { watch: [], ignore: [] },
+    };
+    expect(fimExtrasProblems(linuxOnly)).toEqual([]);
+  });
+
+  it('ignores Windows Update tasks by exact name, so a lookalike or a new task still shows', () => {
+    // No plain <ignore> on Windows: it would be a prefix, and "Schedule Work" would also hide an
+    // attacker's "Schedule Work Updater".
+    expect(ignored(WINDOWS_FIM)).toEqual([]);
+    for (const task of UPDATE_ORCHESTRATOR_TASKS) {
+      expect(sregexMatches(WINDOWS_IGNORE_PATTERN, `${ORCHESTRATOR}\\${task.toLowerCase()}`)).toBe(
+        true,
+      );
+    }
+    for (const other of [
+      `${ORCHESTRATOR}\\schedule work updater`,
+      `${ORCHESTRATOR}\\evil`,
+      `${ORCHESTRATOR}`,
+      'c:\\windows\\system32\\tasks\\schedule scan',
+      'c:\\windows\\system32\\tasks\\microsoft\\windows\\defrag\\scheduleddefrag',
+    ]) {
+      expect(sregexMatches(WINDOWS_IGNORE_PATTERN, other), other).toBe(false);
+    }
+  });
+
   it("uses only what Wazuh's simple patterns understand", () => {
     // sregex has ^, $ and |, nothing else: a group or class silently matches nothing (seen live).
-    const patterns = [...BASELINE_BLOCK.matchAll(/type="sregex">([^<]+)</g)].map((m) => m[1]);
+    // The Windows pattern holds backslashes as path separators; that they are taken literally is
+    // checked on a Windows agent (lab checklist section 13). If not, it matches nothing and the
+    // noise stays: nothing is hidden.
+    const patterns = [...BASELINE_BLOCK.matchAll(/type="sregex">([^<]+)</g)].map(
+      (m) => m[1] as string,
+    );
     expect(patterns.length).toBeGreaterThan(0);
-    for (const pattern of patterns) expect(pattern).not.toMatch(/[()[\]{}*+?\\]/);
+    for (const pattern of patterns) expect(pattern).not.toMatch(/[()[\]{}*+?]/);
+    expect(LINUX_FIM).not.toMatch(/type="sregex">[^<]*\\/);
   });
 });
+
+// Wazuh's sregex as far as these patterns use it: alternatives split on |, each anchored with ^
+// and $, compared as plain text.
+const sregexMatches = (pattern: string, path: string): boolean =>
+  pattern.split('|').some((alternative) => {
+    const start = alternative.startsWith('^');
+    const end = alternative.endsWith('$');
+    const text = alternative.slice(start ? 1 : 0, end ? -1 : undefined);
+    if (start && end) return path === text;
+    if (start) return path.startsWith(text);
+    if (end) return path.endsWith(text);
+    return path.includes(text);
+  });
+
+const ORCHESTRATOR = 'c:\\windows\\system32\\tasks\\microsoft\\windows\\updateorchestrator';
 
 class RecordingAudit implements IAuditService {
   events: IAuditEvent[] = [];
@@ -184,7 +311,11 @@ describe('ApplyCollectionBaselineUseCase', () => {
   it('writes the baseline once, audits it, then finds nothing to do', async () => {
     const manager = new FakeAgentManager();
     const audit = new RecordingAudit();
-    const apply = new ApplyCollectionBaselineUseCase(manager, audit);
+    const apply = new ApplyCollectionBaselineUseCase(
+      manager,
+      audit,
+      new FakeFimSettingsRepository(),
+    );
 
     expect(await apply.execute()).toEqual({
       status: 'updated',
@@ -197,7 +328,7 @@ describe('ApplyCollectionBaselineUseCase', () => {
         action: 'agent.collection_baseline.applied',
         targetType: 'agent_group',
         targetId: 'default',
-        metadata: { baselineVersion: 2, previous: 'absent' },
+        metadata: { baselineVersion: BASELINE_VERSION, previous: 'absent', adminPaths: 0 },
       }),
     ]);
 
@@ -206,11 +337,37 @@ describe('ApplyCollectionBaselineUseCase', () => {
     expect(audit.events).toHaveLength(1);
   });
 
+  it("writes an administrator's paths, leaving out stored ones a rule now refuses", async () => {
+    const manager = new FakeAgentManager();
+    const audit = new RecordingAudit();
+    const settings = new FakeFimSettingsRepository();
+    settings.settings.extras.linux = { watch: ['/opt/app', '/'], ignore: ['/etc/sudo'] };
+    settings.settings.extras.windows.watch = ['C:\\Tools'];
+    const apply = new ApplyCollectionBaselineUseCase(manager, audit, settings);
+
+    expect(await apply.execute()).toMatchObject({ status: 'updated' });
+    const conf = manager.groupConfigs.get('default') ?? '';
+    expect(conf).toContain('<directories whodata="yes">/opt/app</directories>');
+    expect(conf).toContain('<directories whodata="yes">C:\\Tools</directories>');
+    expect(conf).not.toContain('>/</directories>');
+    expect(conf).not.toContain('<ignore>/etc/sudo</ignore>');
+    expect(audit.events[0]?.metadata).toMatchObject({ adminPaths: 2 });
+
+    // A change of paths alone is enough to rewrite the block.
+    settings.settings.extras.linux.watch = ['/opt/other'];
+    expect(await apply.execute()).toMatchObject({ status: 'updated', previous: 'outdated' });
+    expect(manager.groupConfigs.get('default')).not.toContain('/opt/app<');
+  });
+
   it('changes nothing when the markers are broken', async () => {
     const manager = new FakeAgentManager();
     manager.groupConfigs.set('default', `${FRESH}<!-- ${BASELINE_START} -->\n`);
     const audit = new RecordingAudit();
-    const result = await new ApplyCollectionBaselineUseCase(manager, audit).execute();
+    const result = await new ApplyCollectionBaselineUseCase(
+      manager,
+      audit,
+      new FakeFimSettingsRepository(),
+    ).execute();
     expect(result.status).toBe('conflict');
     expect(manager.calls.some((c) => c.method === 'putGroupConfiguration')).toBe(false);
     expect(audit.events).toEqual([]);
@@ -258,7 +415,11 @@ describe('CollectionBaselineJob', () => {
     const cache = new MemoryCache();
     const logger = new RecordingLogger();
     const job = new CollectionBaselineJob(
-      new ApplyCollectionBaselineUseCase(manager, new RecordingAudit()),
+      new ApplyCollectionBaselineUseCase(
+        manager,
+        new RecordingAudit(),
+        new FakeFimSettingsRepository(),
+      ),
       cache,
       logger,
     );

@@ -1,6 +1,10 @@
 import type { IActor } from '../../types/use-case/actor.types.ts';
 import type { IFimFileQuery } from '../services/agent-fim.interface.ts';
-import type { IFimFile, IFimScan } from '../../../domain/types/agent-fim.types.ts';
+import type {
+  IFimCapabilities,
+  IFimFile,
+  IFimScan,
+} from '../../../domain/types/agent-fim.types.ts';
 import type { IInventoryList } from '../../types/use-case/agent-inventory.types.ts';
 
 export interface IListAgentFimFilesUseCase {
@@ -13,6 +17,10 @@ export interface IListAgentFimFilesUseCase {
 
 export interface IGetAgentFimScanUseCase {
   execute(input: { actor: IActor; wazuhId: string }): Promise<IFimScan | null>;
+}
+
+export interface IGetAgentFimCapabilitiesUseCase {
+  execute(input: { actor: IActor; wazuhId: string }): Promise<IFimCapabilities>;
 }
 
 export interface IStartAgentFimScanUseCase {

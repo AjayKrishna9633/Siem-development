@@ -9,6 +9,11 @@ Real replies from a Wazuh 4.14.10 manager for four agents.
 | `windows`    | Windows 11 Home 25H2, laptop            | real host, agent 001 |
 | `linux-host` | Ubuntu 24.04.3, bare-metal laptop       | real host, agent 002 |
 
+Package searches for the Files tab's diff notice (2026-12-11, `GET
+/syscollector/{id}/packages?name=…&select=name,version,format`, so other fields are missing):
+`linux-deb-packages-diffutils` and `linux-rpm-packages-diffutils` find `diffutils`;
+`packages-not-found` is the empty answer for a name nobody has.
+
 Error replies: `never-connected` (HTTP 400, error 2007), `agent-not-found` (HTTP 200,
 `failed_items` code 1701), `bad-agent-id` and `limit-too-large` (HTTP 400, no error number).
 

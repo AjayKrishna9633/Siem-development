@@ -1,4 +1,4 @@
-import type { IFimFile, IFimScan } from '../../../domain/types/agent-fim.types.ts';
+import type { IFimFile, IFimScan, IFimWatchedPath } from '../../../domain/types/agent-fim.types.ts';
 import type { IInventoryPage } from '../../../domain/types/agent-inventory.types.ts';
 
 export interface IFimFileQuery {
@@ -21,4 +21,6 @@ export interface IAgentFim {
   getLastScan(wazuhId: string): Promise<IFimScan | null>;
   // Starts a scan now. Throws AppError(AGENT_NOT_ACTIVE) when the agent isn't connected.
   startScan(wazuhId: string): Promise<void>;
+  // The paths the agent watches and how, as it runs them now. Null when it isn't connected.
+  getWatchedPaths(wazuhId: string): Promise<IFimWatchedPath[] | null>;
 }

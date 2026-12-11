@@ -189,6 +189,20 @@ describe('WazuhAgentInventory paging', () => {
     expect(params(1)).toEqual({ limit: '10', offset: '0', sort: '+name' });
   });
 
+  // The Files tab asks this way whether diff is installed (fixtures recorded with
+  // select=name,version,format, so other fields are missing).
+  it('finds diffutils on Ubuntu and Rocky, and nothing for a missing package', async () => {
+    for (const name of ['linux-deb-packages-diffutils', 'linux-rpm-packages-diffutils']) {
+      const { inventory } = inventoryWith({ packages: ok(name) });
+      const page = await inventory.listPackages('001', { limit: 100, offset: 0, search: 'x' });
+      expect(page.items.map((p) => p.name)).toEqual(['diffutils']);
+    }
+    const { inventory } = inventoryWith({ packages: ok('packages-not-found') });
+    expect(
+      (await inventory.listPackages('001', { limit: 100, offset: 0, search: 'x' })).total,
+    ).toBe(0);
+  });
+
   it('keeps limit within 1 to 100 and offset at 0 or more', async () => {
     const { inventory, params } = inventoryWith({ ports: ok('windows-ports') });
     await inventory.listPorts('001', { limit: 100000, offset: -5 });

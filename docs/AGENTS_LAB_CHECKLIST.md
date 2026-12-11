@@ -276,6 +276,37 @@ Changes to watched files should reach **File integrity** within seconds. Run thi
 
   _Expected:_ a change under `HKEY_USERS\<your SID>\...\Run`. If none appears, the `HKEY_USERS\*` wildcard isn't working on this Wazuh version: note it, since only the machine-wide keys are then watched.
 
+- [ ] **Windows agents scan hourly.** After SIEMple has written baseline version 4 (Audit Log: _Updated what agents collect and watch_, version 4), ask the manager's API for the Windows agent's effective setting: `GET /agents/001/config/syscheck/syscheck`. Then, in PowerShell as Administrator: `Select-String "C:\Program Files (x86)\ossec-agent\ossec.log" -Pattern "\(6010\)" | Select-Object -Last 1`.
+
+  _Expected:_ the API shows `frequency` 3600, and the agent's log shows `(6010) File integrity monitoring scan frequency: 3600 seconds`. This confirms that the shared `agent.conf` value replaces the agent's own 12 hours. A Linux agent still shows 43200. If the Windows agent shows 43200, the override doesn't work on this Wazuh version: note it in PROJECT_GUIDE section 21.
+
+- [ ] **Noise is ignored, persistence isn't (Linux).** `sudo useradd labnoise && sudo userdel labnoise`.
+
+  _Expected:_ **File integrity** filtered to this agent shows changes to `/etc/passwd`, `/etc/shadow`, `/etc/group` and `/etc/gshadow`, but no rows for `/etc/passwd.lock`, `/etc/shadow.lock` or the other `.lock` files, and none for `passwd-` / `shadow-`.
+
+- [ ] **Windows Update's tasks are ignored by exact name (Windows).** Leave the agent running for a day, then on **File integrity** choose **Folder** and enter `C:\Windows\System32\Tasks\Microsoft\Windows\UpdateOrchestrator`. Then create a task in that folder: `schtasks /Create /TN "\Microsoft\Windows\UpdateOrchestrator\LabDrill" /TR notepad.exe /SC ONLOGON /F`.
+
+  _Expected:_ no changes to the named Update tasks (`Schedule Scan`, `Schedule Work`, `USO_UxBroker` …) since baseline version 3 reached the agent, and `LabDrill` appears as **Added** within seconds. If the named tasks keep showing up, the pattern doesn't match this agent's paths (case or folder): note the path as File integrity shows it in PROJECT_GUIDE section 21. Delete `LabDrill` afterwards (`schtasks /Delete /TN "\Microsoft\Windows\UpdateOrchestrator\LabDrill" /F`).
+
+- [ ] **Settings → File integrity.** As an administrator open **Settings → File integrity**. Under Linux add the watched path `/opt/lab-drill` and the ignored path `/etc/lab-noise`, and press **Save**. Then try the ignored path `/etc/sudo`. On the agent: `sudo mkdir -p /opt/lab-drill && echo one | sudo tee /opt/lab-drill/a.conf` and `echo x | sudo tee /etc/lab-noise`. As a Tier 1 analyst, open `/settings/file-integrity`.
+
+  _Expected:_
+  - SIEMple's own paths are listed read-only beside yours, and saving says "Saved. Agents reload their configuration within a minute or two."
+  - `/etc/sudo` is refused under the field: "This would hide /etc/sudoers, which SIEMple watches because attackers use it to stay on a host".
+  - The agent's log soon has `Monitoring path: '/opt/lab-drill'`. `a.conf` shows as **Added** (a change to it later comes without changed lines), and nothing appears for `/etc/lab-noise`.
+  - **Audit Log** has _Changed the file integrity paths agents watch or ignore_, with the lists before and after.
+  - The analyst can't open the page.
+
+  Remove both paths and save again; that is audited too.
+
+- [ ] **Files tab notices.** Open **Files** on a Linux agent without auditd (`systemctl is-active auditd` says inactive or unknown). Then install auditd, start it, restart the Wazuh agent and reload the tab. Open **Files** on the Windows agent too. Last, on a test Linux agent: `sudo mv /usr/bin/diff /usr/bin/diff.off`, add a comment line to `/etc/crontab`, reload the tab, and put diff back (`sudo mv /usr/bin/diff.off /usr/bin/diff`).
+
+  _Expected:_
+  - Without auditd: "Who made each change isn't recorded on this agent". Admins also see the commands to fix it; a Tier 1 analyst sees only the explanation.
+  - With auditd running and the agent restarted, the notice is gone, and `GET /agents/<id>/config/syscheck/syscheck` lists `check_whodata` on `/etc`. This has only been seen in the Wazuh source so far: if the notice stays, note it in PROJECT_GUIDE section 21.
+  - The Windows agent shows no notices, and its live settings list `check_whodata` on `...\System32\drivers\etc`. If it shows the whodata notice although **Who** is filled in on its changes, the Windows path matching is off: note the paths as the API lists them.
+  - With diff moved away: "Config file changes arrive without the changed lines", naming `/etc/crontab`. After diff is back, the next change to `/etc/crontab` comes with its lines and the notice goes.
+
 - [ ] **Files tab and Scan now.** Open the agent → **Files**. Search for `sshd_config` (or `hosts` on Windows). As an administrator press **Scan now**; as a Tier 1 analyst check the button isn't there.
 
   _Expected:_ the search narrows the list; **Show changes** opens File integrity filtered to that file. Scan now shows "Scanning…", then the last scan's new time and duration; **Audit Log** has _Started a file integrity scan on an agent_ for it. Scan now on a disconnected agent says it isn't connected.
