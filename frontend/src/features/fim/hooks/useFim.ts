@@ -157,3 +157,10 @@ export const useFimScan = (wazuhId: string, onFinished: () => void) => {
 
   return { scan: current, loading: remote.loading, error: remote.error, state, problem, start };
 };
+
+// The Files tab's notices. A failed check shows nothing: the notices are a hint, not the tab.
+export const useFimCapabilities = (wazuhId: string) => {
+  const fetchCapabilities = useCallback(() => fimService.capabilities(wazuhId), [wazuhId]);
+  const { data } = useRemote(fetchCapabilities, "Couldn't check what this agent records.");
+  return data;
+};

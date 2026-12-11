@@ -107,3 +107,12 @@ export interface IFimScan {
   startedAt: string | null;
   endedAt: string | null;
 }
+
+// What the agent can record (GET /agents/:id/fim/capabilities). `fallback`: whodata couldn't
+// start (auditd not running), so changes arrive without who made them. `failing` /
+// `not-installed`: config file changes arrive, or will, without the changed lines.
+export interface IFimCapabilities {
+  whodata: 'active' | 'fallback' | 'unknown';
+  diff: 'failing' | 'not-installed' | 'ok' | 'unknown';
+  diffFailure: { eventTime: string; path: string } | null;
+}

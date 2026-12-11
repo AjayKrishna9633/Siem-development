@@ -8,7 +8,7 @@ import { signInAs } from '@/features/agents/test-fixtures.ts';
 import { AgentFilesPanel } from './AgentFilesPanel.tsx';
 import { SCAN_POLL_MS } from '../hooks/useFim.ts';
 import { makeFile } from '../test-fixtures.ts';
-import type { IFimFile, IFimScan } from '../types/fim.types.ts';
+import type { IFimCapabilities, IFimFile, IFimScan } from '../types/fim.types.ts';
 
 const ok = <T,>(data: T) => HttpResponse.json({ statusCode: 200, message: 'ok', data });
 
@@ -18,7 +18,16 @@ const FINISHED: IFimScan = {
 };
 
 // A fake agent 001: its files, its last scan, and what Scan now does.
-const serve = (opts: { files?: IFimFile[]; scan?: IFimScan | null; startStatus?: number } = {}) => {
+const ALL_OK: IFimCapabilities = { whodata: 'active', diff: 'ok', diffFailure: null };
+
+const serve = (
+  opts: {
+    files?: IFimFile[];
+    scan?: IFimScan | null;
+    startStatus?: number;
+    capabilities?: IFimCapabilities | 'error';
+  } = {},
+) => {
   const state = {
     scan: opts.scan === undefined ? FINISHED : opts.scan,
     fileRequests: [] as URLSearchParams[],
@@ -26,6 +35,11 @@ const serve = (opts: { files?: IFimFile[]; scan?: IFimScan | null; startStatus?:
   };
   server.use(
     http.get('*/api/agents/001/fim/last-scan', () => ok(state.scan)),
+    http.get('*/api/agents/001/fim/capabilities', () =>
+      opts.capabilities === 'error'
+        ? HttpResponse.json({ message: 'Wazuh is down' }, { status: 503 })
+        : ok(opts.capabilities ?? ALL_OK),
+    ),
     http.get('*/api/agents/001/fim', ({ request }) => {
       const params = new URL(request.url).searchParams;
       state.fileRequests.push(params);
@@ -135,5 +149,56 @@ describe('AgentFilesPanel', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Scan now' }));
     expect(await screen.findByRole('alert')).toHaveTextContent(/isn't connected/);
     expect(screen.getByRole('button', { name: 'Scan now' })).toBeEnabled();
+  });
+
+  describe('notices about what the agent records', () => {
+    const WHO = /Who made each change isn't recorded/;
+    const LINES = /Config file changes arrive without the changed lines/;
+
+    it('shows nothing while whodata and diffs work, or when the check fails', async () => {
+      signInAs('admin');
+      serve();
+      const { unmount } = renderPanel();
+      expect(await screen.findByText('/etc/hosts')).toBeInTheDocument();
+      expect(screen.queryByRole('note')).not.toBeInTheDocument();
+      unmount();
+
+      serve({ capabilities: 'error' });
+      renderPanel();
+      expect(await screen.findByText('/etc/hosts')).toBeInTheDocument();
+      expect(screen.queryByRole('note')).not.toBeInTheDocument();
+      // The failed check doesn't put an error on the tab either.
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    });
+
+    it('explains both problems to an admin, with the fix', async () => {
+      signInAs('admin');
+      serve({
+        capabilities: {
+          whodata: 'fallback',
+          diff: 'failing',
+          diffFailure: { eventTime: '2026-12-11T15:09:25Z', path: '/etc/crontab' },
+        },
+      });
+      renderPanel();
+      const who = await screen.findByRole('note', { name: WHO });
+      expect(who).toHaveTextContent(/auditd isn't running/);
+      expect(who).toHaveTextContent('systemctl enable --now auditd');
+      const lines = screen.getByRole('note', { name: LINES });
+      expect(lines).toHaveTextContent('/etc/crontab');
+      expect(lines).toHaveTextContent('apt install diffutils');
+    });
+
+    it('tells an analyst what is missing, without the fix', async () => {
+      signInAs('t1_analyst');
+      serve({ capabilities: { whodata: 'fallback', diff: 'not-installed', diffFailure: null } });
+      renderPanel();
+      const who = await screen.findByRole('note', { name: WHO });
+      expect(who).not.toHaveTextContent('auditd (');
+      expect(who).not.toHaveTextContent('systemctl');
+      const missing = screen.getByRole('note', { name: /will likely arrive without/ });
+      expect(missing).toHaveTextContent(/no diffutils/);
+      expect(missing).not.toHaveTextContent('apt install');
+    });
   });
 });

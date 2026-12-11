@@ -7,7 +7,8 @@ import { ListToolbar } from '@/components/common/ListToolbar.tsx';
 import { TableStatusRow } from '@/components/common/TableStatusRow.tsx';
 import { RelativeTime } from '@/components/common/RelativeTime.tsx';
 import { useAuthStore, can } from '@/features/auth';
-import { useAgentFiles, useFimScan } from '../hooks/useFim.ts';
+import { useAgentFiles, useFimCapabilities, useFimScan } from '../hooks/useFim.ts';
+import { FimCapabilityNotices } from './FimCapabilityNotices.tsx';
 import { formatBytes } from '../utils/fim.ts';
 import type { IFimScan } from '../types/fim.types.ts';
 
@@ -24,6 +25,7 @@ export const AgentFilesPanel: React.FC<{ agentId: string }> = ({ agentId }) => {
   const [refreshKey, setRefreshKey] = useState(0);
   const files = useAgentFiles(agentId, refreshKey);
   const scan = useFimScan(agentId, () => setRefreshKey((k) => k + 1));
+  const capabilities = useFimCapabilities(agentId);
   const rows = files.data?.items ?? [];
 
   const status = (() => {
@@ -41,6 +43,7 @@ export const AgentFilesPanel: React.FC<{ agentId: string }> = ({ agentId }) => {
 
   return (
     <div>
+      <FimCapabilityNotices capabilities={capabilities} showFix={can(user, 'agents.manage')} />
       <div className="flex flex-wrap items-center gap-3 border-b border-line px-4 py-3 text-sm">
         <span className="text-muted">Last scan:</span>
         {scan.state === 'scanning' || (last?.startedAt && !last.endedAt) ? (
