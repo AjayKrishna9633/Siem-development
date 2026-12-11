@@ -37,6 +37,11 @@ export interface IListEnrollmentLinksInput {
   actor: IActor;
 }
 
+export interface IRemoveAgentInput {
+  actor: IActor;
+  wazuhId: string;
+}
+
 export interface IRevokeEnrollmentLinkInput {
   actor: IActor;
   id: string;

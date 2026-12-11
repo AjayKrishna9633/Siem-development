@@ -105,6 +105,7 @@ import { CheckEnrollmentUseCase } from '../../application/use-cases/agents/check
 import { CreateEnrollmentLinkUseCase } from '../../application/use-cases/agents/create-enrollment-link.usecase.ts';
 import { ListEnrollmentLinksUseCase } from '../../application/use-cases/agents/list-enrollment-links.usecase.ts';
 import { RevokeEnrollmentLinkUseCase } from '../../application/use-cases/agents/revoke-enrollment-link.usecase.ts';
+import { RemoveAgentUseCase } from '../../application/use-cases/agents/remove-agent.usecase.ts';
 import { TypeOrmPendingAgentRepository } from '../database/repositories/pending-agent.repository.ts';
 import { SyncPendingAgentsUseCase } from '../../application/use-cases/agents/sync-pending-agents.usecase.ts';
 import { ReissueEnrollmentLinkUseCase } from '../../application/use-cases/agents/reissue-enrollment-link.usecase.ts';
@@ -197,7 +198,10 @@ container.bind(TYPES.SessionService).to(RefreshSessionService);
 container.bind(TYPES.AuthTokenService).to(AuthTokenService);
 container.bind(TYPES.AuthMailer).to(AuthMailer);
 container.bind(TYPES.VerificationCodeService).to(VerificationCodeService);
-container.bind(TYPES.SecurityMailer).to(SecurityMailer);
+// Tests bind a fake first to see the notices.
+if (!container.isBound(TYPES.SecurityMailer)) {
+  container.bind(TYPES.SecurityMailer).to(SecurityMailer);
+}
 container.bind(TYPES.OpaqueTokenService).to(OpaqueTokenService);
 container.bind(TYPES.RequestContextProvider).to(AsyncRequestContext);
 container.bind(TYPES.AuditService).to(AuditService);
@@ -310,6 +314,7 @@ container.bind(TYPES.PendingAgentRepository).to(TypeOrmPendingAgentRepository);
 container.bind(TYPES.CreateEnrollmentLinkUseCase).to(CreateEnrollmentLinkUseCase);
 container.bind(TYPES.ListEnrollmentLinksUseCase).to(ListEnrollmentLinksUseCase);
 container.bind(TYPES.RevokeEnrollmentLinkUseCase).to(RevokeEnrollmentLinkUseCase);
+container.bind(TYPES.RemoveAgentUseCase).to(RemoveAgentUseCase);
 // Tests bind a clock they can move before importing the app.
 if (!container.isBound(TYPES.Clock)) container.bind(TYPES.Clock).to(SystemClock);
 container.bind(TYPES.SyncPendingAgentsUseCase).to(SyncPendingAgentsUseCase);

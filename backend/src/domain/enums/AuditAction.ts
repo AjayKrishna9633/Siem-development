@@ -27,6 +27,7 @@ export enum AuditAction {
   AGENT_COLLECTION_BASELINE_APPLIED = 'agent.collection_baseline.applied',
   AGENT_FIM_SCAN_REQUESTED = 'agent.fim_scan.requested',
   AGENT_FIM_SETTINGS_CHANGED = 'agent.fim_settings.changed',
+  AGENT_REMOVED = 'agent.removed',
   // Written by the enrollment service, through enroll_record_attempt() only.
   ENROLL_PAGE_OPENED = 'agent.enroll.page_opened',
   ENROLL_SCRIPT_DOWNLOADED = 'agent.enroll.script_downloaded',

@@ -1,4 +1,4 @@
-import type { IAgent } from '../../../../domain/types/agent.types.ts';
+import type { IAgent, IAgentDetail } from '../../../../domain/types/agent.types.ts';
 import type { IEnrollmentLinkSummary } from '../../../../domain/types/pending-agent.types.ts';
 import type {
   ICreatedEnrollmentLink,
@@ -38,6 +38,15 @@ export const toAgentDto = (agent: IAgent): IAgentDto => ({
   groups: agent.groups,
   registeredAt: isoOrNull(agent.registeredAt),
   lastKeepAliveAt: isoOrNull(agent.lastKeepAliveAt),
+});
+
+export interface IAgentDetailDto extends IAgentDto {
+  installedWithLink: boolean;
+}
+
+export const toAgentDetailDto = (agent: IAgentDetail): IAgentDetailDto => ({
+  ...toAgentDto(agent),
+  installedWithLink: agent.installedWithLink,
 });
 
 export const toEnrollCommandDto = (result: IEnrollCommandResult): IEnrollCommandDto => ({

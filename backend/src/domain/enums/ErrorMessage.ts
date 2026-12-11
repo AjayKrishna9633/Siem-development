@@ -70,6 +70,8 @@ export enum ErrorMessage {
   TOO_MANY_INVENTORY_REQUESTS = 'Too many inventory requests. Wait a minute and try again',
   AGENT_NOT_ACTIVE = "The agent isn't connected, so it can't scan now. It scans when it reconnects",
   TOO_MANY_FIM_SCANS = 'Too many scan requests. Wait a minute and try again',
+  AGENT_IS_MANAGER = "Agent 000 is the Wazuh manager itself and can't be removed",
+  TOO_MANY_AGENT_REMOVALS = 'Too many agent removals. Wait a minute and try again',
   TOO_MANY_EVENT_REQUESTS = 'Too many event requests. Wait a minute and try again',
   EVENT_NOT_FOUND = 'This event does not exist. It may be older than the retention period',
   FIM_CHANGE_NOT_FOUND = 'This file change does not exist. It may be older than the retention period',

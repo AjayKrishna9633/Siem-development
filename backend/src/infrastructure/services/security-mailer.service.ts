@@ -1,7 +1,10 @@
 import { injectable, inject } from 'inversify';
 import TYPES from '../../domain/constants/types.ts';
 import type { IEmailService } from '../../application/interfaces/services/email.service.interface.ts';
-import type { ISecurityMailer } from '../../application/interfaces/services/security-mailer.interface.ts';
+import type {
+  IAgentRemovedNotice,
+  ISecurityMailer,
+} from '../../application/interfaces/services/security-mailer.interface.ts';
 import type { VerificationPurpose } from '../../application/interfaces/services/verification-code.service.interface.ts';
 import { AppError } from '../../domain/errors/AppError.ts';
 import { AppErrorCode } from '../../domain/enums/AppErrorCode.ts';
@@ -74,6 +77,24 @@ export class SecurityMailer implements ISecurityMailer {
       footnote:
         'Wasn\'t you? Use "Forgot passphrase" on the sign-in page right away and contact your administrator.',
     });
+  }
+
+  async notifyAgentRemoved(input: IAgentRemovedNotice): Promise<boolean> {
+    const { agent } = input;
+    const { delivered } = await this.send(input.to, `SIEMple: agent ${agent.name} was removed`, {
+      eyebrow: 'Agent removed',
+      heading: `Agent ${agent.name} was removed`,
+      paragraphs: [
+        `Hi ${input.username}, ${input.removedBy} removed the agent ${agent.name} (ID ${agent.wazuhId}) from SIEMple at ${input.removedAt.toISOString()}.`,
+        `IP address: ${agent.ip ?? 'unknown'}. Operating system: ${agent.os ?? 'unknown'}. Status when removed: ${agent.status}.`,
+        input.mayReturn
+          ? 'It was installed with the install command, so it registers again by itself unless its software is uninstalled from the host.'
+          : 'It was installed from a one-time link, so it cannot register again by itself.',
+        'Its events and file changes stay in SIEMple until normal retention. The Audit Log has the details.',
+      ],
+      footnote: "Didn't expect this? Check the Audit Log and contact the admin who removed it.",
+    });
+    return delivered;
   }
 
   async notifyEmailChanged(input: {

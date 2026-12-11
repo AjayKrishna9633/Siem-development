@@ -7,9 +7,11 @@ import type {
   IListAgentGroupsInput,
   IListAgentsInput,
   IGetAgentInput,
+  IRemoveAgentInput,
   IGetAgentInventoryInput,
 } from '../../dtos/agent/request/agent-request.dto.ts';
-import type { IAgent } from '../../../domain/types/agent.types.ts';
+import type { IAgent, IAgentDetail } from '../../../domain/types/agent.types.ts';
+import type { IRemovedAgent } from '../../types/use-case/agent-removal.types.ts';
 import type { IInventoryResult } from '../../types/use-case/agent-inventory.types.ts';
 import type { IEnrollmentLinkSummary } from '../../../domain/types/pending-agent.types.ts';
 import type {
@@ -56,7 +58,11 @@ export interface IReissueEnrollmentLinkUseCase {
 }
 
 export interface IGetAgentUseCase {
-  execute(input: IGetAgentInput): Promise<IAgent>;
+  execute(input: IGetAgentInput): Promise<IAgentDetail>;
+}
+
+export interface IRemoveAgentUseCase {
+  execute(input: IRemoveAgentInput): Promise<IRemovedAgent>;
 }
 
 export interface IGetAgentInventoryUseCase {

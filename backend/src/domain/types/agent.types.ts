@@ -13,3 +13,9 @@ export interface IAgent {
   registeredAt: Date | null;
   lastKeepAliveAt: Date | null;
 }
+
+// The detail page's agent: what Wazuh reports, plus whether SIEMple installed it from a one-time
+// link (enrollment switched off, so it can't register again by itself after removal).
+export interface IAgentDetail extends IAgent {
+  installedWithLink: boolean;
+}
