@@ -7,6 +7,7 @@ export interface IPartitionMaintenanceResult {
   // Days (YYYY-MM-DD) whose partition this run created or dropped.
   created: string[];
   dropped: string[];
+  alertLinksPurged: number;
 }
 
 // Filters for the events list. from and to are always set by the use case.

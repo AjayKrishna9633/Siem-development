@@ -9,6 +9,7 @@ import type {
 class FakePartitions implements IEventPartitionRepository {
   days = new Set<string>();
   dropped: string[] = [];
+  purgedBefore: string[] = [];
   constructor(days: string[] = []) {
     for (const d of days) this.days.add(d);
   }
@@ -27,6 +28,10 @@ class FakePartitions implements IEventPartitionRepository {
     const day = `${name.slice(-8, -4)}-${name.slice(-4, -2)}-${name.slice(-2)}`;
     this.days.delete(day);
     this.dropped.push(name);
+  }
+  async purgeAlertLinksBefore(day: string): Promise<number> {
+    this.purgedBefore.push(day);
+    return 0;
   }
 }
 
@@ -48,6 +53,7 @@ describe('MaintainEventPartitionsUseCase', () => {
     expect(await run(partitions, 90, '2026-12-05T08:00:00Z')).toEqual({
       created: [],
       dropped: [],
+      alertLinksPurged: 0,
     });
   });
 
@@ -56,6 +62,7 @@ describe('MaintainEventPartitionsUseCase', () => {
     const partitions = new FakePartitions(['2026-11-30', '2026-12-01', '2026-12-02', '2026-12-04']);
     const result = await run(partitions, 3, '2026-12-05T08:00:00Z');
     expect(result.dropped).toEqual(['2026-11-30', '2026-12-01']);
+    expect(partitions.purgedBefore).toEqual(['2026-12-02']);
     expect([...partitions.days].sort()).toEqual([
       '2026-12-02',
       '2026-12-04',

@@ -1,4 +1,5 @@
 import { AlertSeverity } from '../enums/AlertSeverity.ts';
+import type { AlertChannel, IAlertSettings } from '../types/alert.types.ts';
 
 const NOTIFIED_SEVERITIES: readonly AlertSeverity[] = [AlertSeverity.HIGH, AlertSeverity.CRITICAL];
 
@@ -19,4 +20,13 @@ export const NOTIFY_RETRY_MINUTES: readonly number[] = [1, 5, 15];
 export const nextAttemptAt = (attempts: number, now: Date): Date | null => {
   const minutes = NOTIFY_RETRY_MINUTES[attempts - 1];
   return minutes === undefined ? null : new Date(now.getTime() + minutes * 60_000);
+};
+
+export const enabledChannels = (settings: IAlertSettings): AlertChannel[] => {
+  const channels: AlertChannel[] = [];
+  if (settings.emailEnabled && settings.emailRecipients.length > 0) channels.push('email');
+  if (settings.telegramEnabled && settings.telegramTokenSet && settings.telegramChatId) {
+    channels.push('telegram');
+  }
+  return channels;
 };

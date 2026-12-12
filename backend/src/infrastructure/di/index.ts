@@ -110,6 +110,10 @@ import { TypeOrmPendingAgentRepository } from '../database/repositories/pending-
 import { SyncPendingAgentsUseCase } from '../../application/use-cases/agents/sync-pending-agents.usecase.ts';
 import { ReissueEnrollmentLinkUseCase } from '../../application/use-cases/agents/reissue-enrollment-link.usecase.ts';
 import { PendingAgentSyncJob } from '../jobs/pending-agent-sync.job.ts';
+import { AlertCreationJob } from '../jobs/alert-creation.job.ts';
+import { PostgresAlertCreationRepository } from '../database/repositories/alert-creation.repository.ts';
+import { TypeOrmAlertSettingsRepository } from '../database/repositories/alert-settings.repository.ts';
+import { ProcessAlertEventsUseCase } from '../../application/use-cases/alerts/process-alert-events.usecase.ts';
 import { SystemClock } from '../services/system-clock.ts';
 import { PostgresEventPartitionRepository } from '../database/repositories/event-partition.repository.ts';
 import { MaintainEventPartitionsUseCase } from '../../application/use-cases/events/maintain-event-partitions.usecase.ts';
@@ -320,6 +324,10 @@ if (!container.isBound(TYPES.Clock)) container.bind(TYPES.Clock).to(SystemClock)
 container.bind(TYPES.SyncPendingAgentsUseCase).to(SyncPendingAgentsUseCase);
 container.bind(TYPES.ReissueEnrollmentLinkUseCase).to(ReissueEnrollmentLinkUseCase);
 container.bind(TYPES.PendingAgentSyncJob).to(PendingAgentSyncJob).inSingletonScope();
+container.bind(TYPES.AlertCreationRepository).to(PostgresAlertCreationRepository);
+container.bind(TYPES.AlertSettingsRepository).to(TypeOrmAlertSettingsRepository);
+container.bind(TYPES.ProcessAlertEventsUseCase).to(ProcessAlertEventsUseCase);
+container.bind(TYPES.AlertCreationJob).to(AlertCreationJob).inSingletonScope();
 
 // Agent events: daily partitions of security_events, kept for EVENTS_RETENTION_DAYS.
 container.bind(TYPES.EventPartitionRepository).to(PostgresEventPartitionRepository);
@@ -382,6 +390,7 @@ export const emailSettingsController = container.get<EmailSettingsController>(
 export const healthController = container.get<HealthController>(TYPES.HealthController);
 export const agentsController = container.get<AgentsController>(TYPES.AgentsController);
 export const pendingAgentSyncJob = container.get<PendingAgentSyncJob>(TYPES.PendingAgentSyncJob);
+export const alertCreationJob = container.get<AlertCreationJob>(TYPES.AlertCreationJob);
 export const eventPartitionJob = container.get<EventPartitionJob>(TYPES.EventPartitionJob);
 export const collectionBaselineJob = container.get<CollectionBaselineJob>(
   TYPES.CollectionBaselineJob,
