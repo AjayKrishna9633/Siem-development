@@ -16,6 +16,20 @@ export interface IAgent {
   lastKeepAliveAt: string | null;
 }
 
+// GET /api/agents/:id adds how the agent was installed: one from a one-time link can't register
+// again after removal; one installed with the install command can.
+export interface IAgentDetail extends IAgent {
+  installedWithLink: boolean;
+}
+
+export interface IRemovedAgent {
+  wazuhId: string;
+  name: string;
+  installedWithLink: boolean;
+  // How many admins were emailed about it.
+  notified: number;
+}
+
 export interface IEnrollCommandRequest {
   os: AgentOs;
   arch?: AgentArch;

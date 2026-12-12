@@ -8,6 +8,7 @@ import { Tag } from '@/components/ui/Badge.tsx';
 import { EmptyState } from '@/components/ui/Misc.tsx';
 import { LocalTime } from '@/components/common/LocalTime.tsx';
 import { useRemote } from '@/hooks/useRemote.ts';
+import { can, useAuthStore } from '@/features/auth';
 import { agentsService } from '../api/agentsApi.ts';
 import { AgentStatusBadge } from '../components/AgentStatusBadge.tsx';
 import { Facts, type IFact } from '../components/detail/Facts.tsx';
@@ -16,6 +17,7 @@ import { InventoryListTab } from '../components/detail/InventoryListTab.tsx';
 import { NetworkTab } from '../components/detail/NetworkTab.tsx';
 import { NoInventory } from '../components/detail/NoInventory.tsx';
 import { OverviewTab } from '../components/detail/OverviewTab.tsx';
+import { AgentDangerZone } from '../components/detail/AgentDangerZone.tsx';
 import { AgentEventsPanel } from '@/features/events';
 import { AgentFilesPanel } from '@/features/fim';
 import {
@@ -131,6 +133,7 @@ const TabPanel: React.FC<{ agent: IAgent; tab: TabKey }> = ({ agent, tab }) => {
 export const AgentDetailPage: React.FC = () => {
   const { id = '' } = useParams();
   const [params, setParams] = useSearchParams();
+  const user = useAuthStore((s) => s.user);
 
   const fetchAgent = useCallback(() => agentsService.get(id), [id]);
   const { data: agent, loading, error, reload } = useRemote(fetchAgent, "Couldn't load the agent.");
@@ -234,6 +237,8 @@ export const AgentDetailPage: React.FC = () => {
           )}
         </div>
       </Panel>
+
+      {can(user, 'agents.manage') && <AgentDangerZone agent={agent} />}
     </Page>
   );
 };

@@ -9,6 +9,9 @@ interface IConfirmDialogProps {
   children: React.ReactNode;
   confirmLabel: string;
   tone?: 'danger' | 'primary';
+  size?: 'sm' | 'md';
+  // Keeps the confirm button off until the dialog's own check passes (e.g. a typed name).
+  confirmDisabled?: boolean;
   onConfirm: () => void | Promise<void>;
   onCancel: () => void;
 }
@@ -18,6 +21,8 @@ export const ConfirmDialog: React.FC<IConfirmDialogProps> = ({
   children,
   confirmLabel,
   tone = 'danger',
+  size = 'sm',
+  confirmDisabled = false,
   onConfirm,
   onCancel,
 }) => {
@@ -34,7 +39,7 @@ export const ConfirmDialog: React.FC<IConfirmDialogProps> = ({
 
   return (
     <Modal
-      size="sm"
+      size={size}
       title={title}
       onClose={busy ? () => undefined : onCancel}
       icon={
@@ -58,7 +63,7 @@ export const ConfirmDialog: React.FC<IConfirmDialogProps> = ({
         <Button
           variant={tone === 'danger' ? 'danger' : 'primary'}
           onClick={() => void confirm()}
-          disabled={busy}
+          disabled={busy || confirmDisabled}
         >
           {busy ? 'Working…' : confirmLabel}
         </Button>
