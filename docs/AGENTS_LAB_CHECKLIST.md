@@ -342,9 +342,9 @@ You need two test agents: one installed with **Install command** and one from a 
 
 ## 15. Alert queue and notifications
 
-You need a connected Linux agent with SSH (or a Windows agent with RDP), a Telegram bot (from @BotFather) with a chat it has joined, and email set up under Settings → Email. Wazuh's brute-force rules are level 10, which SIEMple treats as **medium**, and only high and critical alerts are announced. So the first check is that a brute force makes one silent alert, then a lab rule raises it to level 12 to test the message.
+You need a connected Linux agent with SSH (or a Windows agent with RDP), a Telegram bot (from @BotFather) with a chat it has joined, and email set up under Settings → Email. Wazuh's brute-force rules are level 10, which SIEMple treats as **medium**, and by default only high and critical alerts are announced. So the first check is that a brute force makes one silent alert, then **Notify from** is lowered to medium to test the message.
 
-- [ ] **Settings.** As an admin open **Settings → Alerts**. Leave the level at 10, window 15, cooldown 30. Turn on Telegram, paste the bot token and the chat id, add your address under email, and save. Press **Send test notification**.
+- [ ] **Settings.** As an admin open **Settings → Alerts**. Leave the level at 10, window 15, cooldown 30 and Notify from at High. Turn on Telegram, paste the bot token and the chat id, add your address under email, and save. Press **Send test notification**.
 
   _Expected:_ both channels say sent; the Telegram chat and the inbox each get a test message. The token field now shows as saved and is never shown again; **Audit Log** has _Changed alert settings_ without the token, and the test. As a Tier 1 or Tier 2 analyst, **Settings → Alerts** isn't offered.
 
@@ -352,20 +352,9 @@ You need a connected Linux agent with SSH (or a Windows agent with RDP), a Teleg
 
   _Expected:_ within about 10 seconds of Wazuh's brute-force rule (5712 or 5763 for SSH, 60204 for Windows), **Alerts** shows **one** medium alert for that rule and agent, whose count grows as you repeat the attempts. No Telegram message or email. The single failures (level 5) make no alert.
 
-- [ ] **A high brute force sends one message.** On the Wazuh manager add a lab rule to `/var/ossec/etc/rules/local_rules.xml` that raises the rule you saw to 12, then restart the manager:
+- [ ] **A brute force sends one message.** Set **Notify from** to Medium and save. Resolve the alert from the last step, wait out the 30-minute cooldown (or set it to 0 for this step), then repeat the brute force, and again five minutes later.
 
-  ```xml
-  <group name="lab,">
-    <rule id="100900" level="12">
-      <if_sid>5712</if_sid>
-      <description>Lab: sshd brute force raised to 12 to test SIEMple alerts</description>
-    </rule>
-  </group>
-  ```
-
-  Repeat the brute force, then again five minutes later.
-
-  _Expected:_ one new **high** alert for rule 100900, which keeps growing with the second round, and **exactly one** Telegram message and one email for it, each linking to the alert. Remove the lab rule and restart the manager afterwards.
+  _Expected:_ one new medium alert, which keeps growing with the second round, and **exactly one** Telegram message and one email for it, each linking to the alert. **Audit Log** shows the Notify from change as `high` → `medium`. Put the cooldown back to 30.
 
 - [ ] **Triage.** Open the alert. As Tier 1: Acknowledge, assign it to yourself, add a note, then Escalate.
 
@@ -375,7 +364,7 @@ You need a connected Linux agent with SSH (or a Windows agent with RDP), a Teleg
 
   _Expected:_ a new alert opens (the old one stays resolved), with no second message, because of the cooldown.
 
-- [ ] **Telegram down.** Change the chat id to one the bot isn't in, save, and trigger the lab rule again.
+- [ ] **Telegram down.** Change the chat id to one the bot isn't in, save, and repeat the brute force after the cooldown.
 
   _Expected:_ the alert still appears at once. The API log has "Alert notification not delivered" with the alert id and channel, never the token; it gives up after about 20 minutes.
 
