@@ -42,6 +42,7 @@ const statusByCode: Record<AppErrorCode, number> = {
   [AppErrorCode.AGENT_MANAGER_UNAVAILABLE]: HttpStatusCode.SERVICE_UNAVAILABLE,
   [AppErrorCode.AGENT_NOT_FOUND]: HttpStatusCode.NOT_FOUND,
   [AppErrorCode.AGENT_NOT_ACTIVE]: HttpStatusCode.CONFLICT,
+  [AppErrorCode.AGENT_IS_MANAGER]: HttpStatusCode.BAD_REQUEST,
   [AppErrorCode.EVENT_NOT_FOUND]: HttpStatusCode.NOT_FOUND,
   [AppErrorCode.FIM_CHANGE_NOT_FOUND]: HttpStatusCode.NOT_FOUND,
   [AppErrorCode.ENROLLMENT_LINK_NOT_FOUND]: HttpStatusCode.NOT_FOUND,

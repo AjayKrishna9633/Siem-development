@@ -45,6 +45,9 @@ export function agentsRoutes(
   const inventoryLimiter = createUserRateLimiter(120, 60, ErrorMessage.TOO_MANY_INVENTORY_REQUESTS);
   router.get('/:id', canView, inventoryLimiter, controller.get);
   router.get('/:id/inventory/:section', canView, inventoryLimiter, controller.inventory);
+  // Removing an agent: admins, with a small budget like the other admin actions.
+  const removeLimiter = createUserRateLimiter(10, 60, ErrorMessage.TOO_MANY_AGENT_REMOVALS);
+  router.delete('/:id', canManage, removeLimiter, controller.remove);
 
   // File integrity: what the agent's FIM tracks, its last scan (read under the inventory budget)
   // and Scan now (admins, and a small budget of its own: each one makes the agent rescan).

@@ -28,6 +28,7 @@ export enum SuccessMessage {
   AGENTS_FETCHED = 'Agents retrieved successfully',
   AGENT_GROUPS_FETCHED = 'Agent groups retrieved successfully',
   AGENT_FETCHED = 'Agent retrieved successfully',
+  AGENT_REMOVED = 'Agent removed',
   AGENT_INVENTORY_FETCHED = 'Agent inventory retrieved successfully',
   EVENTS_FETCHED = 'Events retrieved successfully',
   EVENT_FETCHED = 'Event retrieved successfully',

@@ -17,6 +17,7 @@ import {
 } from '../validators/agents.schema.ts';
 import { toInventoryDto } from '../../application/dtos/agent/response/agent-inventory-response.dto.ts';
 import {
+  toAgentDetailDto,
   toAgentDto,
   toCreatedEnrollmentLinkDto,
   toEnrollCommandDto,
@@ -34,6 +35,7 @@ import type {
   IRevokeEnrollmentLinkUseCase,
   IGetAgentUseCase,
   IGetAgentInventoryUseCase,
+  IRemoveAgentUseCase,
 } from '../../application/interfaces/use-cases/agents.interface.ts';
 
 @injectable()
@@ -56,6 +58,7 @@ export class AgentsController {
     @inject(TYPES.GetAgentUseCase) private readonly _agent: IGetAgentUseCase,
     @inject(TYPES.GetAgentInventoryUseCase)
     private readonly _inventory: IGetAgentInventoryUseCase,
+    @inject(TYPES.RemoveAgentUseCase) private readonly _remove: IRemoveAgentUseCase,
   ) {}
 
   list = catchAsync(async (req: Request, res: Response): Promise<void> => {
@@ -72,7 +75,9 @@ export class AgentsController {
     const agent = await this._agent.execute({ actor: actorFrom(req), wazuhId: id });
     res
       .status(HttpStatusCode.OK)
-      .json(new ApiResponse(HttpStatusCode.OK, toAgentDto(agent), SuccessMessage.AGENT_FETCHED));
+      .json(
+        new ApiResponse(HttpStatusCode.OK, toAgentDetailDto(agent), SuccessMessage.AGENT_FETCHED),
+      );
   });
 
   inventory = catchAsync(async (req: Request, res: Response): Promise<void> => {
@@ -193,6 +198,15 @@ export class AgentsController {
           SuccessMessage.ENROLLMENT_LINK_REISSUED,
         ),
       );
+  });
+
+  // DELETE /api/agents/:id: admins only, audited, and the other admins are emailed.
+  remove = catchAsync(async (req: Request, res: Response): Promise<void> => {
+    const { id } = agentParamsSchema.parse(req.params);
+    const removed = await this._remove.execute({ actor: actorFrom(req), wazuhId: id });
+    res
+      .status(HttpStatusCode.OK)
+      .json(new ApiResponse(HttpStatusCode.OK, removed, SuccessMessage.AGENT_REMOVED));
   });
 
   revokeEnrollmentLink = catchAsync(async (req: Request, res: Response): Promise<void> => {

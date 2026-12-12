@@ -47,6 +47,14 @@ export class TypeOrmUserRepository
     return this.mapper.toDomain(model);
   }
 
+  async findActiveByRole(role: UserRole): Promise<User[]> {
+    const models = await this.repository.find({
+      where: { role, status: UserStatus.ACTIVE },
+      order: { createdAt: 'ASC' },
+    });
+    return models.map((model) => this.mapper.toDomain(model));
+  }
+
   async findAll(): Promise<User[]> {
     const models = await this.repository.find({ order: { createdAt: 'DESC' } });
     return models.map((model) => this.mapper.toDomain(model));

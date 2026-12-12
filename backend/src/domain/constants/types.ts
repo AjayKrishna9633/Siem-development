@@ -43,6 +43,7 @@ const TYPES = {
   CreateEnrollmentLinkUseCase: Symbol.for('CreateEnrollmentLinkUseCase'),
   ListEnrollmentLinksUseCase: Symbol.for('ListEnrollmentLinksUseCase'),
   RevokeEnrollmentLinkUseCase: Symbol.for('RevokeEnrollmentLinkUseCase'),
+  RemoveAgentUseCase: Symbol.for('RemoveAgentUseCase'),
   PendingAgentRepository: Symbol.for('PendingAgentRepository'),
   EnrollKeyCipher: Symbol.for('EnrollKeyCipher'),
   EnrollmentLinkConfig: Symbol.for('EnrollmentLinkConfig'),

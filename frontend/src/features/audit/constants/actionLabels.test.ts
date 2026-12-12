@@ -31,6 +31,7 @@ const BACKEND_ACTIONS = [
   'agent.collection_baseline.applied',
   'agent.fim_scan.requested',
   'agent.fim_settings.changed',
+  'agent.removed',
   'agent.enroll.page_opened',
   'agent.enroll.script_downloaded',
   'agent.enroll.refused_unknown',

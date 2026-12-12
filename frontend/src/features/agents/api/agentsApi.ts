@@ -6,6 +6,8 @@ import type {
   IEnrollmentLink,
   IEnrollmentLinkRequest,
   IAgent,
+  IAgentDetail,
+  IRemovedAgent,
   IEnrollCommand,
   IEnrollCommandRequest,
   IEnrollmentCheck,
@@ -80,9 +82,9 @@ export const agentsService = {
   },
 
   // Null when Wazuh has no such agent (404), so the page can say so instead of showing an error.
-  async get(wazuhId: string): Promise<IAgent | null> {
+  async get(wazuhId: string): Promise<IAgentDetail | null> {
     try {
-      const res = await api.get<IApiResponse<IAgent>>(
+      const res = await api.get<IApiResponse<IAgentDetail>>(
         `/agents/${encodeURIComponent(wazuhId)}`,
         INLINE_ERRORS,
       );
@@ -91,6 +93,15 @@ export const agentsService = {
       if (axios.isAxiosError(err) && err.response?.status === 404) return null;
       throw err;
     }
+  },
+
+  // Admins only. The agent software stays on the host.
+  async remove(wazuhId: string): Promise<IRemovedAgent> {
+    const res = await api.delete<IApiResponse<IRemovedAgent>>(
+      `/agents/${encodeURIComponent(wazuhId)}`,
+      INLINE_ERRORS,
+    );
+    return res.data.data;
   },
 
   async hardware(wazuhId: string): Promise<IAgentHardware | null> {

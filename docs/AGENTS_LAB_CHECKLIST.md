@@ -315,6 +315,31 @@ Changes to watched files should reach **File integrity** within seconds. Run thi
 
   _Expected:_ each narrows the list and is kept in the URL; the relative path is refused with a hint and not sent.
 
+## 14. Remove an agent
+
+You need two test agents: one installed with **Install command** and one from a one-time link (section 10). Watch each agent's log while you remove it: `sudo tail -f /var/ossec/logs/ossec.log` on Linux, `Get-Content 'C:\Program Files (x86)\ossec-agent\ossec.log' -Wait -Tail 20` on Windows.
+
+- [ ] **Access.** As a Tier 1 analyst open an agent: no **Danger zone**. As an admin it's at the bottom of the page.
+- [ ] **Dialog.** Press **Remove agent** on the connected command-installed agent.
+
+  _Expected:_ the red "connected and sending events now" warning; the orange note that it registers again unless uninstalled; the uninstall command for its OS. **Remove agent** stays off until the name is typed exactly.
+
+- [ ] **Command-installed agent comes back.** Remove it _without_ uninstalling.
+
+  _Expected:_ back on Agents with a toast, and the agent is gone. Its log shows the manager refusing the old key, then a key request to port 1515 and a new key received; within about a minute the Agents list has the same name with a **new ID**. **Audit Log** has _Removed an agent_ with the old ID, IP, OS and status. Every admin with an active account gets an email `SIEMple: agent <name> was removed` (if email is set up). Clean up: run the uninstall command from the dialog on the host, then remove the new agent.
+
+- [ ] **Link-installed agent stays gone.** Remove the link-installed agent without uninstalling.
+
+  _Expected:_ the dialog said it can't register again. Its log keeps reporting that the manager refused it, no new agent appears, and the link is no longer under **Pending links**. Clean up by uninstalling it.
+
+- [ ] **History is kept.** Open **Events** and **File integrity** filtered to a removed agent's old ID.
+
+  _Expected:_ its events and file changes from before the removal are still there.
+
+- [ ] **Refusals.** With the manager stopped (`docker stop` the Wazuh manager), try to remove an agent, then start it again.
+
+  _Expected:_ the dialog says SIEMple can't reach the Wazuh manager and stays open; nothing is removed or audited.
+
 ## When you're done
 
 To uninstall the lab agents again: Settings → Apps → **Wazuh Agent** → Uninstall. Revoke any links still under **Pending links**.
