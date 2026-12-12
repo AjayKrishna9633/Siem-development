@@ -6,6 +6,7 @@ export interface IAlertSettingsUpdate {
   minLevel: number;
   groupWindowMinutes: number;
   notifyCooldownMinutes: number;
+  notifyMinSeverity: AlertSeverity;
   emailEnabled: boolean;
   emailRecipients: string[];
   telegramEnabled: boolean;

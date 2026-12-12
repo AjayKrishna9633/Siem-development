@@ -40,6 +40,7 @@ const settings: IAlertSettings = {
   minLevel: 10,
   groupWindowMinutes: 15,
   notifyCooldownMinutes: 30,
+  notifyMinSeverity: AlertSeverity.HIGH,
   emailEnabled: true,
   emailRecipients: ['a@example.com', 'b@example.com'],
   telegramEnabled: true,

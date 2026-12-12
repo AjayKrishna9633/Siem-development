@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { ALERT_LIMITS } from '../../domain/constants/alerts.ts';
+import { AlertSeverity } from '../../domain/enums/AlertSeverity.ts';
 import { emailField } from './common.schema.ts';
 
 const int = (label: string, min: number, max: number) =>
@@ -34,6 +35,7 @@ export const updateAlertSettingsSchema = z.strictObject({
     ALERT_LIMITS.MAX_GROUP_WINDOW_MINUTES,
   ),
   notifyCooldownMinutes: int('notifyCooldownMinutes', 0, ALERT_LIMITS.MAX_NOTIFY_COOLDOWN_MINUTES),
+  notifyMinSeverity: z.enum(AlertSeverity, 'notifyMinSeverity is low, medium, high or critical'),
   emailEnabled: z.boolean('emailEnabled is true or false'),
   emailRecipients: z
     .array(emailField)

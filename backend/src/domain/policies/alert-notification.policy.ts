@@ -1,10 +1,15 @@
 import { AlertSeverity } from '../enums/AlertSeverity.ts';
 import type { AlertChannel, IAlertSettings } from '../types/alert.types.ts';
 
-const NOTIFIED_SEVERITIES: readonly AlertSeverity[] = [AlertSeverity.HIGH, AlertSeverity.CRITICAL];
+const SEVERITY_ORDER: readonly AlertSeverity[] = [
+  AlertSeverity.LOW,
+  AlertSeverity.MEDIUM,
+  AlertSeverity.HIGH,
+  AlertSeverity.CRITICAL,
+];
 
-export const isNotifiedSeverity = (severity: AlertSeverity): boolean =>
-  NOTIFIED_SEVERITIES.includes(severity);
+export const isNotifiedSeverity = (severity: AlertSeverity, minimum: AlertSeverity): boolean =>
+  SEVERITY_ORDER.indexOf(severity) >= SEVERITY_ORDER.indexOf(minimum);
 
 // Per rule and agent: a rule that keeps reopening isn't announced again within the cooldown.
 export const isWithinCooldown = (

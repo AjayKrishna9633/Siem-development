@@ -52,7 +52,12 @@ describe('alert tables', () => {
   afterAll(closeDatabase);
 
   it('starts the creation cursor at the newest event, so history is not alerted', async () => {
-    await AppDataSource.undoLastMigration({ transaction: 'each' });
+    // Undo CreateAlerts and every migration after it.
+    const [row] = await AppDataSource.query<{ n: number }[]>(
+      `SELECT count(*)::int AS n FROM migrations WHERE timestamp >= 1795046400000`,
+    );
+    for (let i = 0; i < (row?.n ?? 0); i += 1)
+      await AppDataSource.undoLastMigration({ transaction: 'each' });
     await insertEvent('before.1');
     const newest = await insertEvent('before.2');
     await AppDataSource.runMigrations({ transaction: 'each' });
@@ -65,7 +70,7 @@ describe('alert tables', () => {
 
   it('has one settings row with the defaults', async () => {
     const rows = await AppDataSource.query<Record<string, unknown>[]>(
-      `SELECT min_level, group_window_minutes, notify_cooldown_minutes, email_enabled,
+      `SELECT min_level, group_window_minutes, notify_cooldown_minutes, notify_min_severity, email_enabled,
               email_recipients, telegram_enabled, telegram_token_ciphertext, version
          FROM alert_settings`,
     );
@@ -74,6 +79,7 @@ describe('alert tables', () => {
         min_level: 10,
         group_window_minutes: 15,
         notify_cooldown_minutes: 30,
+        notify_min_severity: 'high',
         email_enabled: false,
         email_recipients: [],
         telegram_enabled: false,
@@ -87,6 +93,11 @@ describe('alert tables', () => {
     expect(
       await errorOf(() => AppDataSource.query(`UPDATE alert_settings SET min_level = 2`)),
     ).toMatch(/CHK_alert_settings_min_level/);
+    expect(
+      await errorOf(() =>
+        AppDataSource.query(`UPDATE alert_settings SET notify_min_severity = 'urgent'`),
+      ),
+    ).toMatch(/CHK_alert_settings_notify_severity/);
   });
 
   it('refuses alerts with an unknown status, severity or source, or a backwards span', async () => {

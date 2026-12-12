@@ -56,6 +56,7 @@ const settings = (version: number, extra: Record<string, unknown> = {}) => ({
   minLevel: 10,
   groupWindowMinutes: 15,
   notifyCooldownMinutes: 30,
+  notifyMinSeverity: 'high',
   emailEnabled: false,
   emailRecipients: [],
   telegramEnabled: false,
@@ -142,6 +143,7 @@ describe('alert settings API', () => {
       minLevel: 10,
       groupWindowMinutes: 15,
       notifyCooldownMinutes: 30,
+      notifyMinSeverity: 'high',
       emailEnabled: false,
       emailRecipients: [],
       telegramEnabled: false,
@@ -160,6 +162,7 @@ describe('alert settings API', () => {
       .send(
         settings(version, {
           minLevel: 12,
+          notifyMinSeverity: 'medium',
           emailEnabled: true,
           emailRecipients: ['SOC@Example.com', 'soc@example.com'],
         }),
@@ -167,6 +170,7 @@ describe('alert settings API', () => {
       .expect(200);
     expect(res.body.data).toMatchObject({
       minLevel: 12,
+      notifyMinSeverity: 'medium',
       emailEnabled: true,
       emailRecipients: ['soc@example.com'],
       version: version + 1,
@@ -176,9 +180,14 @@ describe('alert settings API', () => {
       [editor.id],
     );
     expect(audit?.metadata).toMatchObject({
-      changedFields: ['minLevel', 'emailEnabled', 'emailRecipients'],
-      before: { minLevel: 10, emailEnabled: false, emailRecipients: [] },
-      after: { minLevel: 12, emailEnabled: true, emailRecipients: ['soc@example.com'] },
+      changedFields: ['minLevel', 'notifyMinSeverity', 'emailEnabled', 'emailRecipients'],
+      before: { minLevel: 10, notifyMinSeverity: 'high', emailEnabled: false, emailRecipients: [] },
+      after: {
+        minLevel: 12,
+        notifyMinSeverity: 'medium',
+        emailEnabled: true,
+        emailRecipients: ['soc@example.com'],
+      },
     });
     await request(app)
       .put(URL)
@@ -210,6 +219,13 @@ describe('alert settings API', () => {
       { telegramToken: 'not-a-token' },
       { surprise: true },
     ]) {
+      await request(app).put(URL).set(as(editor)).send(settings(v, bad)).expect(400);
+    }
+  });
+
+  it('requires a known notification severity', async () => {
+    const v = await currentVersion(editor);
+    for (const bad of [{ notifyMinSeverity: 'urgent' }, { notifyMinSeverity: undefined }]) {
       await request(app).put(URL).set(as(editor)).send(settings(v, bad)).expect(400);
     }
   });

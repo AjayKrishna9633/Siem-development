@@ -5,6 +5,7 @@ import type { IAlertSettingsRepository } from '../../../application/interfaces/r
 import type { IAuditRecord } from '../../../application/interfaces/repositories/audit-log.repository.interface.ts';
 import type { IAlertSettingsUpdate } from '../../../application/types/use-case/alert-settings.types.ts';
 import type { IAlertSettings } from '../../../domain/types/alert.types.ts';
+import type { AlertSeverity } from '../../../domain/enums/AlertSeverity.ts';
 import type { IEncryptedSecret } from '../../../domain/types/email-settings.types.ts';
 import { ALERT_SETTINGS_ROW_ID, AlertSettingsModel } from '../models/alert-settings.model.ts';
 import { insertAuditRecord } from './audit-log.repository.ts';
@@ -13,6 +14,7 @@ export const toAlertSettings = (row: AlertSettingsModel): IAlertSettings => ({
   minLevel: row.minLevel,
   groupWindowMinutes: row.groupWindowMinutes,
   notifyCooldownMinutes: row.notifyCooldownMinutes,
+  notifyMinSeverity: row.notifyMinSeverity as AlertSeverity,
   emailEnabled: row.emailEnabled,
   emailRecipients: row.emailRecipients,
   telegramEnabled: row.telegramEnabled,
@@ -84,6 +86,7 @@ export class TypeOrmAlertSettingsRepository implements IAlertSettingsRepository 
       update.telegramEnabled,
       update.telegramChatId,
       updatedBy,
+      update.notifyMinSeverity,
     ];
     let tokenSql = '';
     if (token !== undefined) {
@@ -93,8 +96,8 @@ export class TypeOrmAlertSettingsRepository implements IAlertSettingsRepository 
         token?.authTag ?? null,
         token?.keyVersion ?? null,
       );
-      tokenSql = `, telegram_token_ciphertext = $11, telegram_token_iv = $12,
-                    telegram_token_auth_tag = $13, telegram_token_key_version = $14`;
+      tokenSql = `, telegram_token_ciphertext = $12, telegram_token_iv = $13,
+                    telegram_token_auth_tag = $14, telegram_token_key_version = $15`;
     }
 
     return this._db.transaction(async (manager) => {
@@ -103,7 +106,7 @@ export class TypeOrmAlertSettingsRepository implements IAlertSettingsRepository 
         `UPDATE alert_settings
             SET min_level = $3, group_window_minutes = $4, notify_cooldown_minutes = $5,
                 email_enabled = $6, email_recipients = $7, telegram_enabled = $8,
-                telegram_chat_id = $9, updated_by = $10 ${tokenSql},
+                telegram_chat_id = $9, updated_by = $10, notify_min_severity = $11 ${tokenSql},
                 version = version + 1, updated_at = now()
           WHERE id = $1 AND version = $2
       RETURNING id`,

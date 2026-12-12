@@ -111,7 +111,7 @@ describe('creating alerts from new events', () => {
     await AppDataSource.query(`UPDATE alert_checkpoints SET last_event_id = 0`);
     await settings(
       `min_level = 10, group_window_minutes = 15, notify_cooldown_minutes = 30,
-       email_enabled = false, email_recipients = '{}', telegram_enabled = false,
+       notify_min_severity = 'high', email_enabled = false, email_recipients = '{}', telegram_enabled = false,
        telegram_chat_id = NULL, telegram_token_ciphertext = NULL`,
     );
   });
@@ -275,6 +275,19 @@ describe('creating alerts from new events', () => {
         'telegram:pending',
         'telegram:pending',
       ]);
+    });
+
+    it('announces medium alerts once the notification severity is lowered', async () => {
+      await channelsOn();
+      await settings(`notify_min_severity = 'medium'`);
+      await insertEvent({ minute: 0, level: 10, ruleId: '5712' });
+      await insertEvent({ minute: 1, level: 6, ruleId: '5710' });
+      await settings('min_level = 3');
+      const result = await processor().execute();
+
+      expect(result.notificationsQueued).toBe(2);
+      const notified = (await alerts()).filter((a) => a.notified_at !== null);
+      expect(notified.map((a) => a.rule_id)).toEqual(['5712']);
     });
 
     it('does not announce repeats grouped into an alert', async () => {

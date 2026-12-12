@@ -18,6 +18,10 @@ export const ALERT_SETTINGS_ROW_ID = 1;
 @Check('CHK_alert_settings_window', '"group_window_minutes" BETWEEN 1 AND 1440')
 @Check('CHK_alert_settings_cooldown', '"notify_cooldown_minutes" BETWEEN 0 AND 1440')
 @Check('CHK_alert_settings_version', '"version" >= 0')
+@Check(
+  'CHK_alert_settings_notify_severity',
+  `"notify_min_severity" IN ('low', 'medium', 'high', 'critical')`,
+)
 export class AlertSettingsModel {
   @PrimaryColumn({ type: 'smallint', default: ALERT_SETTINGS_ROW_ID })
   id!: number;
@@ -30,6 +34,9 @@ export class AlertSettingsModel {
 
   @Column({ type: 'integer', name: 'notify_cooldown_minutes', default: 30 })
   notifyCooldownMinutes!: number;
+
+  @Column({ type: 'varchar', length: 8, name: 'notify_min_severity', default: 'high' })
+  notifyMinSeverity!: string;
 
   @Column({ type: 'boolean', name: 'email_enabled', default: false })
   emailEnabled!: boolean;

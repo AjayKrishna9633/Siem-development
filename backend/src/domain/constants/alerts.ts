@@ -1,9 +1,11 @@
+import { AlertSeverity } from '../enums/AlertSeverity.ts';
 import { AlertStatus } from '../enums/AlertStatus.ts';
 
 export const ALERT_DEFAULTS = {
   MIN_LEVEL: 10,
   GROUP_WINDOW_MINUTES: 15,
   NOTIFY_COOLDOWN_MINUTES: 30,
+  NOTIFY_MIN_SEVERITY: AlertSeverity.HIGH,
 } as const;
 
 export const ALERT_LIMITS = {

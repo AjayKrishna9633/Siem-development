@@ -154,11 +154,22 @@ describe('grouping', () => {
 });
 
 describe('notifications', () => {
-  it('announces only high and critical alerts', () => {
-    expect(isNotifiedSeverity(AlertSeverity.CRITICAL)).toBe(true);
-    expect(isNotifiedSeverity(AlertSeverity.HIGH)).toBe(true);
-    expect(isNotifiedSeverity(AlertSeverity.MEDIUM)).toBe(false);
-    expect(isNotifiedSeverity(AlertSeverity.LOW)).toBe(false);
+  it('announces alerts at or above the chosen severity', () => {
+    const { LOW, MEDIUM, HIGH, CRITICAL } = AlertSeverity;
+    expect([LOW, MEDIUM, HIGH, CRITICAL].map((s) => isNotifiedSeverity(s, HIGH))).toEqual([
+      false,
+      false,
+      true,
+      true,
+    ]);
+    expect([LOW, MEDIUM, HIGH, CRITICAL].map((s) => isNotifiedSeverity(s, MEDIUM))).toEqual([
+      false,
+      true,
+      true,
+      true,
+    ]);
+    expect(isNotifiedSeverity(LOW, LOW)).toBe(true);
+    expect(isNotifiedSeverity(HIGH, CRITICAL)).toBe(false);
   });
 
   it('holds a new announcement within the cooldown', () => {

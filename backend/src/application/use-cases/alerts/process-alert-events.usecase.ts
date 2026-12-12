@@ -145,7 +145,11 @@ export class ProcessAlertEventsUseCase implements IProcessAlertEventsUseCase {
   ): Promise<number> {
     const latest = newest(events);
     const level = Math.max(...events.map((e) => e.ruleLevel));
-    if (channels.length === 0 || !isNotifiedSeverity(severityForLevel(level))) return 0;
+    if (
+      channels.length === 0 ||
+      !isNotifiedSeverity(severityForLevel(level), settings.notifyMinSeverity)
+    )
+      return 0;
     const last = await batch.lastNotifiedAt(latest.ruleId, latest.agentId);
     if (isWithinCooldown(last, new Date(), settings.notifyCooldownMinutes)) return 0;
     await batch.queueNotifications(alertId, channels);
