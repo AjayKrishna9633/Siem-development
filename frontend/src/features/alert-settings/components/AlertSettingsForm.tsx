@@ -2,15 +2,16 @@ import React, { useState } from 'react';
 import axios from 'axios';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/Button.tsx';
-import { Field, Input, Toggle } from '@/components/ui/Form.tsx';
+import { Field, Input, Select, Toggle } from '@/components/ui/Form.tsx';
 import { PasswordInput } from '@/components/ui/PasswordInput.tsx';
 import { FormSection } from '@/components/common/FormSection.tsx';
 import { apiErrorMessage } from '@/lib/errors.ts';
-import { levelToSeverity } from '@/lib/severity.ts';
+import { levelToSeverity, type Severity } from '@/lib/severity.ts';
 import { cn } from '@/lib/cn.ts';
 import { alertSettingsService } from '../api/alertSettingsApi.ts';
 import type { IAlertSettings, IAlertSettingsInput } from '../types/alertSettings.types.ts';
 import { MAX_RECIPIENTS, parseRecipients, recipientProblem } from '../utils/recipients.ts';
+import { NOTIFY_SEVERITY_OPTIONS } from '../constants/notifySeverity.ts';
 
 interface IAlertSettingsFormProps {
   settings: IAlertSettings;
@@ -39,6 +40,7 @@ export const AlertSettingsForm: React.FC<IAlertSettingsFormProps> = ({
   const [minLevel, setMinLevel] = useState(String(settings.minLevel));
   const [windowMinutes, setWindowMinutes] = useState(String(settings.groupWindowMinutes));
   const [cooldown, setCooldown] = useState(String(settings.notifyCooldownMinutes));
+  const [notifyFrom, setNotifyFrom] = useState<Severity>(settings.notifyMinSeverity);
   const [emailEnabled, setEmailEnabled] = useState(settings.emailEnabled);
   const [recipients, setRecipients] = useState(settings.emailRecipients.join('\n'));
   const [telegramEnabled, setTelegramEnabled] = useState(settings.telegramEnabled);
@@ -71,6 +73,7 @@ export const AlertSettingsForm: React.FC<IAlertSettingsFormProps> = ({
       minLevel: numberOrNaN(minLevel),
       groupWindowMinutes: numberOrNaN(windowMinutes),
       notifyCooldownMinutes: numberOrNaN(cooldown),
+      notifyMinSeverity: notifyFrom,
       emailEnabled,
       emailRecipients: parsedRecipients,
       telegramEnabled,
@@ -98,7 +101,7 @@ export const AlertSettingsForm: React.FC<IAlertSettingsFormProps> = ({
   return (
     <form onSubmit={(e) => void save(e)} className="space-y-8">
       <FormSection title="What becomes an alert">
-        <div className="grid gap-5 sm:grid-cols-3">
+        <div className="grid gap-5 sm:grid-cols-2">
           <Field
             label="Minimum Wazuh level"
             required
@@ -131,6 +134,27 @@ export const AlertSettingsForm: React.FC<IAlertSettingsFormProps> = ({
               required
             />
           </Field>
+        </div>
+      </FormSection>
+
+      <FormSection title="Notifications">
+        <div className="grid gap-5 sm:grid-cols-2">
+          <Field
+            label="Notify from"
+            hint="New alerts at this severity and above are announced on the channels below."
+          >
+            <Select
+              aria-label="Notify from"
+              value={notifyFrom}
+              onChange={(e) => setNotifyFrom(e.target.value as Severity)}
+            >
+              {NOTIFY_SEVERITY_OPTIONS.map((o) => (
+                <option key={o.value} value={o.value}>
+                  {o.label}
+                </option>
+              ))}
+            </Select>
+          </Field>
           <Field
             label="Notification cooldown (minutes)"
             required
@@ -146,16 +170,13 @@ export const AlertSettingsForm: React.FC<IAlertSettingsFormProps> = ({
             />
           </Field>
         </div>
-        <p className="text-xs text-muted">
-          Notifications go out for new high and critical alerts (level 12 and above) only.
-        </p>
       </FormSection>
 
       <FormSection title="Email">
         <Toggle
           checked={emailEnabled}
           onChange={setEmailEnabled}
-          label={<span className="text-sm text-ink">Email new high and critical alerts</span>}
+          label={<span className="text-sm text-ink">Email new alerts</span>}
         />
         {emailEnabled && !settings.emailConfigured && (
           <p className="text-xs text-high">
@@ -183,9 +204,7 @@ export const AlertSettingsForm: React.FC<IAlertSettingsFormProps> = ({
         <Toggle
           checked={telegramEnabled}
           onChange={setTelegramEnabled}
-          label={
-            <span className="text-sm text-ink">Send new high and critical alerts to Telegram</span>
-          }
+          label={<span className="text-sm text-ink">Send new alerts to Telegram</span>}
         />
         <div className="grid gap-5 sm:grid-cols-2">
           <div className="space-y-1.5">

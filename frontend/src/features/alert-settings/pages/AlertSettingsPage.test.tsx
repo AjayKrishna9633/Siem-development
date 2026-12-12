@@ -14,6 +14,7 @@ const defaults: IAlertSettings = {
   minLevel: 10,
   groupWindowMinutes: 15,
   notifyCooldownMinutes: 30,
+  notifyMinSeverity: 'high',
   emailEnabled: false,
   emailRecipients: [],
   telegramEnabled: false,
@@ -95,7 +96,8 @@ describe('AlertSettingsPage', () => {
     await user.clear(level);
     await user.type(level, '12');
     expect(screen.getByText(/high severity and up/i)).toBeInTheDocument();
-    await user.click(screen.getByRole('switch', { name: /email new high/i }));
+    await user.selectOptions(screen.getByLabelText('Notify from'), 'medium');
+    await user.click(screen.getByRole('switch', { name: /email new alerts/i }));
     await user.type(
       screen.getByLabelText('Recipients'),
       'SOC@example.com, soc@example.com; lead@example.com',
@@ -105,6 +107,7 @@ describe('AlertSettingsPage', () => {
     await waitFor(() => expect(log.saved).toHaveLength(1));
     expect(log.saved[0]).toMatchObject({
       minLevel: 12,
+      notifyMinSeverity: 'medium',
       emailEnabled: true,
       emailRecipients: ['soc@example.com', 'lead@example.com'],
       version: 0,
@@ -158,7 +161,7 @@ describe('AlertSettingsPage', () => {
     mockApi({ ...defaults, encryptionAvailable: false, emailConfigured: false });
     renderPage();
     expect(await screen.findByText(/can still be saved/i)).toBeInTheDocument();
-    await user.click(screen.getByRole('switch', { name: /email new high/i }));
+    await user.click(screen.getByRole('switch', { name: /email new alerts/i }));
     expect(screen.getByText(/email isn.t set up yet/i)).toBeInTheDocument();
     await user.type(screen.getByLabelText('Bot token'), 'abc');
     expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();

@@ -1,7 +1,10 @@
+import type { Severity } from '@/lib/severity.ts';
+
 export interface IAlertSettings {
   minLevel: number;
   groupWindowMinutes: number;
   notifyCooldownMinutes: number;
+  notifyMinSeverity: Severity;
   emailEnabled: boolean;
   emailRecipients: string[];
   telegramEnabled: boolean;
@@ -18,6 +21,7 @@ export interface IAlertSettingsInput {
   minLevel: number;
   groupWindowMinutes: number;
   notifyCooldownMinutes: number;
+  notifyMinSeverity: Severity;
   emailEnabled: boolean;
   emailRecipients: string[];
   telegramEnabled: boolean;
