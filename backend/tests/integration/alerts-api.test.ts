@@ -1,0 +1,639 @@
+import request from 'supertest';
+import type { Express } from 'express';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+
+const { default: app } = (await import('../../src/app.ts')) as { default: Express };
+const { closeDatabase, recreateDatabase } = await import('../helpers/database.ts');
+const { AppDataSource } = await import('../../src/infrastructure/database/data-source.ts');
+const { addActiveUser, setupFirstAdmin } = await import('../helpers/users.ts');
+const { buildAlertPageQuery } =
+  await import('../../src/infrastructure/database/queries/alert.query.ts');
+const { AlertStatus } = await import('../../src/domain/enums/AlertStatus.ts');
+type ISignedInUser = Awaited<ReturnType<typeof setupFirstAdmin>>;
+
+const as = (user: ISignedInUser) => ({ Authorization: `Bearer ${user.token}` });
+const BASE = Date.now() - 60 * 60_000;
+const at = (minute: number) => new Date(BASE + minute * 60_000);
+
+let agents = 100;
+// Each test works on its own agent, so alerts from other tests never show up in its lists.
+const nextAgent = () => String((agents += 1)).padStart(3, '0');
+
+interface IAlertInput {
+  agentId: string;
+  minute?: number;
+  ruleId?: string;
+  severity?: string;
+  level?: number;
+  status?: string;
+  escalated?: boolean;
+  assigneeId?: string | null;
+  version?: number;
+}
+
+const insertAlert = async (a: IAlertInput): Promise<string> => {
+  const seen = at(a.minute ?? 0);
+  const [row] = await AppDataSource.query<{ id: string }[]>(
+    `INSERT INTO alerts (rule_id, rule_level, rule_description, severity, agent_id, agent_name,
+       mitre_ids, first_seen, last_seen, last_event_id, last_event_time, status, escalated,
+       assignee_id, version)
+     VALUES ($1, $2, 'sshd: brute force', $3, $4, $5, '{T1110}', $6, $6, 1, $6, $7, $8, $9, $10)
+     RETURNING id`,
+    [
+      a.ruleId ?? '5712',
+      a.level ?? 10,
+      a.severity ?? 'medium',
+      a.agentId,
+      `host-${a.agentId}`,
+      seen,
+      a.status ?? 'new',
+      a.escalated ?? false,
+      a.assigneeId ?? null,
+      a.version ?? 0,
+    ],
+  );
+  if (!row) throw new Error('alert not inserted');
+  return row.id;
+};
+
+let seq = 0;
+const linkEvent = async (alertId: string, minute: number, stored = true): Promise<string> => {
+  const time = at(minute);
+  if (!stored) {
+    seq += 1;
+    const id = String(9_000_000 + seq);
+    await AppDataSource.query(
+      'INSERT INTO alert_events (alert_id, event_id, event_time) VALUES ($1, $2, $3)',
+      [alertId, id, time],
+    );
+    return id;
+  }
+  await AppDataSource.query(`SELECT security_events_ensure_partition($1::date)`, [
+    time.toISOString().slice(0, 10),
+  ]);
+  const [row] = await AppDataSource.query<{ id: string }[]>(
+    `INSERT INTO security_events
+       (event_time, alert_id, rule_id, rule_level, rule_description, mitre_ids, agent_id,
+        agent_name, manager_name, decoder, location, event)
+     VALUES ($1, $2, '5712', 10, 'sshd: brute force', '{T1110}', '001', 'web-01',
+             'wazuh-manager', 'sshd', 'journald', '{}')
+     RETURNING id::text AS id`,
+    [time, `api.${(seq += 1)}`],
+  );
+  if (!row) throw new Error('event not inserted');
+  await AppDataSource.query(
+    'INSERT INTO alert_events (alert_id, event_id, event_time) VALUES ($1, $2, $3)',
+    [alertId, row.id, time],
+  );
+  return row.id;
+};
+
+const auditFor = (alertId: string, action: string) =>
+  AppDataSource.query<
+    { actor_id: string; target_label: string; metadata: Record<string, unknown> }[]
+  >(
+    `SELECT actor_id, target_label, metadata FROM audit_logs
+      WHERE target_type = 'alert' AND target_id = $1 AND action = $2 ORDER BY occurred_at`,
+    [alertId, action],
+  );
+
+const ids = (res: request.Response): string[] =>
+  (res.body.data.items as { id: string }[]).map((i) => i.id);
+
+describe('alert queue API', () => {
+  let admin: ISignedInUser;
+  let t1: ISignedInUser;
+  let t2: ISignedInUser;
+
+  beforeAll(async () => {
+    await recreateDatabase();
+    admin = await setupFirstAdmin(app);
+    t1 = await addActiveUser(app, admin, 'tier1@example.com', 't1_analyst');
+    t2 = await addActiveUser(app, admin, 'tier2@example.com', 't2_analyst');
+  });
+
+  afterAll(closeDatabase);
+
+  describe('reading', () => {
+    it('lists open alerts newest first by default, for every role', async () => {
+      const agentId = nextAgent();
+      const older = await insertAlert({ agentId, minute: 1 });
+      const newer = await insertAlert({ agentId, minute: 5, status: 'investigating' });
+      await insertAlert({ agentId, minute: 9, status: 'resolved' });
+
+      for (const user of [t1, t2, admin]) {
+        const res = await request(app)
+          .get(`/api/alerts?agentId=${agentId}`)
+          .set(as(user))
+          .expect(200);
+        expect(ids(res)).toEqual([newer, older]);
+      }
+    });
+
+    it('filters by status, severity, assignee, unassigned and escalated', async () => {
+      const agentId = nextAgent();
+      const mine = await insertAlert({ agentId, minute: 1, severity: 'high', assigneeId: t1.id });
+      const loose = await insertAlert({ agentId, minute: 2, severity: 'critical' });
+      const escalated = await insertAlert({ agentId, minute: 3, escalated: true });
+      const resolved = await insertAlert({ agentId, minute: 4, status: 'resolved' });
+      const fp = await insertAlert({ agentId, minute: 5, status: 'false_positive' });
+      const get = async (query: string, user = t1) =>
+        ids(
+          await request(app)
+            .get(`/api/alerts?agentId=${agentId}&${query}`)
+            .set(as(user))
+            .expect(200),
+        );
+
+      expect(await get('mine=true')).toEqual([mine]);
+      expect(await get('mine=true', t2)).toEqual([]);
+      expect(await get(`assigneeId=${t1.id}`, t2)).toEqual([mine]);
+      expect(await get('unassigned=true')).toEqual([escalated, loose]);
+      expect(await get('escalated=true')).toEqual([escalated]);
+      expect(await get('severity=high,critical')).toEqual([loose, mine]);
+      expect(await get('status=resolved&status=false_positive')).toEqual([fp, resolved]);
+      expect(await get('status=resolved')).toEqual([resolved]);
+    });
+
+    it('pages with a cursor and refuses a bad one', async () => {
+      const agentId = nextAgent();
+      const made = [];
+      for (let m = 0; m < 5; m += 1) made.push(await insertAlert({ agentId, minute: m }));
+      const first = await request(app)
+        .get(`/api/alerts?agentId=${agentId}&limit=2`)
+        .set(as(t1))
+        .expect(200);
+      expect(ids(first)).toEqual([made[4], made[3]]);
+      const second = await request(app)
+        .get(`/api/alerts?agentId=${agentId}&limit=2&cursor=${first.body.data.nextCursor}`)
+        .set(as(t1))
+        .expect(200);
+      expect(ids(second)).toEqual([made[2], made[1]]);
+      const bad = await request(app).get('/api/alerts?cursor=nope').set(as(t1)).expect(400);
+      expect(bad.body.message).toMatch(/cursor is not valid/);
+    });
+
+    it('validates the query', async () => {
+      await request(app).get('/api/alerts?status=open').set(as(t1)).expect(400);
+      await request(app).get('/api/alerts?severity=urgent').set(as(t1)).expect(400);
+      await request(app).get('/api/alerts?mine=yes').set(as(t1)).expect(400);
+      await request(app).get('/api/alerts?mine=true&unassigned=true').set(as(t1)).expect(400);
+      await request(app).get('/api/alerts?limit=101').set(as(t1)).expect(400);
+      await request(app)
+        .get('/api/alerts?from=2026-01-01T00:00:00Z&to=2026-06-01T00:00:00Z')
+        .set(as(t1))
+        .expect(400);
+    });
+
+    it('needs a signed-in user', async () => {
+      await request(app).get('/api/alerts').expect(401);
+    });
+
+    it('summarises open alerts by severity', async () => {
+      const before = (await request(app).get('/api/alerts/summary').set(as(t2)).expect(200)).body
+        .data;
+      const agentId = nextAgent();
+      await insertAlert({ agentId, severity: 'critical', assigneeId: t2.id });
+      await insertAlert({ agentId, severity: 'critical', escalated: true });
+      await insertAlert({ agentId, severity: 'low', status: 'resolved' });
+      const after = (await request(app).get('/api/alerts/summary').set(as(t2)).expect(200)).body
+        .data;
+      expect(after.open.critical - before.open.critical).toBe(2);
+      expect(after.open.low - before.open.low).toBe(0);
+      expect(after.openTotal - before.openTotal).toBe(2);
+      expect(after.unassigned - before.unassigned).toBe(1);
+      expect(after.escalated - before.escalated).toBe(1);
+      expect(after.assignedToMe - before.assignedToMe).toBe(1);
+    });
+
+    it('returns one alert with its notes and linked events, newest first', async () => {
+      const id = await insertAlert({ agentId: nextAgent(), assigneeId: t1.id });
+      const e1 = await linkEvent(id, 1);
+      const e2 = await linkEvent(id, 2);
+      await request(app)
+        .post(`/api/alerts/${id}/notes`)
+        .set(as(t1))
+        .send({ body: 'Looking' })
+        .expect(201);
+
+      const res = await request(app).get(`/api/alerts/${id}`).set(as(t1)).expect(200);
+      const data = res.body.data;
+      expect(data.alert).toMatchObject({
+        id,
+        status: 'new',
+        severity: 'medium',
+        rule: { id: '5712', level: 10, mitre: ['T1110'] },
+        assignee: { id: t1.id, name: 'tier1' },
+        version: 0,
+      });
+      expect(data.notes).toEqual([
+        expect.objectContaining({ body: 'Looking', author: { id: t1.id, name: 'tier1' } }),
+      ]);
+      expect(data.events.items.map((e: { id: string }) => e.id)).toEqual([e2, e1]);
+      expect(data.events.items[0]).toMatchObject({
+        expired: false,
+        event: { rule: { id: '5712' } },
+      });
+    });
+
+    it('marks a linked event that aged out of retention as expired', async () => {
+      const id = await insertAlert({ agentId: nextAgent() });
+      await linkEvent(id, 1);
+      const gone = await linkEvent(id, 2, false);
+      const res = await request(app).get(`/api/alerts/${id}/events`).set(as(t1)).expect(200);
+      expect(res.body.data.items[0]).toEqual({
+        id: gone,
+        time: expect.any(String),
+        expired: true,
+        event: null,
+      });
+      expect(res.body.data.items[1].expired).toBe(false);
+    });
+
+    it('pages linked events', async () => {
+      const id = await insertAlert({ agentId: nextAgent() });
+      const events = [];
+      for (let m = 0; m < 3; m += 1) events.push(await linkEvent(id, m));
+      const first = await request(app)
+        .get(`/api/alerts/${id}/events?limit=2`)
+        .set(as(t1))
+        .expect(200);
+      expect(ids(first)).toEqual([events[2], events[1]]);
+      const second = await request(app)
+        .get(`/api/alerts/${id}/events?limit=2&cursor=${first.body.data.nextCursor}`)
+        .set(as(t1))
+        .expect(200);
+      expect(ids(second)).toEqual([events[0]]);
+      expect(second.body.data.nextCursor).toBeNull();
+    });
+
+    it('answers 404 for a missing alert and 400 for a bad id', async () => {
+      const missing = '00000000-0000-4000-8000-000000000000';
+      const res = await request(app).get(`/api/alerts/${missing}`).set(as(t1)).expect(404);
+      expect(res.body.code).toBe('ALERT_NOT_FOUND');
+      await request(app).get(`/api/alerts/${missing}/events`).set(as(t1)).expect(404);
+      await request(app).get(`/api/alerts/${missing}/history`).set(as(t1)).expect(404);
+      await request(app).get('/api/alerts/not-a-uuid').set(as(t1)).expect(400);
+    });
+
+    it("shows only this alert's history, newest first", async () => {
+      const agentId = nextAgent();
+      const id = await insertAlert({ agentId });
+      const other = await insertAlert({ agentId });
+      await request(app)
+        .patch(`/api/alerts/${id}/status`)
+        .set(as(t1))
+        .send({ status: 'acknowledged', version: 0 })
+        .expect(200);
+      await request(app)
+        .post(`/api/alerts/${id}/notes`)
+        .set(as(t1))
+        .send({ body: 'Checked' })
+        .expect(201);
+      await request(app)
+        .patch(`/api/alerts/${other}/status`)
+        .set(as(t1))
+        .send({ status: 'acknowledged', version: 0 })
+        .expect(200);
+
+      const res = await request(app).get(`/api/alerts/${id}/history`).set(as(t1)).expect(200);
+      expect(res.body.data.map((h: { action: string }) => h.action)).toEqual([
+        'alert.note.added',
+        'alert.status.changed',
+      ]);
+      expect(res.body.data[1]).toMatchObject({
+        actorUsername: 'tier1',
+        actorRole: 't1_analyst',
+        metadata: { before: { status: 'new' }, after: { status: 'acknowledged' } },
+      });
+    });
+
+    it('lists the users an alert can be assigned to', async () => {
+      const res = await request(app).get('/api/alerts/assignees').set(as(t1)).expect(200);
+      const byId = new Map(
+        (res.body.data as { id: string; canWorkEscalated: boolean }[]).map((u) => [u.id, u]),
+      );
+      expect(byId.get(t1.id)?.canWorkEscalated).toBe(false);
+      expect(byId.get(t2.id)?.canWorkEscalated).toBe(true);
+      expect(byId.get(admin.id)?.canWorkEscalated).toBe(true);
+    });
+  });
+
+  describe('status', () => {
+    it('moves forward, bumps the version and audits before and after', async () => {
+      const id = await insertAlert({ agentId: nextAgent() });
+      const res = await request(app)
+        .patch(`/api/alerts/${id}/status`)
+        .set(as(t1))
+        .send({ status: 'investigating', version: 0 })
+        .expect(200);
+      expect(res.body.data).toMatchObject({ status: 'investigating', version: 1 });
+
+      const [audit] = await auditFor(id, 'alert.status.changed');
+      expect(audit).toMatchObject({
+        actor_id: t1.id,
+        target_label: 'Rule 5712 on host-' + res.body.data.agent.id,
+        metadata: { before: { status: 'new' }, after: { status: 'investigating' }, version: 1 },
+      });
+    });
+
+    it('refuses a backward move and allows a reopen only to investigating', async () => {
+      const id = await insertAlert({ agentId: nextAgent(), status: 'investigating' });
+      const back = await request(app)
+        .patch(`/api/alerts/${id}/status`)
+        .set(as(t1))
+        .send({ status: 'acknowledged', version: 0 })
+        .expect(409);
+      expect(back.body.code).toBe('ALERT_TRANSITION_NOT_ALLOWED');
+
+      await request(app)
+        .patch(`/api/alerts/${id}/status`)
+        .set(as(t1))
+        .send({ status: 'resolved', version: 0 })
+        .expect(200);
+      const toNew = await request(app)
+        .patch(`/api/alerts/${id}/status`)
+        .set(as(t1))
+        .send({ status: 'new', version: 1 })
+        .expect(409);
+      expect(toNew.body.code).toBe('ALERT_TRANSITION_NOT_ALLOWED');
+      await request(app)
+        .patch(`/api/alerts/${id}/status`)
+        .set(as(t1))
+        .send({ status: 'investigating', version: 1 })
+        .expect(200);
+      expect(await auditFor(id, 'alert.status.changed')).toHaveLength(2);
+    });
+
+    it('answers 409 ALERT_CHANGED_ELSEWHERE on a stale version, and changes nothing', async () => {
+      const id = await insertAlert({ agentId: nextAgent(), version: 3 });
+      const res = await request(app)
+        .patch(`/api/alerts/${id}/status`)
+        .set(as(t1))
+        .send({ status: 'acknowledged', version: 2 })
+        .expect(409);
+      expect(res.body.code).toBe('ALERT_CHANGED_ELSEWHERE');
+      const now = await request(app).get(`/api/alerts/${id}`).set(as(t1)).expect(200);
+      expect(now.body.data.alert).toMatchObject({ status: 'new', version: 3 });
+      expect(await auditFor(id, 'alert.status.changed')).toHaveLength(0);
+    });
+
+    it('lets only one of two saves of the same version through', async () => {
+      const id = await insertAlert({ agentId: nextAgent() });
+      const send = (status: string) =>
+        request(app).patch(`/api/alerts/${id}/status`).set(as(t1)).send({ status, version: 0 });
+      const results = await Promise.all([send('acknowledged'), send('investigating')]);
+      expect(results.map((r) => r.status).sort()).toEqual([200, 409]);
+      expect(await auditFor(id, 'alert.status.changed')).toHaveLength(1);
+    });
+
+    it('lets every triage role mark a false positive', async () => {
+      for (const user of [t1, t2, admin]) {
+        const id = await insertAlert({ agentId: nextAgent() });
+        await request(app)
+          .patch(`/api/alerts/${id}/status`)
+          .set(as(user))
+          .send({ status: 'false_positive', version: 0 })
+          .expect(200);
+      }
+    });
+
+    it('validates the body', async () => {
+      const id = await insertAlert({ agentId: nextAgent() });
+      await request(app)
+        .patch(`/api/alerts/${id}/status`)
+        .set(as(t1))
+        .send({ status: 'closed', version: 0 })
+        .expect(400);
+      await request(app)
+        .patch(`/api/alerts/${id}/status`)
+        .set(as(t1))
+        .send({ status: 'resolved' })
+        .expect(400);
+      await request(app)
+        .patch(`/api/alerts/${id}/status`)
+        .set(as(t1))
+        .send({ status: 'resolved', version: 0, escalated: false })
+        .expect(400);
+    });
+  });
+
+  describe('escalation', () => {
+    it('lets Tier 1 escalate, then locks Tier 1 out of the alert', async () => {
+      const id = await insertAlert({ agentId: nextAgent(), assigneeId: t1.id });
+      const res = await request(app)
+        .post(`/api/alerts/${id}/escalate`)
+        .set(as(t1))
+        .send({ version: 0 })
+        .expect(200);
+      expect(res.body.data).toMatchObject({ escalated: true, version: 1 });
+      expect((await auditFor(id, 'alert.escalated'))[0]?.metadata).toMatchObject({
+        before: { escalated: false },
+        after: { escalated: true },
+      });
+
+      await request(app)
+        .patch(`/api/alerts/${id}/status`)
+        .set(as(t1))
+        .send({ status: 'resolved', version: 1 })
+        .expect(403);
+      await request(app)
+        .patch(`/api/alerts/${id}/assignee`)
+        .set(as(t1))
+        .send({ assigneeId: null, version: 1 })
+        .expect(403);
+      await request(app)
+        .post(`/api/alerts/${id}/notes`)
+        .set(as(t1))
+        .send({ body: 'Mine' })
+        .expect(403);
+
+      await request(app)
+        .post(`/api/alerts/${id}/notes`)
+        .set(as(t2))
+        .send({ body: 'Taking over' })
+        .expect(201);
+      await request(app)
+        .patch(`/api/alerts/${id}/status`)
+        .set(as(t2))
+        .send({ status: 'resolved', version: 1 })
+        .expect(200);
+    });
+
+    it('refuses to escalate twice or to escalate a closed alert', async () => {
+      const id = await insertAlert({ agentId: nextAgent(), escalated: true });
+      const twice = await request(app)
+        .post(`/api/alerts/${id}/escalate`)
+        .set(as(t2))
+        .send({ version: 0 })
+        .expect(409);
+      expect(twice.body.code).toBe('ALERT_ALREADY_ESCALATED');
+
+      const closed = await insertAlert({ agentId: nextAgent(), status: 'resolved' });
+      const res = await request(app)
+        .post(`/api/alerts/${closed}/escalate`)
+        .set(as(t1))
+        .send({ version: 0 })
+        .expect(409);
+      expect(res.body.code).toBe('ALERT_NOT_OPEN');
+    });
+  });
+
+  describe('assignment', () => {
+    it('assigns, reassigns and unassigns, with an audit entry for each', async () => {
+      const id = await insertAlert({ agentId: nextAgent() });
+      const set = (assigneeId: string | null, version: number) =>
+        request(app).patch(`/api/alerts/${id}/assignee`).set(as(t1)).send({ assigneeId, version });
+
+      expect((await set(t1.id, 0).expect(200)).body.data.assignee).toEqual({
+        id: t1.id,
+        name: 'tier1',
+      });
+      expect((await set(t2.id, 1).expect(200)).body.data.assignee).toEqual({
+        id: t2.id,
+        name: 'tier2',
+      });
+      const cleared = (await set(null, 2).expect(200)).body.data;
+      expect(cleared).toMatchObject({ assignee: null, version: 3 });
+
+      const audits = await auditFor(id, 'alert.assigned');
+      expect(audits.map((a) => a.metadata)).toEqual([
+        expect.objectContaining({
+          before: { assigneeId: null, assigneeName: null },
+          after: { assigneeId: t1.id, assigneeName: 'tier1' },
+        }),
+        expect.objectContaining({ after: { assigneeId: t2.id, assigneeName: 'tier2' } }),
+        expect.objectContaining({ after: { assigneeId: null, assigneeName: null } }),
+      ]);
+    });
+
+    it('does nothing when the assignee is unchanged', async () => {
+      const id = await insertAlert({ agentId: nextAgent(), assigneeId: t1.id });
+      const res = await request(app)
+        .patch(`/api/alerts/${id}/assignee`)
+        .set(as(t1))
+        .send({ assigneeId: t1.id, version: 0 })
+        .expect(200);
+      expect(res.body.data.version).toBe(0);
+      expect(await auditFor(id, 'alert.assigned')).toHaveLength(0);
+    });
+
+    it('refuses an assignee who cannot work the alert', async () => {
+      const escalated = await insertAlert({ agentId: nextAgent(), escalated: true });
+      const res = await request(app)
+        .patch(`/api/alerts/${escalated}/assignee`)
+        .set(as(t2))
+        .send({ assigneeId: t1.id, version: 0 })
+        .expect(400);
+      expect(res.body.code).toBe('ALERT_ASSIGNEE_INVALID');
+
+      const id = await insertAlert({ agentId: nextAgent() });
+      await request(app)
+        .patch(`/api/alerts/${id}/assignee`)
+        .set(as(t1))
+        .send({ assigneeId: '00000000-0000-4000-8000-000000000000', version: 0 })
+        .expect(400);
+
+      const gone = await addActiveUser(app, admin, 'gone@example.com', 't1_analyst');
+      await AppDataSource.query(`UPDATE users SET status = 'disabled' WHERE id = $1`, [gone.id]);
+      await request(app)
+        .patch(`/api/alerts/${id}/assignee`)
+        .set(as(t1))
+        .send({ assigneeId: gone.id, version: 0 })
+        .expect(400);
+    });
+
+    it('answers 409 on a stale version', async () => {
+      const id = await insertAlert({ agentId: nextAgent(), version: 1 });
+      const res = await request(app)
+        .patch(`/api/alerts/${id}/assignee`)
+        .set(as(t1))
+        .send({ assigneeId: t1.id, version: 0 })
+        .expect(409);
+      expect(res.body.code).toBe('ALERT_CHANGED_ELSEWHERE');
+    });
+  });
+
+  describe('notes', () => {
+    it('adds a note and audits its length, never its text', async () => {
+      const id = await insertAlert({ agentId: nextAgent(), status: 'resolved' });
+      const res = await request(app)
+        .post(`/api/alerts/${id}/notes`)
+        .set(as(t1))
+        .send({ body: '  Blocked 203.0.113.9 at the firewall  ' })
+        .expect(201);
+      expect(res.body.data).toMatchObject({
+        body: 'Blocked 203.0.113.9 at the firewall',
+        author: { id: t1.id, name: 'tier1' },
+      });
+      const [audit] = await auditFor(id, 'alert.note.added');
+      expect(audit?.metadata).toEqual({ noteId: res.body.data.id, length: 35 });
+      expect(JSON.stringify(audit)).not.toContain('203.0.113.9');
+
+      const detail = await request(app).get(`/api/alerts/${id}`).set(as(t1)).expect(200);
+      expect(detail.body.data.alert.version).toBe(0);
+    });
+
+    it('validates the note', async () => {
+      const id = await insertAlert({ agentId: nextAgent() });
+      await request(app)
+        .post(`/api/alerts/${id}/notes`)
+        .set(as(t1))
+        .send({ body: '   ' })
+        .expect(400);
+      await request(app)
+        .post(`/api/alerts/${id}/notes`)
+        .set(as(t1))
+        .send({ body: 'x'.repeat(4001) })
+        .expect(400);
+      await request(app).post(`/api/alerts/${id}/notes`).set(as(t1)).send({}).expect(400);
+      const missing = await request(app)
+        .post('/api/alerts/00000000-0000-4000-8000-000000000000/notes')
+        .set(as(t1))
+        .send({ body: 'Hello' })
+        .expect(404);
+      expect(missing.body.code).toBe('ALERT_NOT_FOUND');
+    });
+
+    it('stops at 500 notes an alert', async () => {
+      const id = await insertAlert({ agentId: nextAgent() });
+      await AppDataSource.query(
+        `INSERT INTO alert_notes (alert_id, author_id, author_name, body)
+         SELECT $1, $2, 'tier1', 'n' || g FROM generate_series(1, 500) g`,
+        [id, t1.id],
+      );
+      const res = await request(app)
+        .post(`/api/alerts/${id}/notes`)
+        .set(as(t2))
+        .send({ body: 'One more' })
+        .expect(409);
+      expect(res.body.code).toBe('ALERT_NOTE_LIMIT');
+    });
+  });
+
+  it('serves the default queue from IDX_alerts_open_last_seen', async () => {
+    const runner = AppDataSource.createQueryRunner();
+    await runner.connect();
+    await runner.startTransaction();
+    try {
+      await runner.query('SET LOCAL enable_seqscan = off');
+      const query = buildAlertPageQuery(
+        {
+          statuses: [AlertStatus.NEW, AlertStatus.ACKNOWLEDGED, AlertStatus.INVESTIGATING],
+          severities: [],
+          from: at(-60 * 24),
+          to: at(60),
+        },
+        null,
+        51,
+      );
+      const rows = (await runner.query(`EXPLAIN ${query.sql}`, query.params)) as {
+        'QUERY PLAN': string;
+      }[];
+      expect(rows.map((r) => r['QUERY PLAN']).join('\n')).toMatch(/IDX_alerts_open_last_seen/);
+    } finally {
+      await runner.rollbackTransaction();
+      await runner.release();
+    }
+  });
+});

@@ -52,6 +52,13 @@ const statusByCode: Record<AppErrorCode, number> = {
   [AppErrorCode.EMAIL_MANAGED_BY_ENV]: HttpStatusCode.CONFLICT,
   [AppErrorCode.EMAIL_NOT_CONFIGURED]: HttpStatusCode.CONFLICT,
   [AppErrorCode.FIM_SETTINGS_CHANGED_ELSEWHERE]: HttpStatusCode.CONFLICT,
+  [AppErrorCode.ALERT_NOT_FOUND]: HttpStatusCode.NOT_FOUND,
+  [AppErrorCode.ALERT_CHANGED_ELSEWHERE]: HttpStatusCode.CONFLICT,
+  [AppErrorCode.ALERT_TRANSITION_NOT_ALLOWED]: HttpStatusCode.CONFLICT,
+  [AppErrorCode.ALERT_NOT_OPEN]: HttpStatusCode.CONFLICT,
+  [AppErrorCode.ALERT_ALREADY_ESCALATED]: HttpStatusCode.CONFLICT,
+  [AppErrorCode.ALERT_ASSIGNEE_INVALID]: HttpStatusCode.BAD_REQUEST,
+  [AppErrorCode.ALERT_NOTE_LIMIT]: HttpStatusCode.CONFLICT,
 };
 
 const PG_INVALID_TEXT_REPRESENTATION = '22P02';

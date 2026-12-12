@@ -22,7 +22,7 @@ const LIST_COLUMNS = `
   rule_id, rule_level, rule_description, rule_groups, mitre_ids, mitre_tactics,
   agent_id, agent_name, agent_ip, src_ip, src_user, dst_user, location, decoder`;
 
-interface IEventRow {
+export interface IEventRow {
   id: string;
   event_time: string;
   rule_id: string;
@@ -47,7 +47,7 @@ interface IEventDetailRow extends IEventRow {
   event: Record<string, unknown>;
 }
 
-const toEvent = (r: IEventRow): ISecurityEvent => ({
+export const toEvent = (r: IEventRow): ISecurityEvent => ({
   id: r.id,
   eventTime: r.event_time,
   ruleId: r.rule_id,

@@ -1,0 +1,50 @@
+import type { IActor } from '../../../types/use-case/actor.types.ts';
+import type { AlertSeverity } from '../../../../domain/enums/AlertSeverity.ts';
+import type { AlertStatus } from '../../../../domain/enums/AlertStatus.ts';
+
+export interface IAlertQuery {
+  status?: AlertStatus[];
+  severity?: AlertSeverity[];
+  agentId?: string;
+  assigneeId?: string;
+  mine?: boolean;
+  unassigned?: boolean;
+  escalated?: boolean;
+  from?: Date;
+  to?: Date;
+}
+
+export interface IListAlertsInput {
+  actor: IActor;
+  query: IAlertQuery;
+  limit: number;
+  cursor?: string;
+}
+
+export interface IAlertIdInput {
+  actor: IActor;
+  id: string;
+}
+
+export interface IListAlertEventsInput extends IAlertIdInput {
+  limit: number;
+  cursor?: string;
+}
+
+export interface IChangeAlertStatusInput extends IAlertIdInput {
+  status: AlertStatus;
+  version: number;
+}
+
+export interface IAssignAlertInput extends IAlertIdInput {
+  assigneeId: string | null;
+  version: number;
+}
+
+export interface IEscalateAlertInput extends IAlertIdInput {
+  version: number;
+}
+
+export interface IAddAlertNoteInput extends IAlertIdInput {
+  body: string;
+}

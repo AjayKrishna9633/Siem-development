@@ -114,6 +114,22 @@ import { AlertCreationJob } from '../jobs/alert-creation.job.ts';
 import { PostgresAlertCreationRepository } from '../database/repositories/alert-creation.repository.ts';
 import { TypeOrmAlertSettingsRepository } from '../database/repositories/alert-settings.repository.ts';
 import { ProcessAlertEventsUseCase } from '../../application/use-cases/alerts/process-alert-events.usecase.ts';
+import { PostgresAlertRepository } from '../database/repositories/alert.repository.ts';
+import {
+  GetAlertHistoryUseCase,
+  GetAlertSummaryUseCase,
+  GetAlertUseCase,
+  ListAlertAssigneesUseCase,
+  ListAlertEventsUseCase,
+  ListAlertsUseCase,
+} from '../../application/use-cases/alerts/alert-queries.usecases.ts';
+import {
+  AddAlertNoteUseCase,
+  AssignAlertUseCase,
+  ChangeAlertStatusUseCase,
+  EscalateAlertUseCase,
+} from '../../application/use-cases/alerts/alert-changes.usecases.ts';
+import { AlertsController } from '../../presentation/controllers/alerts.controller.ts';
 import { SystemClock } from '../services/system-clock.ts';
 import { PostgresEventPartitionRepository } from '../database/repositories/event-partition.repository.ts';
 import { MaintainEventPartitionsUseCase } from '../../application/use-cases/events/maintain-event-partitions.usecase.ts';
@@ -328,6 +344,18 @@ container.bind(TYPES.AlertCreationRepository).to(PostgresAlertCreationRepository
 container.bind(TYPES.AlertSettingsRepository).to(TypeOrmAlertSettingsRepository);
 container.bind(TYPES.ProcessAlertEventsUseCase).to(ProcessAlertEventsUseCase);
 container.bind(TYPES.AlertCreationJob).to(AlertCreationJob).inSingletonScope();
+container.bind(TYPES.AlertRepository).to(PostgresAlertRepository);
+container.bind(TYPES.ListAlertsUseCase).to(ListAlertsUseCase);
+container.bind(TYPES.GetAlertSummaryUseCase).to(GetAlertSummaryUseCase);
+container.bind(TYPES.GetAlertUseCase).to(GetAlertUseCase);
+container.bind(TYPES.ListAlertEventsUseCase).to(ListAlertEventsUseCase);
+container.bind(TYPES.GetAlertHistoryUseCase).to(GetAlertHistoryUseCase);
+container.bind(TYPES.ListAlertAssigneesUseCase).to(ListAlertAssigneesUseCase);
+container.bind(TYPES.ChangeAlertStatusUseCase).to(ChangeAlertStatusUseCase);
+container.bind(TYPES.AssignAlertUseCase).to(AssignAlertUseCase);
+container.bind(TYPES.EscalateAlertUseCase).to(EscalateAlertUseCase);
+container.bind(TYPES.AddAlertNoteUseCase).to(AddAlertNoteUseCase);
+container.bind(TYPES.AlertsController).to(AlertsController);
 
 // Agent events: daily partitions of security_events, kept for EVENTS_RETENTION_DAYS.
 container.bind(TYPES.EventPartitionRepository).to(PostgresEventPartitionRepository);
@@ -391,6 +419,7 @@ export const healthController = container.get<HealthController>(TYPES.HealthCont
 export const agentsController = container.get<AgentsController>(TYPES.AgentsController);
 export const pendingAgentSyncJob = container.get<PendingAgentSyncJob>(TYPES.PendingAgentSyncJob);
 export const alertCreationJob = container.get<AlertCreationJob>(TYPES.AlertCreationJob);
+export const alertsController = container.get<AlertsController>(TYPES.AlertsController);
 export const eventPartitionJob = container.get<EventPartitionJob>(TYPES.EventPartitionJob);
 export const collectionBaselineJob = container.get<CollectionBaselineJob>(
   TYPES.CollectionBaselineJob,
@@ -431,6 +460,7 @@ export const di = {
   fimController,
   agentFimController,
   fimSettingsController,
+  alertsController,
   setupController,
   authMiddleware,
   auditService,

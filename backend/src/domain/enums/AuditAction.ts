@@ -40,6 +40,10 @@ export enum AuditAction {
   ENROLL_RATE_LIMITED = 'agent.enroll.rate_limited',
   SYSTEM_SETTINGS_CHANGED = 'system.settings.changed',
   EMAIL_TEST_SENT = 'system.settings.email_test',
+  ALERT_STATUS_CHANGED = 'alert.status.changed',
+  ALERT_ASSIGNED = 'alert.assigned',
+  ALERT_ESCALATED = 'alert.escalated',
+  ALERT_NOTE_ADDED = 'alert.note.added',
 }
 
 export enum AuditTargetType {
@@ -47,4 +51,5 @@ export enum AuditTargetType {
   SYSTEM_SETTINGS = 'system_settings',
   AGENT = 'agent',
   AGENT_GROUP = 'agent_group',
+  ALERT = 'alert',
 }
