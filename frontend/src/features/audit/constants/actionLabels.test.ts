@@ -42,6 +42,12 @@ const BACKEND_ACTIONS = [
   'agent.enroll.unavailable',
   'agent.enroll.rate_limited',
   'system.settings.email_test',
+  'alert.status.changed',
+  'alert.assigned',
+  'alert.escalated',
+  'alert.note.added',
+  'alert.settings.changed',
+  'alert.settings.notification_test',
 ];
 
 describe('actionLabel', () => {

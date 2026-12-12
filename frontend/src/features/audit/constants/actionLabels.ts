@@ -41,6 +41,12 @@ export const ACTION_LABELS: Readonly<Record<string, string>> = {
   'agent.enroll.bad_request': 'Enrollment request refused: invalid options',
   'agent.enroll.unavailable': 'Enrollment service could not serve a link',
   'agent.enroll.rate_limited': 'Enrollment requests rate-limited',
+  'alert.status.changed': 'Changed an alert status',
+  'alert.assigned': 'Changed an alert assignee',
+  'alert.escalated': 'Escalated an alert',
+  'alert.note.added': 'Added a note to an alert',
+  'alert.settings.changed': 'Changed alert settings',
+  'alert.settings.notification_test': 'Sent a test alert notification',
 };
 
 const sentenceCase = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);
