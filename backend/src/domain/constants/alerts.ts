@@ -1,0 +1,51 @@
+import { AlertSeverity } from '../enums/AlertSeverity.ts';
+import { AlertStatus } from '../enums/AlertStatus.ts';
+
+export const ALERT_DEFAULTS = {
+  MIN_LEVEL: 10,
+  GROUP_WINDOW_MINUTES: 15,
+  NOTIFY_COOLDOWN_MINUTES: 30,
+  NOTIFY_MIN_SEVERITY: AlertSeverity.HIGH,
+} as const;
+
+export const ALERT_LIMITS = {
+  // Ingest stores Wazuh alerts from level 3.
+  MIN_LEVEL_FLOOR: 3,
+  MAX_LEVEL: 16,
+  MIN_GROUP_WINDOW_MINUTES: 1,
+  MAX_GROUP_WINDOW_MINUTES: 1440,
+  MAX_NOTIFY_COOLDOWN_MINUTES: 1440,
+  MAX_EMAIL_RECIPIENTS: 10,
+  MAX_NOTE_LENGTH: 4000,
+  MAX_NOTES_PER_ALERT: 500,
+  DEFAULT_RANGE_DAYS: 30,
+  MAX_RANGE_DAYS: 90,
+  DEFAULT_PAGE_SIZE: 50,
+  MAX_PAGE_SIZE: 100,
+  DEFAULT_EVENT_PAGE_SIZE: 50,
+  MAX_EVENT_PAGE_SIZE: 100,
+  MAX_HISTORY_ENTRIES: 200,
+} as const;
+
+// Bound into the ciphertext as AAD, so it can't be decrypted as any other field.
+export const TELEGRAM_TOKEN_AAD = 'alert-settings:telegram-token';
+
+export const ALERT_NOTIFY = {
+  BATCH_SIZE: 10,
+  // A claimed row is retried after this if the sender dies mid-send.
+  LEASE_MINUTES: 5,
+  ERROR_MAX: 500,
+  TELEGRAM_TIMEOUT_MS: 10_000,
+  TELEGRAM_MAX_LENGTH: 4096,
+} as const;
+
+export const OPEN_ALERT_STATUSES: readonly AlertStatus[] = [
+  AlertStatus.NEW,
+  AlertStatus.ACKNOWLEDGED,
+  AlertStatus.INVESTIGATING,
+];
+
+export const CLOSED_ALERT_STATUSES: readonly AlertStatus[] = [
+  AlertStatus.RESOLVED,
+  AlertStatus.FALSE_POSITIVE,
+];

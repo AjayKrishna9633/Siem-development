@@ -26,7 +26,7 @@ export class MaintainEventPartitionsUseCase implements IMaintainEventPartitionsU
   ) {}
 
   async execute(): Promise<IPartitionMaintenanceResult> {
-    const result: IPartitionMaintenanceResult = { created: [], dropped: [] };
+    const result: IPartitionMaintenanceResult = { created: [], dropped: [], alertLinksPurged: 0 };
     const todayMs = Date.parse(`${utcDay(this._clock.now().getTime())}T00:00:00Z`);
 
     for (let i = 0; i <= DAYS_AHEAD; i++) {
@@ -42,6 +42,7 @@ export class MaintainEventPartitionsUseCase implements IMaintainEventPartitionsU
         result.dropped.push(partition.day);
       }
     }
+    result.alertLinksPurged = await this._partitions.purgeAlertLinksBefore(cutoff);
     return result;
   }
 }

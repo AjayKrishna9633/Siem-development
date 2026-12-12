@@ -6,6 +6,8 @@ import {
   issueSetupToken,
   mailTransports,
   pendingAgentSyncJob,
+  alertCreationJob,
+  alertNotificationJob,
   eventPartitionJob,
   collectionBaselineJob,
   redisClient,
@@ -44,6 +46,10 @@ const server = app.listen(env.PORT, (err?: Error) => {
   logger.info('Server listening', { port: env.PORT });
   // Marks pre-registered agents connected, and expires (and removes from Wazuh) unused ones.
   pendingAgentSyncJob.start();
+  // Turns new events at or above the alert threshold into alerts, grouping repeats.
+  alertCreationJob.start();
+  // Sends queued alert notifications by email and Telegram, with retries.
+  alertNotificationJob.start();
   // Creates the coming days' event partitions and drops those past EVENTS_RETENTION_DAYS.
   eventPartitionJob.start();
   // Keeps SIEMple's agent baseline (log collection and file watching) in the 'default' agent group's agent.conf.
@@ -64,6 +70,8 @@ const shutdown = async (signal: NodeJS.Signals) => {
   forceExit.unref();
 
   pendingAgentSyncJob.stop();
+  alertCreationJob.stop();
+  alertNotificationJob.stop();
   eventPartitionJob.stop();
   collectionBaselineJob.stop();
   try {

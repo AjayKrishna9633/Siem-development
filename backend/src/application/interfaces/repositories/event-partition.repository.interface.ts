@@ -11,4 +11,6 @@ export interface IEventPartitionRepository {
   list(): Promise<IEventPartition[]>;
   // Drops one partition and every event in it. Only names that list() returned are accepted.
   drop(name: string): Promise<void>;
+  // Alert links to events before the cutoff day; their events are gone. Returns how many.
+  purgeAlertLinksBefore(day: string): Promise<number>;
 }

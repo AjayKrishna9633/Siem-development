@@ -19,6 +19,8 @@ import { healthRoutes } from './presentation/routes/health.routes.ts';
 import { agentsRoutes } from './presentation/routes/agents.routes.ts';
 import { eventsRoutes } from './presentation/routes/events.routes.ts';
 import { fimRoutes } from './presentation/routes/fim.routes.ts';
+import { alertsRoutes } from './presentation/routes/alerts.routes.ts';
+import { alertSettingsRoutes } from './presentation/routes/alert-settings.routes.ts';
 import { auditAccessDenied } from './presentation/middlewares/access-denied-audit.middleware.ts';
 import { requestContextMiddleware } from './presentation/middlewares/request-context.middleware.ts';
 import { errorHandler, notFoundHandler } from './presentation/middlewares/errorHandler.ts';
@@ -53,6 +55,8 @@ app.use('/api/audit-logs', auditLogsRoutes(di.auditLogsController, di.authMiddle
 app.use('/api/agents', agentsRoutes(di.agentsController, di.authMiddleware, di.agentFimController));
 app.use('/api/events', eventsRoutes(di.eventsController, di.authMiddleware));
 app.use('/api/fim', fimRoutes(di.fimController, di.authMiddleware));
+app.use('/api/alerts', alertsRoutes(di.alertsController, di.authMiddleware));
+app.use('/api/settings/alerts', alertSettingsRoutes(di.alertSettingsController, di.authMiddleware));
 app.use('/api/settings/email', emailSettingsRoutes(di.emailSettingsController, di.authMiddleware));
 app.use(
   '/api/settings/file-integrity',

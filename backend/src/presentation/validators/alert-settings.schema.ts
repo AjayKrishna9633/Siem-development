@@ -1,0 +1,50 @@
+import { z } from 'zod';
+import { ALERT_LIMITS } from '../../domain/constants/alerts.ts';
+import { AlertSeverity } from '../../domain/enums/AlertSeverity.ts';
+import { emailField } from './common.schema.ts';
+
+const int = (label: string, min: number, max: number) =>
+  z
+    .number(`${label} is required`)
+    .int(`${label} must be a whole number`)
+    .min(min, `${label} must be at least ${min}`)
+    .max(max, `${label} can be at most ${max}`);
+
+// A numeric chat or group id (groups are negative), or a public channel's @username.
+const chatId = z
+  .string()
+  .trim()
+  .regex(
+    /^(-?\d{1,20}|@[A-Za-z][A-Za-z0-9_]{4,31})$/,
+    'Use a numeric chat id (e.g. -1001234567890) or a channel @username',
+  );
+
+// '' clears the stored token; leave the field out to keep it.
+const botToken = z
+  .string()
+  .trim()
+  .refine((v) => v === '' || /^\d{5,15}:[A-Za-z0-9_-]{30,64}$/.test(v), {
+    message: 'Paste the token exactly as @BotFather gave it, e.g. 123456789:AA...',
+  });
+
+export const updateAlertSettingsSchema = z.strictObject({
+  minLevel: int('minLevel', ALERT_LIMITS.MIN_LEVEL_FLOOR, ALERT_LIMITS.MAX_LEVEL),
+  groupWindowMinutes: int(
+    'groupWindowMinutes',
+    ALERT_LIMITS.MIN_GROUP_WINDOW_MINUTES,
+    ALERT_LIMITS.MAX_GROUP_WINDOW_MINUTES,
+  ),
+  notifyCooldownMinutes: int('notifyCooldownMinutes', 0, ALERT_LIMITS.MAX_NOTIFY_COOLDOWN_MINUTES),
+  notifyMinSeverity: z.enum(AlertSeverity, 'notifyMinSeverity is low, medium, high or critical'),
+  emailEnabled: z.boolean('emailEnabled is true or false'),
+  emailRecipients: z
+    .array(emailField)
+    .max(
+      ALERT_LIMITS.MAX_EMAIL_RECIPIENTS,
+      `At most ${ALERT_LIMITS.MAX_EMAIL_RECIPIENTS} recipients`,
+    ),
+  telegramEnabled: z.boolean('telegramEnabled is true or false'),
+  telegramChatId: z.preprocess((v) => (v === '' ? null : v), chatId.nullable()),
+  telegramToken: botToken.optional(),
+  version: z.number('version is required').int().min(0),
+});

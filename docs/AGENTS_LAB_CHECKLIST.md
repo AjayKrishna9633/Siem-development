@@ -340,6 +340,34 @@ You need two test agents: one installed with **Install command** and one from a 
 
   _Expected:_ the dialog says SIEMple can't reach the Wazuh manager and stays open; nothing is removed or audited.
 
+## 15. Alert queue and notifications
+
+You need a connected Linux agent with SSH (or a Windows agent with RDP), a Telegram bot (from @BotFather) with a chat it has joined, and email set up under Settings → Email. Wazuh's brute-force rules are level 10, which SIEMple treats as **medium**, and by default only high and critical alerts are announced. So the first check is that a brute force makes one silent alert, then **Notify from** is lowered to medium to test the message.
+
+- [ ] **Settings.** As an admin open **Settings → Alerts**. Leave the level at 10, window 15, cooldown 30 and Notify from at High. Turn on Telegram, paste the bot token and the chat id, add your address under email, and save. Press **Send test notification**.
+
+  _Expected:_ both channels say sent; the Telegram chat and the inbox each get a test message. The token field now shows as saved and is never shown again; **Audit Log** has _Changed alert settings_ without the token, and the test. As a Tier 1 or Tier 2 analyst, **Settings → Alerts** isn't offered.
+
+- [ ] **Brute force groups into one alert.** From another machine, fail SSH sign-in to the agent about 20 times within two minutes (`for i in $(seq 20); do ssh -o PreferredAuthentications=password -o PubkeyAuthentication=no nouser@<agent-ip> exit; done`, a wrong password each time). On Windows, fail RDP sign-in the same way.
+
+  _Expected:_ within about 10 seconds of Wazuh's brute-force rule (5712 or 5763 for SSH, 60204 for Windows), **Alerts** shows **one** medium alert for that rule and agent, whose count grows as you repeat the attempts. No Telegram message or email. The single failures (level 5) make no alert.
+
+- [ ] **A brute force sends one message.** Set **Notify from** to Medium and save. Resolve the alert from the last step, wait out the 30-minute cooldown (or set it to 0 for this step), then repeat the brute force, and again five minutes later.
+
+  _Expected:_ one new medium alert, which keeps growing with the second round, and **exactly one** Telegram message and one email for it, each linking to the alert. **Audit Log** shows the Notify from change as `high` → `medium`. Put the cooldown back to 30.
+
+- [ ] **Triage.** Open the alert. As Tier 1: Acknowledge, assign it to yourself, add a note, then Escalate.
+
+  _Expected:_ each step shows in the drawer's history and in **Audit Log**. After escalating, Tier 1 sees no buttons on it; Tier 2 can resolve it. In two browsers at once, change the same alert in both: the second gets "Someone else changed this alert" and shows the first change.
+
+- [ ] **Cooldown and reopen.** Resolve the alert, then brute-force again within 30 minutes.
+
+  _Expected:_ a new alert opens (the old one stays resolved), with no second message, because of the cooldown.
+
+- [ ] **Telegram down.** Change the chat id to one the bot isn't in, save, and repeat the brute force after the cooldown.
+
+  _Expected:_ the alert still appears at once. The API log has "Alert notification not delivered" with the alert id and channel, never the token; it gives up after about 20 minutes.
+
 ## When you're done
 
 To uninstall the lab agents again: Settings → Apps → **Wazuh Agent** → Uninstall. Revoke any links still under **Pending links**.

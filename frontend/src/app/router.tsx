@@ -13,7 +13,9 @@ import {
 import { AuditLogsPage } from '@/features/audit';
 import { AddAgentPage, AgentDetailPage, AgentsPage } from '@/features/agents';
 import { EventsPage } from '@/features/events';
+import { AlertsPage } from '@/features/alerts';
 import { FimPage } from '@/features/fim';
+import { AlertSettingsPage } from '@/features/alert-settings';
 import { EmailSettingsPage } from '@/features/email-settings';
 import { FimSettingsPage } from '@/features/fim-settings';
 import { SettingsHome } from '@/components/common/SettingsTabs.tsx';
@@ -74,6 +76,14 @@ export const AppRoutes: React.FC = () => (
         }
       />
       <Route
+        path="/alerts"
+        element={
+          <ProtectedRoute permission="alerts.view">
+            <AlertsPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
         path="/events"
         element={
           <ProtectedRoute permission="alerts.view">
@@ -127,6 +137,14 @@ export const AppRoutes: React.FC = () => (
         element={
           <ProtectedRoute permission="settings.manage">
             <EmailSettingsPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/settings/alerts"
+        element={
+          <ProtectedRoute permission="settings.manage">
+            <AlertSettingsPage />
           </ProtectedRoute>
         }
       />

@@ -10,6 +10,7 @@ import type { AuditOutcome } from '../../../domain/enums/AuditOutcome.ts';
 @Check('CHK_audit_logs_outcome', `"outcome" IN ('success', 'failure', 'denied')`)
 @Index('IDX_audit_logs_occurred_at', ['occurredAt', 'id'])
 @Index('IDX_audit_logs_actor_occurred_at', ['actorId', 'occurredAt'])
+@Index('IDX_audit_logs_target', ['targetType', 'targetId', 'occurredAt'])
 export class AuditLogModel {
   @PrimaryGeneratedColumn('uuid')
   id!: string;
