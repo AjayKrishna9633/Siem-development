@@ -1,0 +1,190 @@
+import { describe, expect, it } from 'vitest';
+import { render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { MemoryRouter } from 'react-router';
+import { http, HttpResponse } from 'msw';
+import { Toaster } from 'sonner';
+import { server } from '@/test/server.ts';
+import { AlertSettingsPage } from './AlertSettingsPage.tsx';
+import type { IAlertSettings } from '../types/alertSettings.types.ts';
+
+const ok = <T,>(data: T) => HttpResponse.json({ statusCode: 200, message: 'ok', data });
+
+const defaults: IAlertSettings = {
+  minLevel: 10,
+  groupWindowMinutes: 15,
+  notifyCooldownMinutes: 30,
+  emailEnabled: false,
+  emailRecipients: [],
+  telegramEnabled: false,
+  telegramChatId: null,
+  telegramTokenSet: false,
+  version: 0,
+  updatedAt: '2026-12-01T10:00:00.000Z',
+  encryptionAvailable: true,
+  emailConfigured: true,
+};
+
+const withTelegram: IAlertSettings = {
+  ...defaults,
+  telegramEnabled: true,
+  telegramChatId: '-1001234567890',
+  telegramTokenSet: true,
+  version: 3,
+};
+
+interface IApiLog {
+  saved: Record<string, unknown>[];
+  tests: number;
+}
+
+const mockApi = (initial: IAlertSettings, opts: { stale?: boolean } = {}): IApiLog => {
+  const log: IApiLog = { saved: [], tests: 0 };
+  let current = initial;
+  server.use(
+    http.get('*/api/settings/alerts', () => ok(current)),
+    http.put('*/api/settings/alerts', async ({ request }) => {
+      const body = (await request.json()) as Record<string, unknown>;
+      log.saved.push(body);
+      if (opts.stale) {
+        current = { ...current, minLevel: 12, version: current.version + 1 };
+        return HttpResponse.json(
+          { statusCode: 409, message: 'changed', code: 'ALERT_SETTINGS_CHANGED_ELSEWHERE' },
+          { status: 409 },
+        );
+      }
+      const { telegramToken, ...rest } = body as { telegramToken?: string };
+      current = {
+        ...current,
+        ...(rest as Partial<IAlertSettings>),
+        telegramTokenSet:
+          telegramToken === undefined ? current.telegramTokenSet : telegramToken !== '',
+        version: current.version + 1,
+      };
+      return ok(current);
+    }),
+    http.post('*/api/settings/alerts/test', () => {
+      log.tests += 1;
+      return ok({
+        results: [
+          { channel: 'email', ok: true, error: null },
+          { channel: 'telegram', ok: false, error: 'Telegram rejected the chat id.' },
+        ],
+      });
+    }),
+  );
+  return log;
+};
+
+const renderPage = () =>
+  render(
+    <MemoryRouter>
+      <AlertSettingsPage />
+      <Toaster />
+    </MemoryRouter>,
+  );
+
+describe('AlertSettingsPage', () => {
+  it('saves the thresholds and a parsed, deduplicated recipient list', async () => {
+    const user = userEvent.setup();
+    const log = mockApi(defaults);
+    renderPage();
+    const level = await screen.findByLabelText(/minimum wazuh level/i);
+    expect(screen.getByText(/medium severity and up/i)).toBeInTheDocument();
+
+    await user.clear(level);
+    await user.type(level, '12');
+    expect(screen.getByText(/high severity and up/i)).toBeInTheDocument();
+    await user.click(screen.getByRole('switch', { name: /email new high/i }));
+    await user.type(
+      screen.getByLabelText('Recipients'),
+      'SOC@example.com, soc@example.com; lead@example.com',
+    );
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+
+    await waitFor(() => expect(log.saved).toHaveLength(1));
+    expect(log.saved[0]).toMatchObject({
+      minLevel: 12,
+      emailEnabled: true,
+      emailRecipients: ['soc@example.com', 'lead@example.com'],
+      version: 0,
+    });
+    expect(log.saved[0]).not.toHaveProperty('telegramToken');
+  });
+
+  it('blocks saving an invalid recipient', async () => {
+    const user = userEvent.setup();
+    mockApi(defaults);
+    renderPage();
+    await user.type(await screen.findByLabelText('Recipients'), 'not-an-address');
+    expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
+  });
+
+  it('never shows a stored token and keeps it unless replaced or removed', async () => {
+    const user = userEvent.setup();
+    const log = mockApi(withTelegram);
+    renderPage();
+    expect(await screen.findByLabelText('Saved bot token')).toHaveValue('');
+    expect(screen.queryByLabelText('Bot token')).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(log.saved).toHaveLength(1));
+    expect(log.saved[0]).not.toHaveProperty('telegramToken');
+
+    await user.click(await screen.findByRole('button', { name: 'Replace' }));
+    await user.type(screen.getByLabelText('Bot token'), '123456:new-token');
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(log.saved).toHaveLength(2));
+    expect(log.saved[1]).toMatchObject({ telegramToken: '123456:new-token', version: 4 });
+    expect(await screen.findByLabelText('Saved bot token')).toHaveValue('');
+
+    await user.click(screen.getByRole('button', { name: 'Remove' }));
+    await user.click(screen.getByRole('switch', { name: /telegram/i }));
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(log.saved).toHaveLength(3));
+    expect(log.saved[2]).toMatchObject({ telegramToken: '', telegramEnabled: false });
+  });
+
+  it('warns when Telegram is on without a token', async () => {
+    const user = userEvent.setup();
+    mockApi(defaults);
+    renderPage();
+    await user.click(await screen.findByRole('switch', { name: /telegram/i }));
+    expect(screen.getByText(/needs both a bot token and a chat id/i)).toBeInTheDocument();
+  });
+
+  it('warns about a missing encryption key and unconfigured email', async () => {
+    const user = userEvent.setup();
+    mockApi({ ...defaults, encryptionAvailable: false, emailConfigured: false });
+    renderPage();
+    expect(await screen.findByText(/can still be saved/i)).toBeInTheDocument();
+    await user.click(screen.getByRole('switch', { name: /email new high/i }));
+    expect(screen.getByText(/email isn.t set up yet/i)).toBeInTheDocument();
+    await user.type(screen.getByLabelText('Bot token'), 'abc');
+    expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
+  });
+
+  it('shows a stale-version 409 and loads the latest on request', async () => {
+    const user = userEvent.setup();
+    mockApi(defaults, { stale: true });
+    renderPage();
+    await user.click(await screen.findByRole('button', { name: 'Save' }));
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('changed');
+    await user.click(within(alert).getByRole('button', { name: 'Load the latest' }));
+    await waitFor(() => expect(screen.getByLabelText(/minimum wazuh level/i)).toHaveValue(12));
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('sends a test and shows the result per channel', async () => {
+    const user = userEvent.setup();
+    const log = mockApi(withTelegram);
+    renderPage();
+    await user.click(await screen.findByRole('button', { name: 'Send test notification' }));
+    const results = await screen.findByRole('list', { name: 'Test results' });
+    expect(log.tests).toBe(1);
+    expect(within(results).getByText('Email: sent')).toBeInTheDocument();
+    expect(within(results).getByText('Telegram: failed')).toBeInTheDocument();
+    expect(within(results).getByText('Telegram rejected the chat id.')).toBeInTheDocument();
+  });
+});

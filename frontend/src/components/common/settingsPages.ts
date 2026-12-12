@@ -6,6 +6,7 @@ import type { IUser, Permission } from '@/features/auth/types/auth.types.ts';
 // it changes what every agent watches.
 const SETTINGS_PAGES: (ITab & { permission: Permission })[] = [
   { label: 'Email', to: '/settings/email', permission: 'settings.manage' },
+  { label: 'Alerts', to: '/settings/alerts', permission: 'settings.manage' },
   { label: 'File integrity', to: '/settings/file-integrity', permission: 'agents.manage' },
 ];
 
