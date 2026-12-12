@@ -44,6 +44,8 @@ export enum AuditAction {
   ALERT_ASSIGNED = 'alert.assigned',
   ALERT_ESCALATED = 'alert.escalated',
   ALERT_NOTE_ADDED = 'alert.note.added',
+  ALERT_SETTINGS_CHANGED = 'alert.settings.changed',
+  ALERT_NOTIFICATION_TEST = 'alert.settings.notification_test',
 }
 
 export enum AuditTargetType {
@@ -52,4 +54,5 @@ export enum AuditTargetType {
   AGENT = 'agent',
   AGENT_GROUP = 'agent_group',
   ALERT = 'alert',
+  ALERT_SETTINGS = 'alert_settings',
 }

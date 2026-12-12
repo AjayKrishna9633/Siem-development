@@ -25,6 +25,18 @@ export const ALERT_LIMITS = {
   MAX_HISTORY_ENTRIES: 200,
 } as const;
 
+// Bound into the ciphertext as AAD, so it can't be decrypted as any other field.
+export const TELEGRAM_TOKEN_AAD = 'alert-settings:telegram-token';
+
+export const ALERT_NOTIFY = {
+  BATCH_SIZE: 10,
+  // A claimed row is retried after this if the sender dies mid-send.
+  LEASE_MINUTES: 5,
+  ERROR_MAX: 500,
+  TELEGRAM_TIMEOUT_MS: 10_000,
+  TELEGRAM_MAX_LENGTH: 4096,
+} as const;
+
 export const OPEN_ALERT_STATUSES: readonly AlertStatus[] = [
   AlertStatus.NEW,
   AlertStatus.ACKNOWLEDGED,

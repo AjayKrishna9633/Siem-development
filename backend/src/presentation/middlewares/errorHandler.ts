@@ -59,6 +59,8 @@ const statusByCode: Record<AppErrorCode, number> = {
   [AppErrorCode.ALERT_ALREADY_ESCALATED]: HttpStatusCode.CONFLICT,
   [AppErrorCode.ALERT_ASSIGNEE_INVALID]: HttpStatusCode.BAD_REQUEST,
   [AppErrorCode.ALERT_NOTE_LIMIT]: HttpStatusCode.CONFLICT,
+  [AppErrorCode.ALERT_SETTINGS_CHANGED_ELSEWHERE]: HttpStatusCode.CONFLICT,
+  [AppErrorCode.ALERT_CHANNEL_NOT_CONFIGURED]: HttpStatusCode.CONFLICT,
 };
 
 const PG_INVALID_TEXT_REPRESENTATION = '22P02';

@@ -93,4 +93,10 @@ export enum ErrorMessage {
   ALERT_CURSOR_INVALID = 'The page cursor is not valid. Reload the first page of alerts',
   TOO_MANY_ALERT_REQUESTS = 'Too many alert requests. Wait a minute and try again',
   TOO_MANY_ALERT_CHANGES = 'Too many alert changes. Wait a minute and try again',
+  ALERT_SETTINGS_CHANGED_ELSEWHERE = 'Someone else changed the alert settings since you opened them. Reload to see their changes, then try again',
+  ALERT_CHANNEL_NOT_CONFIGURED = 'No notification channel is turned on. Turn on email or Telegram and save first',
+  ALERT_EMAIL_NEEDS_RECIPIENTS = 'Add at least one email recipient, or turn email notifications off',
+  ALERT_TELEGRAM_INCOMPLETE = 'Telegram needs a bot token and a chat id, or turn Telegram notifications off',
+  TOO_MANY_ALERT_SETTINGS_SAVES = 'Too many saves. Wait a minute and try again',
+  TOO_MANY_ALERT_NOTIFICATION_TESTS = 'Too many test notifications. Wait 15 minutes and try again',
 }

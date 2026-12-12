@@ -60,4 +60,7 @@ export enum SuccessMessage {
   ALERT_ASSIGNED = 'Alert assignee changed',
   ALERT_ESCALATED = 'Alert escalated',
   ALERT_NOTE_ADDED = 'Note added',
+  ALERT_SETTINGS_FETCHED = 'Alert settings retrieved successfully',
+  ALERT_SETTINGS_SAVED = 'Alert settings saved',
+  ALERT_NOTIFICATION_TEST_FINISHED = 'Test notification finished',
 }

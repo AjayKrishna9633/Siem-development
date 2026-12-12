@@ -130,6 +130,17 @@ import {
   EscalateAlertUseCase,
 } from '../../application/use-cases/alerts/alert-changes.usecases.ts';
 import { AlertsController } from '../../presentation/controllers/alerts.controller.ts';
+import { PostgresAlertNotificationRepository } from '../database/repositories/alert-notification.repository.ts';
+import { FetchTelegramClient } from '../integrations/telegram/telegram-client.ts';
+import { AlertNotifier } from '../services/alert-notifier.service.ts';
+import { DeliverAlertNotificationsUseCase } from '../../application/use-cases/alerts/deliver-alert-notifications.usecase.ts';
+import { AlertNotificationJob } from '../jobs/alert-notification.job.ts';
+import {
+  GetAlertSettingsUseCase,
+  TestAlertNotificationUseCase,
+  UpdateAlertSettingsUseCase,
+} from '../../application/use-cases/alert-settings/alert-settings.usecases.ts';
+import { AlertSettingsController } from '../../presentation/controllers/alert-settings.controller.ts';
 import { SystemClock } from '../services/system-clock.ts';
 import { PostgresEventPartitionRepository } from '../database/repositories/event-partition.repository.ts';
 import { MaintainEventPartitionsUseCase } from '../../application/use-cases/events/maintain-event-partitions.usecase.ts';
@@ -356,6 +367,18 @@ container.bind(TYPES.AssignAlertUseCase).to(AssignAlertUseCase);
 container.bind(TYPES.EscalateAlertUseCase).to(EscalateAlertUseCase);
 container.bind(TYPES.AddAlertNoteUseCase).to(AddAlertNoteUseCase);
 container.bind(TYPES.AlertsController).to(AlertsController);
+container.bind(TYPES.AlertNotificationRepository).to(PostgresAlertNotificationRepository);
+// Tests bind a fake before importing this module.
+if (!container.isBound(TYPES.TelegramClient)) {
+  container.bind(TYPES.TelegramClient).toConstantValue(new FetchTelegramClient());
+}
+container.bind(TYPES.AlertNotifier).to(AlertNotifier);
+container.bind(TYPES.DeliverAlertNotificationsUseCase).to(DeliverAlertNotificationsUseCase);
+container.bind(TYPES.AlertNotificationJob).to(AlertNotificationJob).inSingletonScope();
+container.bind(TYPES.GetAlertSettingsUseCase).to(GetAlertSettingsUseCase);
+container.bind(TYPES.UpdateAlertSettingsUseCase).to(UpdateAlertSettingsUseCase);
+container.bind(TYPES.TestAlertNotificationUseCase).to(TestAlertNotificationUseCase);
+container.bind(TYPES.AlertSettingsController).to(AlertSettingsController);
 
 // Agent events: daily partitions of security_events, kept for EVENTS_RETENTION_DAYS.
 container.bind(TYPES.EventPartitionRepository).to(PostgresEventPartitionRepository);
@@ -420,6 +443,10 @@ export const agentsController = container.get<AgentsController>(TYPES.AgentsCont
 export const pendingAgentSyncJob = container.get<PendingAgentSyncJob>(TYPES.PendingAgentSyncJob);
 export const alertCreationJob = container.get<AlertCreationJob>(TYPES.AlertCreationJob);
 export const alertsController = container.get<AlertsController>(TYPES.AlertsController);
+export const alertSettingsController = container.get<AlertSettingsController>(
+  TYPES.AlertSettingsController,
+);
+export const alertNotificationJob = container.get<AlertNotificationJob>(TYPES.AlertNotificationJob);
 export const eventPartitionJob = container.get<EventPartitionJob>(TYPES.EventPartitionJob);
 export const collectionBaselineJob = container.get<CollectionBaselineJob>(
   TYPES.CollectionBaselineJob,
@@ -461,6 +488,7 @@ export const di = {
   agentFimController,
   fimSettingsController,
   alertsController,
+  alertSettingsController,
   setupController,
   authMiddleware,
   auditService,
