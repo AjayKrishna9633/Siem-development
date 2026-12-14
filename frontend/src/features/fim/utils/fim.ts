@@ -88,6 +88,26 @@ export const splitPath = (path: string, valueName: string | null) => {
   return { name, head: parent.slice(0, cut), tail: parent.slice(cut) };
 };
 
+export interface IFimChangeGroup {
+  key: string;
+  changes: IFimChange[];
+}
+
+// Registry changes of one agent, key and minute become one group, placed where its newest change
+// was. Everything else stays on its own. Only the rows of the current page are grouped.
+export const groupChanges = (changes: IFimChange[]): IFimChangeGroup[] => {
+  const groups = new Map<string, IFimChangeGroup>();
+  for (const change of changes) {
+    const key = change.path.startsWith('HKEY_')
+      ? [change.agent.id, change.path, change.time.slice(0, 16)].join('|')
+      : change.id;
+    const group = groups.get(key);
+    if (group) group.changes.push(change);
+    else groups.set(key, { key, changes: [change] });
+  }
+  return [...groups.values()];
+};
+
 // Wazuh's changed_attributes in words, grouped: content, permissions, owner and group, the rest.
 export const describeChange = (change: IFimChange): string => {
   if (change.change !== 'modified') return CHANGE_LABELS[change.change];

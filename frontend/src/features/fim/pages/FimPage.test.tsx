@@ -107,10 +107,37 @@ describe('FimPage', () => {
     mockApi([makeChange({ path, valueName: 'High' }), makeChange({ path, valueName: 'Low' })]);
     renderPage();
     const table = await screen.findByRole('table', { name: 'File changes' });
-    expect(await within(table).findByText('High')).toBeInTheDocument();
+    await userEvent.click(await within(table).findByRole('row', { name: /2 changes under/ }));
+    expect(within(table).getByText('High')).toBeInTheDocument();
     await userEvent.click(within(table).getByRole('row', { name: /W32Time, value Low on/ }));
     const drawer = await screen.findByRole('dialog');
     expect(await within(drawer).findByText('Low')).toBeInTheDocument();
+  });
+
+  it("folds one key's changes in the same minute into a row that expands", async () => {
+    const key = 'HKEY_LOCAL_MACHINE\\System\\Services\\W32Time';
+    const time = '2026-12-14T05:20:10Z';
+    mockApi([
+      makeChange({ path: key, valueName: 'High', time }),
+      makeChange({ path: key, valueName: 'Low', time: '2026-12-14T05:20:40Z', change: 'added' }),
+      makeChange({ path: key, valueName: 'Later', time: '2026-12-14T05:25:00Z' }),
+      makeChange({ path: '/etc/hosts', time }),
+      makeChange({ path: '/etc/hosts', time }),
+    ]);
+    renderPage();
+    const table = await screen.findByRole('table', { name: 'File changes' });
+    const group = await within(table).findByRole('row', { name: /2 changes under/ });
+    expect(group).toHaveAttribute('aria-expanded', 'false');
+    expect(within(table).queryByText('High')).not.toBeInTheDocument();
+    // Another minute, and ordinary files, are not folded away.
+    expect(within(table).getByText('Later')).toBeInTheDocument();
+    expect(within(table).getAllByText('hosts')).toHaveLength(2);
+
+    group.focus();
+    await userEvent.keyboard('{Enter}');
+    expect(group).toHaveAttribute('aria-expanded', 'true');
+    expect(within(table).getByText('High')).toBeInTheDocument();
+    expect(within(table).getByText('Low')).toBeInTheDocument();
   });
 
   it('opens a change with before and after, and the changed lines', async () => {
