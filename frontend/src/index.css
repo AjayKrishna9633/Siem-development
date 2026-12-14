@@ -10,9 +10,10 @@
   --color-raised: #1e293b;
   --color-line: #1e293b;
   --color-line-strong: #334155;
+  --color-control: #5b6b85;
   --color-ink: #f8fafc;
   --color-muted: #94a3b8;
-  --color-subtle: #64748b;
+  --color-subtle: #7c8aa0;
   --color-accent: #adc6ff;
 
   --color-critical: #ef4444;
@@ -20,6 +21,14 @@
   --color-medium: #eab308;
   --color-low: #3b82f6;
   --color-success: #10b981;
+
+  --animate-drawer-in: drawer-in 180ms ease-out;
+  @keyframes drawer-in {
+    from {
+      transform: translateX(2rem);
+      opacity: 0;
+    }
+  }
 }
 
 @layer base {
@@ -38,6 +47,14 @@
 
   ::selection {
     background: rgb(173 198 255 / 0.3);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-spin,
+  .animate-pulse,
+  .animate-drawer-in {
+    animation: none;
   }
 }
 

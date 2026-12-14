@@ -24,11 +24,12 @@ const EVENT_ID = /^[1-9]\d{0,18}$/;
 
 export const isChangeId = (value: string) => EVENT_ID.test(value);
 
-// A full path the API accepts: Linux (/etc/...) or Windows (c:\...), no control characters.
+// A full path the API accepts: Linux (/etc/...), Windows (c:\...) or the registry (HKEY_...\...),
+// no control characters.
 export const isFullPath = (value: string): boolean =>
   value.length <= 1024 &&
   [...value].every((ch) => ch.charCodeAt(0) >= 0x20) &&
-  (value.startsWith('/') || /^[A-Za-z]:\\/.test(value));
+  (value.startsWith('/') || /^([A-Za-z]:|HKEY_[A-Z_]+)\\/.test(value));
 
 export const filtersFromParams = (params: URLSearchParams): IFimFilters => {
   const range = params.get('range');
@@ -74,6 +75,43 @@ export const CHANGE_LABELS: Record<FimChangeType, string> = {
   added: 'Added',
   modified: 'Changed',
   deleted: 'Deleted',
+};
+
+// What a row is called (the file, or the registry value) and where it is. The place is split so
+// the table can cut its middle and keep the last two folders.
+export const splitPath = (path: string, valueName: string | null) => {
+  const separator = path.includes('\\') ? '\\' : '/';
+  const parts = path.split(separator);
+  const name = valueName ?? parts.pop() ?? path;
+  const parent = parts.join(separator);
+  const cut = parts.length > 3 ? parts.slice(0, -2).join(separator).length : 0;
+  return { name, head: parent.slice(0, cut), tail: parent.slice(cut) };
+};
+
+export interface IFimChangeGroup {
+  key: string;
+  changes: IFimChange[];
+}
+
+// Registry changes of one agent, key and minute become one group, placed where its newest change
+// was. Everything else stays on its own. Only the rows of the current page are grouped.
+export const groupChanges = (changes: IFimChange[]): IFimChangeGroup[] => {
+  const groups = new Map<string, IFimChangeGroup>();
+  for (const change of changes) {
+    const key = change.path.startsWith('HKEY_')
+      ? [change.agent.id, change.path, change.time.slice(0, 16)].join('|')
+      : change.id;
+    const group = groups.get(key);
+    if (group) group.changes.push(change);
+    else groups.set(key, { key, changes: [change] });
+  }
+  return [...groups.values()];
+};
+
+// What a change happened to, for wording: a file, or a registry value or key.
+export const changedThing = (change: Pick<IFimChange, 'path' | 'valueName'>) => {
+  if (!change.path.startsWith('HKEY_')) return 'file';
+  return change.valueName ? 'registry value' : 'registry key';
 };
 
 // Wazuh's changed_attributes in words, grouped: content, permissions, owner and group, the rest.

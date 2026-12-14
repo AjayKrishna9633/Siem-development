@@ -115,13 +115,13 @@ const EntryDetails: React.FC<{ entry: IAuditLog }> = ({ entry }) => {
           <table className="mt-2 w-full border-collapse text-left text-sm">
             <thead>
               <tr className="border-b border-line">
-                <th className="py-1.5 pr-3 font-mono text-[10px] font-normal uppercase text-muted">
+                <th className="py-1.5 pr-3 font-mono text-[11px] font-normal uppercase text-muted">
                   Field
                 </th>
-                <th className="py-1.5 pr-3 font-mono text-[10px] font-normal uppercase text-muted">
+                <th className="py-1.5 pr-3 font-mono text-[11px] font-normal uppercase text-muted">
                   Before
                 </th>
-                <th className="py-1.5 font-mono text-[10px] font-normal uppercase text-muted">
+                <th className="py-1.5 font-mono text-[11px] font-normal uppercase text-muted">
                   After
                 </th>
               </tr>

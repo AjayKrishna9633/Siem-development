@@ -110,11 +110,11 @@ export const AcceptInvite: React.FC = () => {
     >
       <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-3">
         <div className="space-y-1 rounded border border-line-strong bg-canvas/60 p-3">
-          <p className="font-mono text-[10px] uppercase tracking-[1px] text-muted">
+          <p className="font-mono text-[11px] uppercase tracking-[1px] text-muted">
             Joining {preview.orgName ?? 'SIEMple'}
           </p>
           <p className="truncate font-mono text-xs text-ink">{preview.email}</p>
-          <span className="mt-1 inline-block rounded-sm border border-accent/40 bg-accent/10 px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-[0.5px] text-accent">
+          <span className="mt-1 inline-block rounded-sm border border-accent/40 bg-accent/10 px-1.5 py-0.5 font-mono text-[11px] uppercase tracking-[0.5px] text-accent">
             {roleLabel[preview.role]}
           </span>
           <p className="pt-1 text-[11px] text-subtle">

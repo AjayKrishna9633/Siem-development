@@ -6,6 +6,7 @@ import {
   filtersToParams,
   formatBytes,
   isFullPath,
+  splitPath,
   toQuery,
 } from './fim.ts';
 import { makeChange } from '../test-fixtures.ts';
@@ -54,8 +55,28 @@ describe('FIM filters in the URL', () => {
   it('accepts Linux and Windows full paths only', () => {
     expect(isFullPath('/etc/ssh')).toBe(true);
     expect(isFullPath('C:\\Windows\\System32')).toBe(true);
+    expect(isFullPath('HKEY_LOCAL_MACHINE\\System\\CurrentControlSet')).toBe(true);
+    expect(isFullPath('HKEY_LOCAL_MACHINE')).toBe(false);
     expect(isFullPath('etc/ssh')).toBe(false);
     expect(isFullPath('/etc/a\u0001b')).toBe(false);
+  });
+});
+
+describe('splitPath', () => {
+  it('names a file, keeping the end of its folder apart so it survives truncation', () => {
+    expect(splitPath('/etc/ssh/sshd_config', null)).toEqual({
+      name: 'sshd_config',
+      head: '',
+      tail: '/etc/ssh',
+    });
+  });
+
+  it('names a registry value, under the key that holds it', () => {
+    expect(splitPath('HKEY_LOCAL_MACHINE\\System\\Services\\W32Time\\Limits', 'High')).toEqual({
+      name: 'High',
+      head: 'HKEY_LOCAL_MACHINE\\System\\Services',
+      tail: '\\W32Time\\Limits',
+    });
   });
 });
 

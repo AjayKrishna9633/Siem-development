@@ -53,6 +53,7 @@ describe('parseFimAlert on real Wazuh alerts', () => {
   it('marks content that was never sent (nodiff) as withheld', () => {
     const fim = parsed(find((s) => s.path === '/etc/siemple-fim-diff/secret.conf'));
     expect(fim.diff).toEqual({ kind: 'withheld' });
+    expect(fim.valueName).toBeNull();
     expect(JSON.stringify(fim)).not.toContain('rotated');
   });
 
@@ -146,5 +147,13 @@ describe('parseFimAlert on shapes not seen in the lab yet', () => {
     expect(parseFimAlert({ rule: { id: '5712' } })).toBeNull();
     expect(parseFimAlert(withSyscheck({ event: 'renamed' }))).toBeNull();
     expect(parseFimAlert(withSyscheck({ path: '' }))).toBeNull();
+  });
+});
+
+describe('registry value changes', () => {
+  it('keeps the value name, which the path alone does not carry', () => {
+    const path = 'HKEY_LOCAL_MACHINE\\System\\Services\\W32Time';
+    const syscheck = { path, value_name: 'SecureTimeHigh', event: 'modified' };
+    expect(parseFimAlert({ syscheck })?.valueName).toBe('SecureTimeHigh');
   });
 });

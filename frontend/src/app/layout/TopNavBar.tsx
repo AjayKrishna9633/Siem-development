@@ -33,7 +33,7 @@ export const TopNavBar: React.FC = () => {
   };
 
   return (
-    <header className="sticky top-0 z-40 flex h-16 shrink-0 items-center justify-between gap-4 border-b border-line-strong/60 bg-surface px-6">
+    <header className="sticky top-0 z-40 flex h-16 shrink-0 items-center justify-between gap-4 border-b border-line-strong/60 bg-surface px-3 sm:px-6">
       <div className="flex h-full items-center gap-8">
         <span className="text-lg font-semibold tracking-tight text-accent">SIEMple</span>
         <nav aria-label="Primary" className="flex h-full gap-6">
@@ -80,7 +80,7 @@ export const TopNavBar: React.FC = () => {
                 <div className="border-b border-line px-2.5 pb-2.5 pt-1.5">
                   <p className="truncate text-sm font-medium text-ink">{user.username}</p>
                   <p className="truncate font-mono text-[11px] text-muted">{user.email}</p>
-                  <span className="mt-2 inline-block rounded-sm border border-line-strong bg-canvas px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-[0.5px] text-muted">
+                  <span className="mt-2 inline-block rounded-sm border border-line-strong bg-canvas px-1.5 py-0.5 font-mono text-[11px] uppercase tracking-[0.5px] text-muted">
                     {roleLabel[user.role]}
                   </span>
                 </div>

@@ -10,7 +10,7 @@ const Group: React.FC<{ title: string; hint?: string; children: React.ReactNode 
   children,
 }) => (
   <div className="space-y-1.5">
-    <h4 className="font-mono text-[10px] uppercase tracking-[0.5px] text-muted">{title}</h4>
+    <h4 className="font-mono text-[11px] uppercase tracking-[0.5px] text-muted">{title}</h4>
     {hint && <p className="text-xs text-subtle">{hint}</p>}
     <ul className="space-y-1">{children}</ul>
   </div>

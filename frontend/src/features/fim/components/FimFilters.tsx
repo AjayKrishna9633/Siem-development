@@ -66,7 +66,7 @@ export const FimFilters: React.FC<IFimFiltersProps> = ({
             onChange={(range) => onChange({ range })}
           />
         </div>
-        <span className="h-6 w-px bg-line-strong" />
+        <span className="hidden h-6 w-px bg-line-strong sm:block" />
         <FilterSelect
           label="Agent"
           allLabel="All agents"
@@ -100,18 +100,14 @@ export const FimFilters: React.FC<IFimFiltersProps> = ({
           value={text}
           maxLength={1024}
           onChange={(e) => setText(e.target.value)}
-          placeholder={
-            mode === 'folder'
-              ? 'EVERYTHING UNDER A FOLDER, E.G. /etc/ssh'
-              : 'ONE FILE, E.G. /etc/ssh/sshd_config'
-          }
+          placeholder={mode === 'folder' ? 'FOLDER, E.G. /etc/ssh' : 'FILE, E.G. /etc/hosts'}
           aria-label={mode === 'folder' ? 'Folder' : 'File path'}
           aria-invalid={invalid}
-          className="w-96 [&_input]:h-8"
+          className="w-full sm:w-96 [&_input]:h-8"
         />
         {invalid && (
           <p role="alert" className="text-xs text-high">
-            Use a full path, starting with / (or C:\ on Windows).
+            Use a full path, starting with / (or C:\ or HKEY_ on Windows).
           </p>
         )}
         {hasActiveFilters && (
@@ -129,7 +125,7 @@ export const FimFilters: React.FC<IFimFiltersProps> = ({
         <button
           type="button"
           onClick={onRefresh}
-          className="ml-auto text-muted hover:text-ink"
+          className="ml-auto grid size-8 place-items-center rounded text-muted hover:bg-raised hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
           aria-label="Refresh"
         >
           <RefreshCw className={cn('size-3.5', loading && 'animate-spin')} />

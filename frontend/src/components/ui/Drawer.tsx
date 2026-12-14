@@ -71,7 +71,7 @@ export const Drawer: React.FC<IDrawerProps> = ({
 
   return createPortal(
     <div
-      className="fixed inset-0 z-50 flex justify-end bg-canvas/70 backdrop-blur-[2px]"
+      className="fixed inset-0 z-50 flex justify-end bg-canvas/40"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -83,19 +83,19 @@ export const Drawer: React.FC<IDrawerProps> = ({
         aria-label={label}
         tabIndex={-1}
         className={cn(
-          'relative flex h-full w-full max-w-[560px] flex-col overflow-y-auto border-l border-line-strong bg-surface shadow-2xl shadow-black/50 focus:outline-none',
+          'animate-drawer-in relative flex h-full w-full max-w-[560px] flex-col overflow-y-auto border-l border-line-strong bg-surface shadow-2xl shadow-black/50 focus:outline-none',
           className,
         )}
       >
         <header className="sticky top-0 z-10 flex items-start justify-between gap-4 border-b border-line bg-surface px-5 py-4">
           <div className="min-w-0">
-            <h2 className="text-lg font-semibold text-ink">{title}</h2>
+            <h2 className="break-words text-lg font-semibold text-ink">{title}</h2>
             {description && <p className="mt-1 text-sm text-muted">{description}</p>}
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="shrink-0 text-muted hover:text-ink"
+            className="-mr-2 -mt-1 grid size-8 shrink-0 place-items-center rounded text-muted hover:bg-raised hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
             aria-label="Close"
           >
             <X className="size-4" />

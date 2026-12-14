@@ -17,7 +17,7 @@ const CopyRow: React.FC<{ label: string; value: string }> = ({ label, value }) =
 
   return (
     <div className="space-y-1">
-      <p className="font-mono text-[10px] uppercase tracking-[0.5px] text-muted">{label}</p>
+      <p className="font-mono text-[11px] uppercase tracking-[0.5px] text-muted">{label}</p>
       <div className="flex items-center gap-2 rounded border border-line-strong bg-canvas p-2">
         <code className="flex-1 truncate px-1 font-mono text-xs text-accent">{value}</code>
         <Button

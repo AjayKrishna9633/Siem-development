@@ -12,6 +12,7 @@ export interface IFimChangeDto {
   time: string;
   agent: { id: string; name: string };
   path: string;
+  valueName: string | null;
   change: string;
   mode: string | null;
   changedAttributes: string[];
@@ -31,6 +32,7 @@ export const toFimChangeDto = (c: IFimChange): IFimChangeDto => ({
   time: c.eventTime,
   agent: { id: c.agentId, name: c.agentName },
   path: c.path,
+  valueName: c.valueName,
   change: c.change,
   mode: c.mode,
   changedAttributes: c.changedAttributes,

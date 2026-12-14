@@ -34,6 +34,8 @@ export interface IFimChange {
   time: string;
   agent: { id: string; name: string };
   path: string;
+  // The registry value that changed, when `path` is a registry key.
+  valueName: string | null;
   change: FimChangeType;
   mode: string | null;
   changedAttributes: string[];

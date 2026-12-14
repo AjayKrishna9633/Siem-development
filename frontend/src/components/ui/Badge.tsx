@@ -31,7 +31,7 @@ export const SeverityBadge: React.FC<ISeverityBadgeProps> = ({
 }) => (
   <span
     className={cn(
-      'inline-flex items-center rounded-sm px-1.5 py-0.5 font-mono text-[10px] font-medium uppercase leading-4 tracking-[0.5px]',
+      'inline-flex items-center rounded-sm px-1.5 py-0.5 font-mono text-[11px] font-medium uppercase leading-4 tracking-[0.5px]',
       variant === 'solid' ? solid[severity] : cn('border', outline[severity]),
       className,
     )}
@@ -72,7 +72,7 @@ interface IStatusBadgeProps {
 export const StatusBadge: React.FC<IStatusBadgeProps> = ({ tone, children, dot, className }) => (
   <span
     className={cn(
-      'inline-flex items-center gap-1.5 whitespace-nowrap rounded-sm border px-1.5 py-0.5 font-mono text-[10px] uppercase leading-4 tracking-[0.5px]',
+      'inline-flex items-center gap-1.5 whitespace-nowrap rounded-sm border px-1.5 py-0.5 font-mono text-[11px] uppercase leading-4 tracking-[0.5px]',
       toneClasses[tone],
       className,
     )}
@@ -99,7 +99,7 @@ export const Tag: React.FC<{ children: React.ReactNode; className?: string }> = 
 }) => (
   <span
     className={cn(
-      'inline-flex items-center rounded-sm border border-line-strong bg-canvas/60 px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.5px] text-muted',
+      'inline-flex items-center rounded-sm border border-line-strong bg-canvas/60 px-2 py-0.5 font-mono text-[11px] uppercase tracking-[0.5px] text-muted',
       className,
     )}
   >

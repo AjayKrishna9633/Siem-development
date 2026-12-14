@@ -21,7 +21,7 @@ export const Th: React.FC<React.ThHTMLAttributes<HTMLTableCellElement>> = ({
 }) => (
   <th
     className={cn(
-      'whitespace-nowrap border-b border-line px-4 py-2.5 font-mono text-[10px] font-normal uppercase tracking-[0.5px] text-muted',
+      'whitespace-nowrap border-b border-line px-4 py-2.5 font-mono text-[11px] font-normal uppercase tracking-[0.5px] text-muted',
       className,
     )}
     {...rest}
