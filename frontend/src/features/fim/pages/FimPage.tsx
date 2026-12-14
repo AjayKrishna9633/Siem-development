@@ -59,7 +59,7 @@ export const FimPage: React.FC = () => {
   const active = hasActiveFilters(filters);
 
   return (
-    <Page>
+    <Page wide>
       <PageHeader
         crumbs={[{ label: 'File integrity' }]}
         title="File integrity"
