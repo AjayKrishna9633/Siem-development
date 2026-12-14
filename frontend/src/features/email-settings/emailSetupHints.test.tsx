@@ -4,7 +4,7 @@ import { MemoryRouter } from 'react-router';
 import { useAuthStore } from '@/features/auth';
 import type { Permission, UserRole } from '@/features/auth';
 import { LinkDeliveryDetails } from '@/components/common/LinkDeliveryDetails.tsx';
-import { TopNavBar } from '@/app/layout/TopNavBar.tsx';
+import { SideNav } from '@/app/layout/SideNav.tsx';
 
 vi.mock('@/features/auth/api/authApi.ts', () => ({ authService: { logout: vi.fn() } }));
 
@@ -55,7 +55,7 @@ describe('email setup hints', () => {
     signInAs('admin', ADMIN);
     const { unmount } = render(
       <MemoryRouter>
-        <TopNavBar />
+        <SideNav />
       </MemoryRouter>,
     );
     // /settings opens the first Settings page the user may use (SettingsTabs.tsx).
@@ -65,7 +65,7 @@ describe('email setup hints', () => {
     signInAs('t1_analyst', ['alerts.view']);
     render(
       <MemoryRouter>
-        <TopNavBar />
+        <SideNav />
       </MemoryRouter>,
     );
     expect(screen.queryByRole('link', { name: 'Settings' })).not.toBeInTheDocument();

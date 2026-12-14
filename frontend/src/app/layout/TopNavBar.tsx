@@ -1,10 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router';
-import { LogOut, SquareTerminal, UserRound } from 'lucide-react';
+import { LogOut, UserRound } from 'lucide-react';
 import { useAuthStore, roleLabel, can } from '@/features/auth';
 import { cn } from '@/lib/cn.ts';
 import { Avatar } from '@/components/ui/Misc.tsx';
-import { settingsPagesFor } from '@/components/common/settingsPages.ts';
 
 export const TopNavBar: React.FC = () => {
   const { user, logout } = useAuthStore();
@@ -21,38 +20,33 @@ export const TopNavBar: React.FC = () => {
     return () => document.removeEventListener('mousedown', onClick);
   }, [menuOpen]);
 
+  const links = can(user, 'alerts.view')
+    ? [
+        { label: 'Alerts', to: '/alerts' },
+        { label: 'Events', to: '/events' },
+      ]
+    : [];
+
   const handleLogout = () => {
     logout();
     navigate('/login');
   };
 
-  const links = [
-    ...(can(user, 'alerts.view') ? [{ label: 'Alerts', to: '/alerts' }] : []),
-    ...(can(user, 'alerts.view') ? [{ label: 'Events', to: '/events' }] : []),
-    ...(can(user, 'alerts.view') ? [{ label: 'File integrity', to: '/fim' }] : []),
-    ...(can(user, 'agents.view') ? [{ label: 'Agents', to: '/agents' }] : []),
-    ...(can(user, 'users.manage') ? [{ label: 'Users', to: '/users' }] : []),
-    ...(can(user, 'audit.view') ? [{ label: 'Audit Log', to: '/audit' }] : []),
-    ...(settingsPagesFor(user).length > 0 ? [{ label: 'Settings', to: '/settings' }] : []),
-    { label: 'Profile', to: '/profile' },
-  ];
-
   return (
     <header className="sticky top-0 z-40 flex h-16 shrink-0 items-center justify-between gap-4 border-b border-line-strong/60 bg-surface px-6">
-      <div className="flex items-center gap-8">
-        <Link to="/" className="flex items-center gap-2 text-accent">
-          <SquareTerminal className="size-5" strokeWidth={1.75} />
-          <span className="text-lg font-semibold tracking-tight">SIEMple</span>
-        </Link>
-        <nav className="flex gap-5">
+      <div className="flex h-full items-center gap-8">
+        <span className="text-lg font-semibold tracking-tight text-accent">SIEMple</span>
+        <nav aria-label="Primary" className="flex h-full gap-6">
           {links.map((l) => (
             <NavLink
               key={l.to}
               to={l.to}
               className={({ isActive }) =>
                 cn(
-                  'text-sm transition-colors',
-                  isActive ? 'text-accent' : 'text-muted hover:text-ink',
+                  'flex items-center border-b-2 text-sm transition-colors',
+                  isActive
+                    ? 'border-accent text-accent'
+                    : 'border-transparent text-muted hover:text-ink',
                 )
               }
             >
