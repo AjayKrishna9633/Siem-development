@@ -89,7 +89,7 @@ export const Drawer: React.FC<IDrawerProps> = ({
       >
         <header className="sticky top-0 z-10 flex items-start justify-between gap-4 border-b border-line bg-surface px-5 py-4">
           <div className="min-w-0">
-            <h2 className="text-lg font-semibold text-ink">{title}</h2>
+            <h2 className="break-words text-lg font-semibold text-ink">{title}</h2>
             {description && <p className="mt-1 text-sm text-muted">{description}</p>}
           </div>
           <button
