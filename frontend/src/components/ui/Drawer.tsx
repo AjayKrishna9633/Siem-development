@@ -71,7 +71,7 @@ export const Drawer: React.FC<IDrawerProps> = ({
 
   return createPortal(
     <div
-      className="fixed inset-0 z-50 flex justify-end bg-canvas/70 backdrop-blur-[2px]"
+      className="fixed inset-0 z-50 flex justify-end bg-canvas/40"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -83,7 +83,7 @@ export const Drawer: React.FC<IDrawerProps> = ({
         aria-label={label}
         tabIndex={-1}
         className={cn(
-          'relative flex h-full w-full max-w-[560px] flex-col overflow-y-auto border-l border-line-strong bg-surface shadow-2xl shadow-black/50 focus:outline-none',
+          'animate-drawer-in relative flex h-full w-full max-w-[560px] flex-col overflow-y-auto border-l border-line-strong bg-surface shadow-2xl shadow-black/50 focus:outline-none',
           className,
         )}
       >

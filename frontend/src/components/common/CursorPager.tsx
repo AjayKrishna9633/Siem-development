@@ -29,7 +29,7 @@ export const CursorPager: React.FC<ICursorPagerProps> = ({
 }) => (
   <nav
     aria-label={label}
-    className="flex items-center justify-between gap-3 border-t border-line p-3 font-mono text-[11px] text-muted"
+    className="flex flex-wrap items-center justify-between gap-3 border-t border-line p-3 font-mono text-[11px] text-muted"
   >
     <span aria-live="polite">
       Page {pageNumber} · {count} {count === 1 ? noun.one : noun.many}

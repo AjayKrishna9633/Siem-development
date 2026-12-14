@@ -66,7 +66,7 @@ export const SideNav: React.FC = () => {
   );
 
   return (
-    <aside className="sticky top-0 z-50 flex h-screen w-16 shrink-0 flex-col border-r border-line-strong/60 bg-raised">
+    <aside className="sticky top-0 z-50 flex h-screen w-12 shrink-0 sm:w-16 flex-col border-r border-line-strong/60 bg-raised">
       <div className="flex h-16 shrink-0 items-center justify-center border-b border-line-strong">
         <Link
           to="/"
@@ -77,7 +77,7 @@ export const SideNav: React.FC = () => {
         </Link>
       </div>
 
-      <nav aria-label="Main" className="flex flex-1 flex-col px-2 py-4">
+      <nav aria-label="Main" className="flex flex-1 flex-col px-1 py-4 sm:px-2">
         {groups.map((group, i) => (
           <div key={group[0]!.to} className="flex flex-col gap-1">
             {i > 0 && <span className="mx-auto my-2 h-px w-4 bg-line-strong" />}

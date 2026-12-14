@@ -66,7 +66,7 @@ export const FimFilters: React.FC<IFimFiltersProps> = ({
             onChange={(range) => onChange({ range })}
           />
         </div>
-        <span className="h-6 w-px bg-line-strong" />
+        <span className="hidden h-6 w-px bg-line-strong sm:block" />
         <FilterSelect
           label="Agent"
           allLabel="All agents"
@@ -100,14 +100,10 @@ export const FimFilters: React.FC<IFimFiltersProps> = ({
           value={text}
           maxLength={1024}
           onChange={(e) => setText(e.target.value)}
-          placeholder={
-            mode === 'folder'
-              ? 'EVERYTHING UNDER A FOLDER, E.G. /etc/ssh'
-              : 'ONE FILE, E.G. /etc/ssh/sshd_config'
-          }
+          placeholder={mode === 'folder' ? 'FOLDER, E.G. /etc/ssh' : 'FILE, E.G. /etc/hosts'}
           aria-label={mode === 'folder' ? 'Folder' : 'File path'}
           aria-invalid={invalid}
-          className="w-96 [&_input]:h-8"
+          className="w-full sm:w-96 [&_input]:h-8"
         />
         {invalid && (
           <p role="alert" className="text-xs text-high">

@@ -125,7 +125,7 @@ export const Page: React.FC<{ children: React.ReactNode; className?: string; wid
 }) => (
   <div
     className={cn(
-      'mx-auto w-full space-y-6 px-6 py-6',
+      'mx-auto w-full space-y-6 px-3 py-4 sm:px-6 sm:py-6',
       wide ? 'max-w-none' : 'max-w-[1440px]',
       className,
     )}

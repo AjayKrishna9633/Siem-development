@@ -19,7 +19,13 @@ interface IFimChangesTableProps {
   onFilterAgent: (change: IFimChange) => void;
 }
 
-const ROW = 'cursor-pointer';
+// Below md each row is a small card: the file first, then time, change and agent on one line.
+const ROW =
+  'cursor-pointer max-md:flex max-md:flex-wrap max-md:items-center max-md:gap-x-3 max-md:px-4 max-md:py-2';
+const CELL = 'max-md:px-0 max-md:py-1';
+const FILE_CELL =
+  'w-full max-w-0 max-md:order-first max-md:max-w-full max-md:basis-full max-md:px-0 max-md:py-1';
+const SKELETON_ROWS = 8;
 const OPEN_BUTTON =
   'block w-full min-w-0 rounded-sm text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent';
 
@@ -85,13 +91,13 @@ const ChangeRow: React.FC<RowHandlers & { change: IFimChange; nested?: boolean }
     onClick={() => onSelect(change)}
     className={cn(ROW, nested && 'bg-canvas/40')}
   >
-    <Td className="whitespace-nowrap font-mono text-xs text-muted">
+    <Td className={cn(CELL, 'whitespace-nowrap font-mono text-xs text-muted')}>
       <ChangeTime value={change.time} />
     </Td>
-    <Td>
+    <Td className={CELL}>
       <ChangeBadge change={change.change} />
     </Td>
-    <Td className={cn('w-full max-w-0', nested && 'pl-10')}>
+    <Td className={cn(FILE_CELL, nested && 'pl-10 max-md:pl-6')}>
       <button
         type="button"
         aria-label={`${describeChange(change)}: ${change.path}${change.valueName ? `, value ${change.valueName}` : ''} on ${change.agent.name}. Open details`}
@@ -100,11 +106,11 @@ const ChangeRow: React.FC<RowHandlers & { change: IFimChange; nested?: boolean }
         <PathCell path={change.path} valueName={change.valueName} />
       </button>
     </Td>
-    <Td className="whitespace-nowrap text-sm">
+    <Td className={cn(CELL, 'whitespace-nowrap text-sm')}>
       {describeChange(change)}
       {change.who?.user && <span className="block text-xs text-muted">by {change.who.user}</span>}
     </Td>
-    <Td>
+    <Td className={CELL}>
       <AgentButton change={change} onClick={onFilterAgent} />
     </Td>
   </Tr>
@@ -124,17 +130,17 @@ const GroupRows: React.FC<RowHandlers & { group: IFimChangeGroup }> = ({ group, 
   return (
     <>
       <Tr onClick={toggle} className={ROW}>
-        <Td className="whitespace-nowrap font-mono text-xs text-muted">
+        <Td className={cn(CELL, 'whitespace-nowrap font-mono text-xs text-muted')}>
           <ChangeTime value={first.time} />
         </Td>
-        <Td>
+        <Td className={CELL}>
           <span className="flex gap-1">
             {[...new Set(changes.map((c) => c.change))].map((type) => (
               <ChangeBadge key={type} change={type} />
             ))}
           </span>
         </Td>
-        <Td className="w-full max-w-0">
+        <Td className={FILE_CELL}>
           <button
             type="button"
             aria-expanded={open}
@@ -145,8 +151,8 @@ const GroupRows: React.FC<RowHandlers & { group: IFimChangeGroup }> = ({ group, 
             <PathCell path={first.path} valueName={null} />
           </button>
         </Td>
-        <Td className="whitespace-nowrap text-sm">{count}</Td>
-        <Td>
+        <Td className={cn(CELL, 'whitespace-nowrap text-sm')}>{count}</Td>
+        <Td className={CELL}>
           <AgentButton change={first} onClick={handlers.onFilterAgent} />
         </Td>
       </Tr>
@@ -166,8 +172,12 @@ export const FimChangesTable: React.FC<IFimChangesTableProps> = ({
   onFilterAgent,
 }) => (
   <div className="overflow-x-auto">
-    <Table aria-label="File changes" aria-busy={loading || refreshing} className="min-w-[52rem]">
-      <THead>
+    <Table
+      aria-label="File changes"
+      aria-busy={loading || refreshing}
+      className="max-md:block md:min-w-[52rem]"
+    >
+      <THead className="max-md:hidden">
         <tr>
           <Th>Time</Th>
           <Th>Change</Th>
@@ -176,12 +186,21 @@ export const FimChangesTable: React.FC<IFimChangesTableProps> = ({
           <Th>Agent</Th>
         </tr>
       </THead>
-      <tbody className={cn(refreshing && 'opacity-60 transition-opacity')}>
-        {loading && (
-          <TableStatusRow colSpan={5} mono>
-            Loading file changes…
-          </TableStatusRow>
+      <tbody
+        className={cn(
+          'max-md:block max-md:[&_td]:block',
+          refreshing && 'opacity-60 transition-opacity',
         )}
+      >
+        {loading &&
+          Array.from({ length: SKELETON_ROWS }, (_, i) => (
+            <tr key={i} className="border-b border-line max-md:block">
+              <td colSpan={5} className="h-13 px-4">
+                {i === 0 && <span className="sr-only">Loading file changes…</span>}
+                <span aria-hidden className="block h-4 animate-pulse rounded bg-raised" />
+              </td>
+            </tr>
+          ))}
         {!loading && changes.length === 0 && (
           <TableStatusRow colSpan={5}>{emptyText}</TableStatusRow>
         )}

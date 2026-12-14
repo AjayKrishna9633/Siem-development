@@ -33,7 +33,7 @@ export const TopNavBar: React.FC = () => {
   };
 
   return (
-    <header className="sticky top-0 z-40 flex h-16 shrink-0 items-center justify-between gap-4 border-b border-line-strong/60 bg-surface px-6">
+    <header className="sticky top-0 z-40 flex h-16 shrink-0 items-center justify-between gap-4 border-b border-line-strong/60 bg-surface px-3 sm:px-6">
       <div className="flex h-full items-center gap-8">
         <span className="text-lg font-semibold tracking-tight text-accent">SIEMple</span>
         <nav aria-label="Primary" className="flex h-full gap-6">
