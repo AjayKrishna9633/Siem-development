@@ -129,7 +129,7 @@ export const FimFilters: React.FC<IFimFiltersProps> = ({
         <button
           type="button"
           onClick={onRefresh}
-          className="ml-auto text-muted hover:text-ink"
+          className="ml-auto grid size-8 place-items-center rounded text-muted hover:bg-raised hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
           aria-label="Refresh"
         >
           <RefreshCw className={cn('size-3.5', loading && 'animate-spin')} />

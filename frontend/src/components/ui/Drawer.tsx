@@ -95,7 +95,7 @@ export const Drawer: React.FC<IDrawerProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="shrink-0 text-muted hover:text-ink"
+            className="-mr-2 -mt-1 grid size-8 shrink-0 place-items-center rounded text-muted hover:bg-raised hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
             aria-label="Close"
           >
             <X className="size-4" />
