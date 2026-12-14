@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router';
-import { Braces, ExternalLink } from 'lucide-react';
+import { Braces, Check, Copy, ExternalLink } from 'lucide-react';
+import { toast } from 'sonner';
+import { copyText } from '@/utils/copyText.ts';
 import { Drawer } from '@/components/ui/Drawer.tsx';
 import { Button } from '@/components/ui/Button.tsx';
 import { CodeChip } from '@/components/ui/Badge.tsx';
@@ -37,6 +39,42 @@ const noticed = (mode: string | null) =>
 const mitreUrl = (id: string) => {
   const m = /^T(\d{4})(?:\.(\d{3}))?$/.exec(id);
   return m ? `https://attack.mitre.org/techniques/T${m[1]}/${m[2] ? `${m[2]}/` : ''}` : null;
+};
+
+const HASHES: (keyof IFimFileState)[] = ['md5', 'sha1', 'sha256'];
+// Shown only on request when SHA-256, the one to look up, is there.
+const EXTRA_HASHES: (keyof IFimFileState)[] = ['md5', 'sha1'];
+
+// A before, after or current value. Hashes get a copy button, to paste into a lookup tool.
+const Value: React.FC<{ text: string; copyLabel: string | null }> = ({ text, copyLabel }) => {
+  const [copied, setCopied] = useState(false);
+  if (!copyLabel || text === '—') return <>{text}</>;
+
+  const copy = async () => {
+    try {
+      await copyText(text);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2_000);
+    } catch {
+      toast.error('Copy failed. Select the text and copy it by hand.');
+    }
+  };
+  const Icon = copied ? Check : Copy;
+
+  return (
+    <span className="flex items-start gap-1">
+      <span className="min-w-0">{text}</span>
+      <button
+        type="button"
+        onClick={() => void copy()}
+        aria-label={copyLabel}
+        title={copied ? 'Copied' : 'Copy'}
+        className="-mt-1 grid size-6 shrink-0 place-items-center rounded text-muted hover:bg-raised hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+      >
+        <Icon className="size-3.5" />
+      </button>
+    </span>
+  );
 };
 
 const Section: React.FC<{ title: string; children: React.ReactNode }> = ({ title, children }) => (
@@ -81,11 +119,16 @@ const ChangeDetails: React.FC<{
   onShowFile?: (path: string) => void;
 }> = ({ change, onShowFile }) => {
   const [showRaw, setShowRaw] = useState(false);
+  const [showHashes, setShowHashes] = useState(false);
   const changed = new Set(Object.keys(change.before) as (keyof IFimFileState)[]);
   const rows =
     change.change === 'modified'
       ? FILE_FIELDS.filter((f) => changed.has(f.key))
       : FILE_FIELDS.filter((f) => change.after[f.key] !== null);
+  const extras = rows.some((f) => f.key === 'sha256')
+    ? rows.filter((f) => EXTRA_HASHES.includes(f.key))
+    : [];
+  const visible = showHashes ? rows : rows.filter((f) => !extras.includes(f));
 
   return (
     <div className="space-y-6">
@@ -190,25 +233,45 @@ const ChangeDetails: React.FC<{
               </tr>
             </thead>
             <tbody>
-              {rows.map((field) => (
+              {visible.map((field) => (
                 <tr key={field.key} className="border-b border-line last:border-0 align-top">
                   <td className="py-2 pr-3 text-muted">{field.label}</td>
                   {change.change === 'modified' && (
                     <td
-                      className={`break-all py-2 pr-3 text-muted line-through decoration-subtle ${field.mono ? 'font-mono text-xs' : ''}`}
+                      className={`break-all py-2 pr-3 text-muted ${field.mono ? 'font-mono text-xs' : ''}`}
                     >
-                      {formatValue(field.key, change.before[field.key])}
+                      <Value
+                        text={formatValue(field.key, change.before[field.key])}
+                        copyLabel={HASHES.includes(field.key) ? `Copy ${field.label} before` : null}
+                      />
                     </td>
                   )}
                   <td
                     className={`break-all py-2 text-ink ${field.mono ? 'font-mono text-xs' : ''}`}
                   >
-                    {formatValue(field.key, change.after[field.key])}
+                    <Value
+                      text={formatValue(field.key, change.after[field.key])}
+                      copyLabel={
+                        HASHES.includes(field.key)
+                          ? `Copy ${field.label}${change.change === 'modified' ? ' after' : ''}`
+                          : null
+                      }
+                    />
                   </td>
                 </tr>
               ))}
             </tbody>
           </table>
+        )}
+        {extras.length > 0 && (
+          <Button
+            size="sm"
+            variant="ghost"
+            aria-expanded={showHashes}
+            onClick={() => setShowHashes((v) => !v)}
+          >
+            {showHashes ? 'Hide' : 'Show'} {extras.map((f) => f.label).join(' and ')}
+          </Button>
         )}
       </Section>
 

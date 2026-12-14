@@ -159,6 +159,31 @@ describe('FimPage', () => {
     expect(drawer).not.toHaveTextContent(/Linux|config files|this file/);
   });
 
+  it('leads with SHA-256, folds the other hashes away, and copies a hash', async () => {
+    const user = userEvent.setup();
+    const change = makeChange();
+    mockApi([change]);
+    renderPage(`/fim?open=${change.id}`);
+    const drawer = await screen.findByRole('dialog');
+    const table = await within(drawer).findByRole('table');
+    expect(within(table).getByText('SHA-256')).toBeInTheDocument();
+    expect(within(table).queryByText('MD5')).not.toBeInTheDocument();
+    expect(within(table).getByText('aaaa1111')).not.toHaveClass('line-through');
+
+    // Plain HTTP (not a secure context): the older copy command, from a hidden textarea.
+    let copied = '';
+    document.execCommand = () => {
+      copied = (document.body.querySelector('textarea') as HTMLTextAreaElement).value;
+      return true;
+    };
+    await user.click(within(table).getByRole('button', { name: 'Copy SHA-256 before' }));
+    expect(copied).toBe('aaaa1111');
+
+    await user.click(within(drawer).getByRole('button', { name: 'Show MD5 and SHA-1' }));
+    expect(within(table).getByText('MD5')).toBeInTheDocument();
+    expect(within(table).getByText('SHA-1')).toBeInTheDocument();
+  });
+
   it('opens a change with before and after, and the changed lines', async () => {
     const change = makeChange();
     mockApi([change]);
