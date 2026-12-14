@@ -13,8 +13,8 @@ interface IButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
 
 const variants: Record<ButtonVariant, string> = {
   primary: 'bg-accent text-canvas hover:bg-[#c4d6ff] disabled:bg-raised disabled:text-subtle',
-  secondary: 'border border-line-strong bg-raised text-ink hover:bg-line-strong',
-  outline: 'border border-line-strong bg-canvas text-ink hover:border-accent/60 hover:text-accent',
+  secondary: 'border border-control bg-raised text-ink hover:bg-line-strong',
+  outline: 'border border-control bg-canvas text-ink hover:border-accent/60 hover:text-accent',
   ghost: 'text-muted hover:bg-raised hover:text-ink',
   danger: 'border border-critical/50 bg-critical/10 text-critical hover:bg-critical/20',
 };

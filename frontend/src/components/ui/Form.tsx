@@ -3,7 +3,7 @@ import { Search, ChevronDown, Check } from 'lucide-react';
 import { cn } from '@/lib/cn.ts';
 
 const fieldBase =
-  'w-full rounded border border-line-strong bg-canvas text-sm text-ink placeholder:text-subtle transition-colors focus:border-accent/70 focus:outline-none focus:ring-1 focus:ring-accent/40 disabled:opacity-60';
+  'w-full rounded border border-control bg-canvas text-sm text-ink placeholder:text-subtle transition-colors focus:border-accent/70 focus:outline-none focus:ring-1 focus:ring-accent/40 disabled:opacity-60';
 
 export const Input = React.forwardRef<
   HTMLInputElement,
@@ -107,7 +107,7 @@ export const Checkbox: React.FC<ICheckboxProps> = ({ checked, onChange, label, c
       onClick={() => onChange(!checked)}
       className={cn(
         'flex size-4 shrink-0 items-center justify-center rounded-sm border transition-colors',
-        checked ? 'border-accent bg-accent text-canvas' : 'border-line-strong bg-canvas',
+        checked ? 'border-accent bg-accent text-canvas' : 'border-control bg-canvas',
       )}
     >
       {checked && <Check className="size-3" strokeWidth={3} />}
@@ -171,7 +171,7 @@ export const Segmented = <T extends string>({
           'h-7 rounded border px-2.5 font-mono text-[11px] uppercase transition-colors',
           option === value
             ? 'border-accent/50 bg-line-strong text-ink'
-            : 'border-line-strong bg-canvas text-muted hover:text-ink',
+            : 'border-control bg-canvas text-muted hover:text-ink',
         )}
       >
         {option}
