@@ -24,11 +24,12 @@ const EVENT_ID = /^[1-9]\d{0,18}$/;
 
 export const isChangeId = (value: string) => EVENT_ID.test(value);
 
-// A full path the API accepts: Linux (/etc/...) or Windows (c:\...), no control characters.
+// A full path the API accepts: Linux (/etc/...), Windows (c:\...) or the registry (HKEY_...\...),
+// no control characters.
 export const isFullPath = (value: string): boolean =>
   value.length <= 1024 &&
   [...value].every((ch) => ch.charCodeAt(0) >= 0x20) &&
-  (value.startsWith('/') || /^[A-Za-z]:\\/.test(value));
+  (value.startsWith('/') || /^([A-Za-z]:|HKEY_[A-Z_]+)\\/.test(value));
 
 export const filtersFromParams = (params: URLSearchParams): IFimFilters => {
   const range = params.get('range');

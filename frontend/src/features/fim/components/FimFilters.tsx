@@ -111,7 +111,7 @@ export const FimFilters: React.FC<IFimFiltersProps> = ({
         />
         {invalid && (
           <p role="alert" className="text-xs text-high">
-            Use a full path, starting with / (or C:\ on Windows).
+            Use a full path, starting with / (or C:\ or HKEY_ on Windows).
           </p>
         )}
         {hasActiveFilters && (

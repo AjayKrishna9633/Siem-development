@@ -54,6 +54,8 @@ describe('FIM filters in the URL', () => {
   it('accepts Linux and Windows full paths only', () => {
     expect(isFullPath('/etc/ssh')).toBe(true);
     expect(isFullPath('C:\\Windows\\System32')).toBe(true);
+    expect(isFullPath('HKEY_LOCAL_MACHINE\\System\\CurrentControlSet')).toBe(true);
+    expect(isFullPath('HKEY_LOCAL_MACHINE')).toBe(false);
     expect(isFullPath('etc/ssh')).toBe(false);
     expect(isFullPath('/etc/a\u0001b')).toBe(false);
   });

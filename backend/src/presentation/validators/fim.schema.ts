@@ -12,7 +12,8 @@ const dateField = z.iso
   .datetime({ offset: true, error: 'Use an ISO 8601 date and time, e.g. 2026-12-08T10:00:00Z' })
   .transform((value) => new Date(value));
 
-// A file path as Wazuh writes it: Linux (/etc/ssh/sshd_config) or Windows (c:\windows\...).
+// A path as Wazuh writes it: Linux (/etc/ssh/sshd_config), Windows (c:\windows\...) or a
+// registry entry (HKEY_LOCAL_MACHINE\...).
 // No control characters; long enough for any real path.
 export const pathText = z
   .string()
@@ -22,7 +23,7 @@ export const pathText = z
     'A path cannot contain control characters',
   )
   .refine(
-    (v) => v.startsWith('/') || /^[A-Za-z]:\\/.test(v),
+    (v) => v.startsWith('/') || /^([A-Za-z]:|HKEY_[A-Z_]+)\\/.test(v),
     'Use a full path, e.g. /etc/ssh/sshd_config',
   );
 
