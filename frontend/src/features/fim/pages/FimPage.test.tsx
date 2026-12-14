@@ -184,6 +184,22 @@ describe('FimPage', () => {
     expect(within(table).getByText('SHA-1')).toBeInTheDocument();
   });
 
+  it('shows the clock time, with the date for older days and the age on hover', async () => {
+    const today = new Date();
+    today.setHours(0, 0, 5, 0);
+    mockApi([
+      makeChange({ path: '/etc/today', time: today.toISOString() }),
+      makeChange({ path: '/etc/older', time: new Date(2026, 0, 3, 11, 50, 24).toISOString() }),
+    ]);
+    renderPage('/fim?range=30d');
+    const table = await screen.findByRole('table', { name: 'File changes' });
+    expect(await within(table).findByText('00:00:05')).toHaveAttribute(
+      'title',
+      expect.stringContaining('ago'),
+    );
+    expect(within(table).getByText('Jan 3, 11:50:24')).toBeInTheDocument();
+  });
+
   it('opens a change with before and after, and the changed lines', async () => {
     const change = makeChange();
     mockApi([change]);
@@ -198,7 +214,9 @@ describe('FimPage', () => {
     expect(within(sizeRow).getByText('3.2 KB')).toBeInTheDocument(); // after
     // Only what changed is listed: permissions and owner didn't.
     expect(within(table).queryByText('Permissions')).not.toBeInTheDocument();
-    expect(within(drawer).getByLabelText('Changed lines')).toHaveTextContent('# siemple fim test');
+    expect(within(drawer).getByRole('region', { name: 'Changed lines' })).toHaveTextContent(
+      '# siemple fim test',
+    );
     expect(within(drawer).getByText('Not recorded on this host')).toBeInTheDocument();
     expect(urlText()).toContain(`open=${change.id}`);
 

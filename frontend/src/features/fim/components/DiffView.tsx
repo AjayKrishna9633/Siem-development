@@ -39,7 +39,7 @@ export const DiffView: React.FC<{ diff: FimDiff | null; thing?: string }> = ({
   }
   return (
     <pre
-      aria-label="Changed lines"
+      aria-label="Diff"
       className="max-h-80 overflow-auto rounded border border-line-strong bg-canvas py-2 font-mono text-xs"
     >
       {diffLines(diff.text).map((line, i) => (

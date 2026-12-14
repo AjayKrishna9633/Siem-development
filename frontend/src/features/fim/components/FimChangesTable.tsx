@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
 import { ChevronDown, ChevronRight } from 'lucide-react';
+import { format, formatDistanceStrict, isSameDay } from 'date-fns';
 import { Table, THead, Th, Tr, Td } from '@/components/ui/Table.tsx';
 import { TableStatusRow } from '@/components/common/TableStatusRow.tsx';
-import { RelativeTime } from '@/components/common/RelativeTime.tsx';
+import { useNow } from '@/hooks/useNow.ts';
 import { cn } from '@/lib/cn.ts';
 import { describeChange, groupChanges, splitPath, type IFimChangeGroup } from '../utils/fim.ts';
 import type { IFimChange } from '../types/fim.types.ts';
@@ -27,6 +28,21 @@ const onActivate = (act: () => void) => (e: React.KeyboardEvent) => {
     e.preventDefault();
     act();
   }
+};
+
+// The clock time, so rows from the same scan can be told apart; how long ago is on hover.
+const ChangeTime: React.FC<{ value: string }> = ({ value }) => {
+  const now = useNow();
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return <span>—</span>;
+  return (
+    <time
+      dateTime={date.toISOString()}
+      title={formatDistanceStrict(date, now, { addSuffix: true })}
+    >
+      {format(date, isSameDay(date, now) ? 'HH:mm:ss' : 'MMM d, HH:mm:ss')}
+    </time>
+  );
 };
 
 const PathCell: React.FC<{ path: string; valueName: string | null }> = ({ path, valueName }) => {
@@ -77,7 +93,7 @@ const ChangeRow: React.FC<RowHandlers & { change: IFimChange; nested?: boolean }
     className={cn(ROW, nested && 'bg-canvas/40')}
   >
     <Td className="whitespace-nowrap font-mono text-xs text-muted">
-      <RelativeTime value={change.time} />
+      <ChangeTime value={change.time} />
     </Td>
     <Td>
       <ChangeBadge change={change.change} />
@@ -117,7 +133,7 @@ const GroupRows: React.FC<RowHandlers & { group: IFimChangeGroup }> = ({ group, 
         className={ROW}
       >
         <Td className="whitespace-nowrap font-mono text-xs text-muted">
-          <RelativeTime value={first.time} />
+          <ChangeTime value={first.time} />
         </Td>
         <Td>
           <span className="flex gap-1">

@@ -276,7 +276,7 @@ const ChangeDetails: React.FC<{
       </Section>
 
       {change.change === 'modified' && (
-        <Section title="Content">
+        <Section title={changedThing(change) === 'file' ? 'Changed lines' : 'Changed data'}>
           <DiffView diff={change.diff} thing={changedThing(change)} />
         </Section>
       )}
