@@ -19,16 +19,9 @@ interface IFimChangesTableProps {
   onFilterAgent: (change: IFimChange) => void;
 }
 
-const ROW =
-  'cursor-pointer focus-visible:outline focus-visible:outline-1 focus-visible:-outline-offset-1 focus-visible:outline-accent/70';
-
-// Enter and Space act like a click, unless a button inside the row has the focus.
-const onActivate = (act: () => void) => (e: React.KeyboardEvent) => {
-  if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) {
-    e.preventDefault();
-    act();
-  }
-};
+const ROW = 'cursor-pointer';
+const OPEN_BUTTON =
+  'block w-full min-w-0 rounded-sm text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent';
 
 // The clock time, so rows from the same scan can be told apart; how long ago is on hover.
 const ChangeTime: React.FC<{ value: string }> = ({ value }) => {
@@ -48,13 +41,16 @@ const ChangeTime: React.FC<{ value: string }> = ({ value }) => {
 const PathCell: React.FC<{ path: string; valueName: string | null }> = ({ path, valueName }) => {
   const { name, head, tail } = splitPath(path, valueName);
   return (
-    <div className="min-w-0 font-mono text-xs" title={[path, valueName].filter(Boolean).join('\n')}>
-      <p className="truncate text-ink">{name}</p>
-      <p className="flex text-muted">
+    <span
+      className="block min-w-0 font-mono text-xs"
+      title={[path, valueName].filter(Boolean).join('\n')}
+    >
+      <span className="block truncate text-ink">{name}</span>
+      <span className="flex text-muted">
         <span className="truncate">{head}</span>
         <span className="max-w-full shrink-0 truncate">{tail}</span>
-      </p>
-    </div>
+      </span>
+    </span>
   );
 };
 
@@ -86,10 +82,7 @@ const ChangeRow: React.FC<RowHandlers & { change: IFimChange; nested?: boolean }
 }) => (
   <Tr
     selected={change.id === selectedId}
-    tabIndex={0}
-    aria-label={`${describeChange(change)}: ${change.path}${change.valueName ? `, value ${change.valueName}` : ''} on ${change.agent.name}. Open details`}
     onClick={() => onSelect(change)}
-    onKeyDown={onActivate(() => onSelect(change))}
     className={cn(ROW, nested && 'bg-canvas/40')}
   >
     <Td className="whitespace-nowrap font-mono text-xs text-muted">
@@ -99,7 +92,13 @@ const ChangeRow: React.FC<RowHandlers & { change: IFimChange; nested?: boolean }
       <ChangeBadge change={change.change} />
     </Td>
     <Td className={cn('w-full max-w-0', nested && 'pl-10')}>
-      <PathCell path={change.path} valueName={change.valueName} />
+      <button
+        type="button"
+        aria-label={`${describeChange(change)}: ${change.path}${change.valueName ? `, value ${change.valueName}` : ''} on ${change.agent.name}. Open details`}
+        className={OPEN_BUTTON}
+      >
+        <PathCell path={change.path} valueName={change.valueName} />
+      </button>
     </Td>
     <Td className="whitespace-nowrap text-sm">
       {describeChange(change)}
@@ -124,14 +123,7 @@ const GroupRows: React.FC<RowHandlers & { group: IFimChangeGroup }> = ({ group, 
 
   return (
     <>
-      <Tr
-        tabIndex={0}
-        aria-expanded={open}
-        aria-label={`${count} under ${first.path} on ${first.agent.name}`}
-        onClick={toggle}
-        onKeyDown={onActivate(toggle)}
-        className={ROW}
-      >
+      <Tr onClick={toggle} className={ROW}>
         <Td className="whitespace-nowrap font-mono text-xs text-muted">
           <ChangeTime value={first.time} />
         </Td>
@@ -143,10 +135,15 @@ const GroupRows: React.FC<RowHandlers & { group: IFimChangeGroup }> = ({ group, 
           </span>
         </Td>
         <Td className="w-full max-w-0">
-          <div className="flex items-center gap-2">
+          <button
+            type="button"
+            aria-expanded={open}
+            aria-label={`${count} under ${first.path} on ${first.agent.name}`}
+            className={cn(OPEN_BUTTON, 'flex items-center gap-2')}
+          >
             <Chevron aria-hidden className="size-4 shrink-0 text-muted" />
             <PathCell path={first.path} valueName={null} />
-          </div>
+          </button>
         </Td>
         <Td className="whitespace-nowrap text-sm">{count}</Td>
         <Td>

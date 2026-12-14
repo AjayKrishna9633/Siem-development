@@ -91,7 +91,7 @@ describe('FimPage', () => {
     const requests = mockApi([change]);
     renderPage('/fim?change=modified');
     await userEvent.click(
-      await screen.findByRole('row', { name: /Content: \/etc\/ssh\/sshd_config/ }),
+      await screen.findByRole('button', { name: /Content: \/etc\/ssh\/sshd_config/ }),
     );
     const drawer = await screen.findByRole('dialog');
     expect(urlText()).toContain('change=modified');
@@ -107,9 +107,9 @@ describe('FimPage', () => {
     mockApi([makeChange({ path, valueName: 'High' }), makeChange({ path, valueName: 'Low' })]);
     renderPage();
     const table = await screen.findByRole('table', { name: 'File changes' });
-    await userEvent.click(await within(table).findByRole('row', { name: /2 changes under/ }));
+    await userEvent.click(await within(table).findByRole('button', { name: /2 changes under/ }));
     expect(within(table).getByText('High')).toBeInTheDocument();
-    await userEvent.click(within(table).getByRole('row', { name: /W32Time, value Low on/ }));
+    await userEvent.click(within(table).getByRole('button', { name: /W32Time, value Low on/ }));
     const drawer = await screen.findByRole('dialog');
     expect(await within(drawer).findByText('Low')).toBeInTheDocument();
   });
@@ -126,7 +126,7 @@ describe('FimPage', () => {
     ]);
     renderPage();
     const table = await screen.findByRole('table', { name: 'File changes' });
-    const group = await within(table).findByRole('row', { name: /2 changes under/ });
+    const group = await within(table).findByRole('button', { name: /2 changes under/ });
     expect(group).toHaveAttribute('aria-expanded', 'false');
     expect(within(table).queryByText('High')).not.toBeInTheDocument();
     // Another minute, and ordinary files, are not folded away.
@@ -200,12 +200,27 @@ describe('FimPage', () => {
     expect(within(table).getByText('Jan 3, 11:50:24')).toBeInTheDocument();
   });
 
+  it('leaves rows their columns, and opens them from a button by keyboard', async () => {
+    mockApi([makeChange()]);
+    renderPage();
+    const open = await screen.findByRole('button', { name: /Open details/ });
+    const row = open.closest('tr') as HTMLElement;
+    expect(row).not.toHaveAttribute('aria-label');
+    expect(row).not.toHaveAttribute('tabindex');
+    expect(screen.getByRole('button', { name: '24h' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: '7d' })).toHaveAttribute('aria-pressed', 'false');
+
+    open.focus();
+    await userEvent.keyboard('{Enter}');
+    expect(await screen.findByRole('dialog')).toBeInTheDocument();
+  });
+
   it('opens a change with before and after, and the changed lines', async () => {
     const change = makeChange();
     mockApi([change]);
     renderPage();
     await userEvent.click(
-      await screen.findByRole('row', { name: /Content: \/etc\/ssh\/sshd_config/ }),
+      await screen.findByRole('button', { name: /Content: \/etc\/ssh\/sshd_config/ }),
     );
     const drawer = await screen.findByRole('dialog');
     const table = await within(drawer).findByRole('table');

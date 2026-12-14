@@ -167,6 +167,7 @@ export const Segmented = <T extends string>({
         key={option}
         type="button"
         onClick={() => onChange(option)}
+        aria-pressed={option === value}
         className={cn(
           'h-7 rounded border px-2.5 font-mono text-[11px] uppercase transition-colors',
           option === value
