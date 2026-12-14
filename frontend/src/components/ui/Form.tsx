@@ -74,7 +74,7 @@ export const Field: React.FC<IFieldProps> = ({
     <span
       className={cn(
         'block',
-        mono ? 'font-mono text-[10px] uppercase tracking-[0.5px] text-muted' : 'text-sm text-ink',
+        mono ? 'font-mono text-[11px] uppercase tracking-[0.5px] text-muted' : 'text-sm text-ink',
       )}
     >
       {label}

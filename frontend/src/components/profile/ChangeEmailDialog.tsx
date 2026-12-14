@@ -78,7 +78,7 @@ export const ChangeEmailDialog: React.FC<{ onClose: () => void }> = ({ onClose }
       {step === 'details' && (
         <form onSubmit={detailsForm.handleSubmit(sendCode)} noValidate className="space-y-4">
           <div className="rounded border border-line-strong bg-canvas/50 p-3 text-sm">
-            <p className="font-mono text-[10px] uppercase tracking-[0.5px] text-muted">
+            <p className="font-mono text-[11px] uppercase tracking-[0.5px] text-muted">
               Current email
             </p>
             <p className="mt-1 font-mono text-ink">{user?.email}</p>

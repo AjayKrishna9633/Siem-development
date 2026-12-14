@@ -14,7 +14,7 @@ interface IEnrollmentWaiterProps {
 
 const Detail: React.FC<{ label: string; value: React.ReactNode }> = ({ label, value }) => (
   <div>
-    <dt className="font-mono text-[10px] uppercase tracking-[0.5px] text-muted">{label}</dt>
+    <dt className="font-mono text-[11px] uppercase tracking-[0.5px] text-muted">{label}</dt>
     <dd className="mt-0.5 text-sm text-ink">{value}</dd>
   </div>
 );

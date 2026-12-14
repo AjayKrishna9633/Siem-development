@@ -78,7 +78,7 @@ export const Profile: React.FC = () => {
           <div className="space-y-1.5">
             <p className="flex items-center gap-3 text-lg font-medium text-ink">
               {user.username}
-              <span className="rounded-sm border border-line-strong bg-raised px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.5px] text-muted">
+              <span className="rounded-sm border border-line-strong bg-raised px-2 py-0.5 font-mono text-[11px] uppercase tracking-[0.5px] text-muted">
                 {roleLabel[user.role]}
               </span>
             </p>

@@ -17,7 +17,7 @@ export const Facts: React.FC<{ facts: IFact[]; className?: string }> = ({ facts,
   >
     {facts.map((fact) => (
       <React.Fragment key={fact.label}>
-        <dt className="font-mono text-[10px] uppercase leading-5 tracking-[0.5px] text-muted">
+        <dt className="font-mono text-[11px] uppercase leading-5 tracking-[0.5px] text-muted">
           {fact.label}
         </dt>
         <dd

@@ -97,7 +97,7 @@ export const Avatar: React.FC<{ name: string; className?: string }> = ({ name, c
   return (
     <span
       className={cn(
-        'inline-flex size-7 shrink-0 items-center justify-center rounded-full border border-line-strong bg-raised font-mono text-[10px] text-muted',
+        'inline-flex size-7 shrink-0 items-center justify-center rounded-full border border-line-strong bg-raised font-mono text-[11px] text-muted',
         className,
       )}
     >

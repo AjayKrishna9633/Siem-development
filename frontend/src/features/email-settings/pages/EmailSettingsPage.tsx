@@ -31,7 +31,7 @@ const EnvSummary: React.FC<{ settings: IEmailSettings }> = ({ settings }) => (
         ['From', settings.fromAddress ?? '—'],
       ].map(([label, value]) => (
         <div key={label}>
-          <dt className="font-mono text-[10px] uppercase tracking-[0.5px] text-muted">{label}</dt>
+          <dt className="font-mono text-[11px] uppercase tracking-[0.5px] text-muted">{label}</dt>
           <dd className="mt-0.5 font-mono text-xs text-ink">{value}</dd>
         </div>
       ))}

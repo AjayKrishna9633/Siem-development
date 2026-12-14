@@ -176,15 +176,15 @@ const ChangeDetails: React.FC<{
           <table className="w-full table-fixed border-collapse text-left text-sm">
             <thead>
               <tr className="border-b border-line">
-                <th className="w-28 py-1.5 pr-3 font-mono text-[10px] font-normal uppercase text-muted">
+                <th className="w-28 py-1.5 pr-3 font-mono text-[11px] font-normal uppercase text-muted">
                   Field
                 </th>
                 {change.change === 'modified' && (
-                  <th className="py-1.5 pr-3 font-mono text-[10px] font-normal uppercase text-muted">
+                  <th className="py-1.5 pr-3 font-mono text-[11px] font-normal uppercase text-muted">
                     Before
                   </th>
                 )}
-                <th className="py-1.5 font-mono text-[10px] font-normal uppercase text-muted">
+                <th className="py-1.5 font-mono text-[11px] font-normal uppercase text-muted">
                   {change.change === 'modified' ? 'After' : 'Value'}
                 </th>
               </tr>

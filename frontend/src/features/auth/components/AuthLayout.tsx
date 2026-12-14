@@ -24,7 +24,7 @@ export const AuthLayout: React.FC<IAuthLayoutProps> = ({ title, subtitle, childr
         <SvgIcon src={logoShield} width={18} height={22} />
         <span className="text-[22px] font-bold uppercase tracking-tight text-ink">SIEMple</span>
       </div>
-      <p className="mt-2 font-mono text-[10px] uppercase tracking-[2px] text-muted">SOC Ops</p>
+      <p className="mt-2 font-mono text-[11px] uppercase tracking-[2px] text-muted">SOC Ops</p>
     </div>
 
     <div className="relative z-10 w-full max-w-[420px] rounded-md border border-line-strong/80 bg-raised/90 px-7 py-8 shadow-2xl backdrop-blur">

@@ -135,7 +135,7 @@ export const Setup: React.FC = () => {
     >
       <form onSubmit={detailsForm.handleSubmit(onComplete)} noValidate className="space-y-4">
         <fieldset className="space-y-3">
-          <legend className="mb-2 font-mono text-[10px] uppercase tracking-[1px] text-muted">
+          <legend className="mb-2 font-mono text-[11px] uppercase tracking-[1px] text-muted">
             Administrator
           </legend>
           <Field label="Full name" mono error={errors.adminName?.message}>
@@ -175,7 +175,7 @@ export const Setup: React.FC = () => {
         </fieldset>
 
         <fieldset className="space-y-3 border-t border-line pt-4">
-          <legend className="mb-2 font-mono text-[10px] uppercase tracking-[1px] text-muted">
+          <legend className="mb-2 font-mono text-[11px] uppercase tracking-[1px] text-muted">
             Organization
           </legend>
           <Field label="Organization name" mono error={errors.orgName?.message}>

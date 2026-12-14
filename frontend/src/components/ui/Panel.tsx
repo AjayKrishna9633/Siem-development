@@ -42,7 +42,7 @@ export const PanelHeader: React.FC<IPanelHeaderProps> = ({
 );
 
 export const FloatingLabel: React.FC<{ children: React.ReactNode }> = ({ children }) => (
-  <div className="absolute -top-3 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-xl border border-line bg-canvas px-3 pt-1 pb-0.5 font-mono text-[10px] uppercase tracking-[0.5px] text-muted">
+  <div className="absolute -top-3 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-xl border border-line bg-canvas px-3 pt-1 pb-0.5 font-mono text-[11px] uppercase tracking-[0.5px] text-muted">
     {children}
   </div>
 );
@@ -59,7 +59,7 @@ export const MonoLabel: React.FC<{ children: React.ReactNode; className?: string
   children,
   className,
 }) => (
-  <span className={cn('font-mono text-[10px] uppercase tracking-[0.5px] text-muted', className)}>
+  <span className={cn('font-mono text-[11px] uppercase tracking-[0.5px] text-muted', className)}>
     {children}
   </span>
 );
