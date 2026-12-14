@@ -10,7 +10,17 @@ const NOTE: Record<Exclude<FimDiff['kind'], 'diff' | 'other'>, string> = {
 };
 
 // What changed in the file's content, when Wazuh recorded it.
-export const DiffView: React.FC<{ diff: FimDiff | null }> = ({ diff }) => {
+export const DiffView: React.FC<{ diff: FimDiff | null; thing?: string }> = ({
+  diff,
+  thing = 'file',
+}) => {
+  if (!diff && thing !== 'file') {
+    return (
+      <p className="text-sm text-muted">
+        The changed data of this {thing} wasn't recorded. The hashes show whether it changed.
+      </p>
+    );
+  }
   if (!diff) {
     return (
       <p className="text-sm text-muted">
@@ -20,7 +30,9 @@ export const DiffView: React.FC<{ diff: FimDiff | null }> = ({ diff }) => {
     );
   }
   if (diff.kind === 'metadata-only' || diff.kind === 'withheld') {
-    return <p className="text-sm text-muted">{NOTE[diff.kind]}</p>;
+    return (
+      <p className="text-sm text-muted">{NOTE[diff.kind].replace('this file', `this ${thing}`)}</p>
+    );
   }
   if (diff.kind === 'other') {
     return <p className="whitespace-pre-wrap break-words text-sm text-muted">{diff.text}</p>;

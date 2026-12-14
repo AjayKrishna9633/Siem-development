@@ -140,6 +140,25 @@ describe('FimPage', () => {
     expect(within(table).getByText('Low')).toBeInTheDocument();
   });
 
+  it.each([
+    ['High', 'value', 'Registry value change'],
+    [null, 'key', 'Registry key change'],
+  ])('speaks of the registry, not a file (value %s)', async (valueName, noun, label) => {
+    const change = makeChange({
+      path: 'HKEY_LOCAL_MACHINE\\System\\Services\\W32Time',
+      valueName,
+      diff: null,
+    });
+    mockApi([change]);
+    renderPage(`/fim?open=${change.id}`);
+    const drawer = await screen.findByRole('dialog', { name: label });
+    expect(
+      await within(drawer).findByRole('button', { name: 'Every change to this key' }),
+    ).toBeInTheDocument();
+    expect(drawer).toHaveTextContent(`The changed data of this registry ${noun} wasn't recorded`);
+    expect(drawer).not.toHaveTextContent(/Linux|config files|this file/);
+  });
+
   it('opens a change with before and after, and the changed lines', async () => {
     const change = makeChange();
     mockApi([change]);

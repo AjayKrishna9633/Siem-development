@@ -108,6 +108,12 @@ export const groupChanges = (changes: IFimChange[]): IFimChangeGroup[] => {
   return [...groups.values()];
 };
 
+// What a change happened to, for wording: a file, or a registry value or key.
+export const changedThing = (change: Pick<IFimChange, 'path' | 'valueName'>) => {
+  if (!change.path.startsWith('HKEY_')) return 'file';
+  return change.valueName ? 'registry value' : 'registry key';
+};
+
 // Wazuh's changed_attributes in words, grouped: content, permissions, owner and group, the rest.
 export const describeChange = (change: IFimChange): string => {
   if (change.change !== 'modified') return CHANGE_LABELS[change.change];

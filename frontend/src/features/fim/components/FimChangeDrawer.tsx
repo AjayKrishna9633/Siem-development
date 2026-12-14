@@ -5,7 +5,7 @@ import { Drawer } from '@/components/ui/Drawer.tsx';
 import { Button } from '@/components/ui/Button.tsx';
 import { CodeChip } from '@/components/ui/Badge.tsx';
 import { MonoLabel } from '@/components/ui/Panel.tsx';
-import { FILE_FIELDS, describeChange, formatValue } from '../utils/fim.ts';
+import { FILE_FIELDS, changedThing, describeChange, formatValue } from '../utils/fim.ts';
 import type { IFimChangeDetail, IFimFileState } from '../types/fim.types.ts';
 import { ChangeBadge } from './ChangeBadge.tsx';
 import { DiffView } from './DiffView.tsx';
@@ -54,7 +54,11 @@ export const FimChangeDrawer: React.FC<IFimChangeDrawerProps> = ({
   onShowFile,
 }) => (
   <Drawer
-    label="File change"
+    label={
+      change && changedThing(change) !== 'file'
+        ? `R${changedThing(change).slice(1)} change`
+        : 'File change'
+    }
     title={change ? change.path : 'File change'}
     description={change ? exactTime(change.time) : undefined}
     onClose={onClose}
@@ -162,8 +166,8 @@ const ChangeDetails: React.FC<{
           change.change === 'modified'
             ? 'What changed'
             : change.change === 'deleted'
-              ? 'The file as it last was'
-              : 'The new file'
+              ? `The ${changedThing(change)} as it last was`
+              : `The new ${changedThing(change)}`
         }
       >
         {rows.length === 0 ? (
@@ -210,14 +214,14 @@ const ChangeDetails: React.FC<{
 
       {change.change === 'modified' && (
         <Section title="Content">
-          <DiffView diff={change.diff} />
+          <DiffView diff={change.diff} thing={changedThing(change)} />
         </Section>
       )}
 
       <div className="flex flex-wrap gap-2">
         {onShowFile && (
           <Button size="sm" variant="outline" onClick={() => onShowFile(change.path)}>
-            Every change to this file
+            Every change to this {changedThing(change) === 'file' ? 'file' : 'key'}
           </Button>
         )}
         <Button
