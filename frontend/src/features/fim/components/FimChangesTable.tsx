@@ -3,7 +3,7 @@ import { Table, THead, Th, Tr, Td } from '@/components/ui/Table.tsx';
 import { TableStatusRow } from '@/components/common/TableStatusRow.tsx';
 import { RelativeTime } from '@/components/common/RelativeTime.tsx';
 import { cn } from '@/lib/cn.ts';
-import { describeChange } from '../utils/fim.ts';
+import { describeChange, splitPath } from '../utils/fim.ts';
 import type { IFimChange } from '../types/fim.types.ts';
 import { ChangeBadge } from './ChangeBadge.tsx';
 
@@ -16,6 +16,22 @@ interface IFimChangesTableProps {
   onSelect: (change: IFimChange) => void;
   onFilterAgent: (change: IFimChange) => void;
 }
+
+const PathCell: React.FC<{ change: IFimChange }> = ({ change }) => {
+  const { name, head, tail } = splitPath(change.path, change.valueName);
+  return (
+    <div
+      className="font-mono text-xs"
+      title={[change.path, change.valueName].filter(Boolean).join('\n')}
+    >
+      <p className="truncate text-ink">{name}</p>
+      <p className="flex text-muted">
+        <span className="truncate">{head}</span>
+        <span className="max-w-full shrink-0 truncate">{tail}</span>
+      </p>
+    </div>
+  );
+};
 
 export const FimChangesTable: React.FC<IFimChangesTableProps> = ({
   changes,
@@ -52,7 +68,7 @@ export const FimChangesTable: React.FC<IFimChangesTableProps> = ({
               key={change.id}
               selected={change.id === selectedId}
               tabIndex={0}
-              aria-label={`${describeChange(change)}: ${change.path} on ${change.agent.name}. Open details`}
+              aria-label={`${describeChange(change)}: ${change.path}${change.valueName ? `, value ${change.valueName}` : ''} on${change.agent.name}. Open details`}
               onClick={() => onSelect(change)}
               onKeyDown={(e) => {
                 if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) {
@@ -68,13 +84,8 @@ export const FimChangesTable: React.FC<IFimChangesTableProps> = ({
               <Td>
                 <ChangeBadge change={change.change} />
               </Td>
-              <Td>
-                <p
-                  className="max-w-[26rem] truncate font-mono text-xs text-ink"
-                  title={change.path}
-                >
-                  {change.path}
-                </p>
+              <Td className="w-full max-w-0">
+                <PathCell change={change} />
               </Td>
               <Td className="text-sm">
                 {describeChange(change)}

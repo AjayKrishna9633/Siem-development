@@ -43,6 +43,7 @@ export interface IFimChange {
   agentId: string;
   agentName: string;
   path: string;
+  valueName: string | null;
   change: FimChangeType;
   // realtime, whodata or scheduled: how Wazuh noticed.
   mode: string | null;

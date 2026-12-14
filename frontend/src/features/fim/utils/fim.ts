@@ -77,6 +77,17 @@ export const CHANGE_LABELS: Record<FimChangeType, string> = {
   deleted: 'Deleted',
 };
 
+// What a row is called (the file, or the registry value) and where it is. The place is split so
+// the table can cut its middle and keep the last two folders.
+export const splitPath = (path: string, valueName: string | null) => {
+  const separator = path.includes('\\') ? '\\' : '/';
+  const parts = path.split(separator);
+  const name = valueName ?? parts.pop() ?? path;
+  const parent = parts.join(separator);
+  const cut = parts.length > 3 ? parts.slice(0, -2).join(separator).length : 0;
+  return { name, head: parent.slice(0, cut), tail: parent.slice(cut) };
+};
+
 // Wazuh's changed_attributes in words, grouped: content, permissions, owner and group, the rest.
 export const describeChange = (change: IFimChange): string => {
   if (change.change !== 'modified') return CHANGE_LABELS[change.change];

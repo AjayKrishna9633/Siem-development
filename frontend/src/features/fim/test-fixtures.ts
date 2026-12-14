@@ -23,6 +23,7 @@ export const makeChange = (overrides: Partial<IFimChange> = {}): IFimChange => (
   time: new Date(Date.now() - 3 * 60_000).toISOString(),
   agent: { id: '001', name: 'web-01' },
   path: '/etc/ssh/sshd_config',
+  valueName: null,
   change: 'modified',
   mode: 'realtime',
   changedAttributes: ['size', 'mtime', 'md5', 'sha1', 'sha256'],

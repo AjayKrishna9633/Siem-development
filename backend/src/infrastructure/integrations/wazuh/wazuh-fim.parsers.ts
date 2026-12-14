@@ -110,6 +110,8 @@ export const toFimScan = (raw: Json): IFimScan => ({
 
 export interface IParsedFim {
   path: string;
+  // Registry changes only: the value inside the key that `path` names.
+  valueName: string | null;
   change: FimChangeType;
   mode: string | null;
   changedAttributes: string[];
@@ -130,6 +132,7 @@ export const parseFimAlert = (event: Json): IParsedFim | null => {
     : [];
   return {
     path,
+    valueName: text(s.value_name),
     change: change as FimChangeType,
     mode: text(s.mode),
     changedAttributes: attributes,

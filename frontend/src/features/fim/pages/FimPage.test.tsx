@@ -55,7 +55,7 @@ describe('FimPage', () => {
     ]);
     renderPage();
     const table = await screen.findByRole('table', { name: 'File changes' });
-    expect(await within(table).findByText('/etc/ssh/sshd_config')).toBeInTheDocument();
+    expect(await within(table).findByText('sshd_config')).toBeInTheDocument();
     expect(within(table).getByText('Content')).toBeInTheDocument();
     expect(within(table).getByText('Permissions')).toBeInTheDocument();
     expect(within(table).getAllByText('Added')).toHaveLength(2); // the badge and "what changed"
@@ -100,6 +100,17 @@ describe('FimPage', () => {
     await userEvent.click(within(drawer).getByRole('button', { name: 'Close' }));
     expect(urlText()).toBe('?change=modified');
     expect(requests.every((p) => p.get('change') === 'modified')).toBe(true);
+  });
+
+  it('tells apart two values of one registry key', async () => {
+    const path = 'HKEY_LOCAL_MACHINE\\System\\Services\\W32Time';
+    mockApi([makeChange({ path, valueName: 'High' }), makeChange({ path, valueName: 'Low' })]);
+    renderPage();
+    const table = await screen.findByRole('table', { name: 'File changes' });
+    expect(await within(table).findByText('High')).toBeInTheDocument();
+    await userEvent.click(within(table).getByRole('row', { name: /W32Time, value Low on/ }));
+    const drawer = await screen.findByRole('dialog');
+    expect(await within(drawer).findByText('Low')).toBeInTheDocument();
   });
 
   it('opens a change with before and after, and the changed lines', async () => {
