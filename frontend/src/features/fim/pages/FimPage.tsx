@@ -19,7 +19,8 @@ import {
 } from '../utils/fim.ts';
 import type { IFimChange, IFimFilters } from '../types/fim.types.ts';
 
-const OPEN_PARAM = 'change';
+// Not 'change': that is the change-type filter.
+const OPEN_PARAM = 'open';
 
 export const FimPage: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();

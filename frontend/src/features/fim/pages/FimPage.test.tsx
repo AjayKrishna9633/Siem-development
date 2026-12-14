@@ -86,6 +86,22 @@ describe('FimPage', () => {
     expect(requests.every((p) => !p.has('folder'))).toBe(true);
   });
 
+  it('keeps the change-type filter while a change is open, and after closing it', async () => {
+    const change = makeChange();
+    const requests = mockApi([change]);
+    renderPage('/fim?change=modified');
+    await userEvent.click(
+      await screen.findByRole('row', { name: /Content: \/etc\/ssh\/sshd_config/ }),
+    );
+    const drawer = await screen.findByRole('dialog');
+    expect(urlText()).toContain('change=modified');
+    expect(urlText()).toContain(`open=${change.id}`);
+
+    await userEvent.click(within(drawer).getByRole('button', { name: 'Close' }));
+    expect(urlText()).toBe('?change=modified');
+    expect(requests.every((p) => p.get('change') === 'modified')).toBe(true);
+  });
+
   it('opens a change with before and after, and the changed lines', async () => {
     const change = makeChange();
     mockApi([change]);
@@ -102,7 +118,7 @@ describe('FimPage', () => {
     expect(within(table).queryByText('Permissions')).not.toBeInTheDocument();
     expect(within(drawer).getByLabelText('Changed lines')).toHaveTextContent('# siemple fim test');
     expect(within(drawer).getByText('Not recorded on this host')).toBeInTheDocument();
-    expect(urlText()).toContain(`change=${change.id}`);
+    expect(urlText()).toContain(`open=${change.id}`);
 
     await userEvent.click(
       within(drawer).getByRole('button', { name: 'Every change to this file' }),
@@ -117,11 +133,11 @@ describe('FimPage', () => {
       who: { user: 'root', loginUser: 'alice', process: '/usr/bin/vim', processId: 2314 },
     });
     mockApi([withheld, byAlice]);
-    renderPage(`/fim?change=${withheld.id}`);
+    renderPage(`/fim?open=${withheld.id}`);
     const drawer = await screen.findByRole('dialog');
     expect(await within(drawer).findByText(/never leaves the host/)).toBeInTheDocument();
 
-    renderPage(`/fim?change=${byAlice.id}`);
+    renderPage(`/fim?open=${byAlice.id}`);
     const drawers = await screen.findAllByRole('dialog');
     const second = drawers.at(-1) as HTMLElement;
     expect(await within(second).findByText(/logged in as alice/)).toBeInTheDocument();
@@ -131,7 +147,7 @@ describe('FimPage', () => {
   it("shows a deleted file's last state, without a before column", async () => {
     const gone = makeChange({ path: '/etc/old.conf', change: 'deleted', before: {}, diff: null });
     mockApi([gone]);
-    renderPage(`/fim?change=${gone.id}`);
+    renderPage(`/fim?open=${gone.id}`);
     const drawer = await screen.findByRole('dialog');
     expect(await within(drawer).findByText('The file as it last was')).toBeInTheDocument();
     expect(within(drawer).queryByText('Before')).not.toBeInTheDocument();
