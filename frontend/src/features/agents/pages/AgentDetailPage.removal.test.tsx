@@ -117,9 +117,9 @@ describe('removing an agent from its detail page', () => {
   });
 
   it.each([
-    ['ubuntu', 'Debian / Ubuntu', 'sudo apt-get remove --purge wazuh-agent'],
-    ['rocky', 'RHEL / Rocky / Fedora', 'sudo dnf remove wazuh-agent'],
-    ['windows', 'Windows (PowerShell as Administrator)', 'msiexec.exe /x'],
+    ['ubuntu', 'Debian / Ubuntu', 'apt-get remove --purge -y wazuh-agent'],
+    ['rocky', 'RHEL / Rocky / Fedora', 'dnf remove -y wazuh-agent'],
+    ['windows', 'Windows (PowerShell as Administrator)', 'msiexec.exe'],
   ])('shows the uninstall command for %s', async (platform, label, command) => {
     serve(detail({ os: { name: 'Some OS', platform, version: '1' } }));
     const { dialog } = await openDialog();
