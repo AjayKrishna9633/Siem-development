@@ -245,7 +245,7 @@ describe('AddAgentPage', () => {
 
     await user.click(screen.getByRole('button', { name: /already installed/i }));
     expect(screen.getByText(/removing an agent in siemple does not uninstall it/i)).toBeVisible();
-    expect(screen.getByText('sudo apt-get remove --purge wazuh-agent')).toBeVisible();
+    expect(screen.getByText(/apt-get remove --purge -y wazuh-agent/)).toBeVisible();
 
     await user.click(screen.getByRole('button', { name: /cannot reach … on port/i }));
     expect(screen.getByText(/nc -zv '192\.168\.1\.20' 1514/)).toBeVisible();

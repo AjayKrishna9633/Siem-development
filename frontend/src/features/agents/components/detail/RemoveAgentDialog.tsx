@@ -61,7 +61,11 @@ export const RemoveAgentDialog: React.FC<IRemoveAgentDialogProps> = ({
           a new agent with the same name, unless you uninstall it first. Uninstall, then remove.
         </p>
       )}
-      <p>Removing doesn't uninstall the agent software. To do that, run this on the host:</p>
+      <p>
+        Removing doesn't uninstall the agent software. To do that, run this on the host. It also
+        deletes the files the uninstaller leaves behind, which would otherwise make a new install
+        fail with "already installed", and it prints "Wazuh agent removed" when it is done.
+      </p>
       <div className="space-y-2">
         {commands.map((c) => (
           <CommandBlock key={c.label} label={c.label} command={c.command} />
