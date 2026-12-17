@@ -3,13 +3,17 @@ import { Link } from 'react-router';
 import { Circle, CircleCheck, LoaderCircle, TriangleAlert } from 'lucide-react';
 import { Panel } from '@/components/ui/Panel.tsx';
 import { useEnrollmentPolling } from '../hooks/useEnrollmentPolling.ts';
-import { TROUBLESHOOTING } from '../constants/enrollment.ts';
+import { NOT_CONNECTED_TIPS, NOT_REGISTERED_TIPS } from '../constants/enrollment.ts';
 import { AgentStatusBadge } from './AgentStatusBadge.tsx';
+import { InstallOutcome, type IInstallHelp } from './InstallOutcome.tsx';
 import type { IAgent } from '../types/agent.types.ts';
 
 interface IEnrollmentWaiterProps {
   since: string;
   agentName: string | null;
+  // What the person at the machine needs when the install does not go through. Omitted, no help
+  // for install errors is offered.
+  help?: IInstallHelp;
 }
 
 const Detail: React.FC<{ label: string; value: React.ReactNode }> = ({ label, value }) => (
@@ -162,7 +166,7 @@ const ConnectingPanel: React.FC<{
   );
 };
 
-export const EnrollmentWaiter: React.FC<IEnrollmentWaiterProps> = ({ since, agentName }) => {
+export const EnrollmentWaiter: React.FC<IEnrollmentWaiterProps> = ({ since, agentName, help }) => {
   const [target] = useState(() => ({ since, agentName }));
   const { agent, connected, timedOut, error } = useEnrollmentPolling(target);
 
@@ -177,17 +181,25 @@ export const EnrollmentWaiter: React.FC<IEnrollmentWaiterProps> = ({ since, agen
         allowSlowHint={!timedOut && !agent}
       />
 
+      {help && !agent && <InstallOutcome help={help} />}
+
       {timedOut && (
         <Panel className="space-y-3 border-high/40 p-5">
           <div className="flex items-center gap-2 text-high">
             <TriangleAlert className="size-5" />
-            <h2 className="text-base font-medium">The agent hasn't connected yet</h2>
+            <h2 className="text-base font-medium">
+              {agent
+                ? "The agent registered but hasn't connected yet"
+                : "The agent hasn't connected yet"}
+            </h2>
           </div>
           <p className="text-sm text-muted">
-            Still checking. These are the usual reasons an agent doesn't appear:
+            {agent
+              ? 'Still checking. It reached the server to register, so the address and the enrollment password are fine. These are the usual reasons it does not connect:'
+              : "Still checking. These are the usual reasons an agent doesn't appear:"}
           </p>
           <ul className="space-y-2.5">
-            {TROUBLESHOOTING.map((tip) => (
+            {(agent ? NOT_CONNECTED_TIPS : NOT_REGISTERED_TIPS).map((tip) => (
               <li key={tip.title} className="text-sm">
                 <span className="font-medium text-ink">{tip.title}.</span>{' '}
                 <span className="text-muted">{tip.detail}</span>

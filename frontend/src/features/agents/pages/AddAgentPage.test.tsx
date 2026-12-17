@@ -213,6 +213,63 @@ describe('AddAgentPage', () => {
     expect(after.getAllByRole('listitem')[1]).toHaveAttribute('aria-current', 'step');
   });
 
+  it('gives different tips when the agent registered but never connected', async () => {
+    const user = userEvent.setup();
+    mockApi(() => ({ found: true, agent: makeAgent({ status: 'pending', ip: null }) }));
+    renderPage();
+    await goToCommand(user);
+    await user.click(screen.getByRole('button', { name: /i ran it/i }));
+
+    expect(
+      await screen.findByText("The agent registered but hasn't connected yet"),
+    ).toBeInTheDocument();
+    expect(screen.getByText('Port 1514 is blocked.')).toBeInTheDocument();
+    expect(screen.getByText('The agent service is not running.')).toBeInTheDocument();
+    // It reached the server, so the registration tips would only mislead.
+    expect(screen.queryByText('Wrong server address.')).not.toBeInTheDocument();
+    expect(screen.queryByText('Ports blocked.')).not.toBeInTheDocument();
+    // And there is nothing left to ask about the install itself.
+    expect(screen.queryByText(/what did the command print/i)).not.toBeInTheDocument();
+  });
+
+  it('turns what the command printed into the fix for that error', async () => {
+    const user = userEvent.setup();
+    mockApi(() => ({ found: false, agent: null }));
+    renderPage();
+    await goToCommand(user);
+    await user.click(screen.getByRole('button', { name: /i ran it/i }));
+
+    await user.click(screen.getByRole('button', { name: /it showed an error/i }));
+    // The Windows-only error is not offered for a Linux command.
+    expect(screen.queryByRole('button', { name: /installer failed with exit code/i })).toBeNull();
+
+    await user.click(screen.getByRole('button', { name: /already installed/i }));
+    expect(screen.getByText(/removing an agent in siemple does not uninstall it/i)).toBeVisible();
+    expect(screen.getByText('sudo apt-get remove --purge wazuh-agent')).toBeVisible();
+
+    await user.click(screen.getByRole('button', { name: /cannot reach … on port/i }));
+    expect(screen.getByText(/nc -zv '192\.168\.1\.20' 1514/)).toBeVisible();
+    expect(screen.getByText(/the server gets a new ip address/i)).toBeVisible();
+
+    await user.click(screen.getByRole('button', { name: /something else/i }));
+    expect(screen.getByText('sudo tail -n 30 /var/ossec/logs/ossec.log')).toBeVisible();
+  });
+
+  it('sends someone who has not run the command back to it', async () => {
+    const user = userEvent.setup();
+    mockApi(() => ({ found: false, agent: null }));
+    renderPage();
+    await goToCommand(user);
+    await user.click(screen.getByRole('button', { name: /i ran it/i }));
+
+    await user.click(screen.getByRole('button', { name: /i haven't run it yet/i }));
+    const panel = screen
+      .getByRole('heading', { name: /what did the command print/i })
+      .closest('section') as HTMLElement;
+    await user.click(within(panel).getByRole('button', { name: 'Show the command again' }));
+    expect(await screen.findByText(/contains the enrollment secret/i)).toBeInTheDocument();
+  });
+
   it('shows troubleshooting after the timeout and keeps waiting', async () => {
     const user = userEvent.setup();
     const log = mockApi(() => ({ found: false, agent: null }));
