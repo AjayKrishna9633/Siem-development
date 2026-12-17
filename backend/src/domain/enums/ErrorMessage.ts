@@ -62,6 +62,7 @@ export enum ErrorMessage {
   ENROLLMENT_LINK_NOT_FOUND = 'This enrollment link no longer exists',
   ENROLLMENT_LINK_NOT_PENDING = 'This link is no longer pending (the agent has connected, or the link expired), so it can no longer be revoked',
   ENROLLMENT_LINK_CONNECTED = 'This agent has already connected, so there is no link to reissue',
+  TOO_MANY_ADDRESS_CHECKS = 'Checking the server address too often. Wait a minute and try again',
   TOO_MANY_ENROLLMENT_LINKS = 'Too many enrollment links. Wait a minute and try again',
   AGENT_ID_INVALID = 'Not a valid agent id (Wazuh ids are digits, like 001)',
   INVENTORY_SECTION_INVALID = 'Choose hardware, os, network, packages, ports, processes or hotfixes',

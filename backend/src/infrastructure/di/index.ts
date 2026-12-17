@@ -102,6 +102,8 @@ import { ListAgentsUseCase } from '../../application/use-cases/agents/list-agent
 import { ListAgentGroupsUseCase } from '../../application/use-cases/agents/list-agent-groups.usecase.ts';
 import { GenerateEnrollCommandUseCase } from '../../application/use-cases/agents/generate-enroll-command.usecase.ts';
 import { CheckEnrollmentUseCase } from '../../application/use-cases/agents/check-enrollment.usecase.ts';
+import { CheckServerAddressUseCase } from '../../application/use-cases/agents/check-server-address.usecase.ts';
+import { TcpHostReachability } from '../services/tcp-host-reachability.service.ts';
 import { CreateEnrollmentLinkUseCase } from '../../application/use-cases/agents/create-enrollment-link.usecase.ts';
 import { ListEnrollmentLinksUseCase } from '../../application/use-cases/agents/list-enrollment-links.usecase.ts';
 import { RevokeEnrollmentLinkUseCase } from '../../application/use-cases/agents/revoke-enrollment-link.usecase.ts';
@@ -328,6 +330,11 @@ container.bind(TYPES.GetAgentUseCase).to(GetAgentUseCase);
 container.bind(TYPES.GetAgentInventoryUseCase).to(GetAgentInventoryUseCase);
 container.bind(TYPES.GenerateEnrollCommandUseCase).to(GenerateEnrollCommandUseCase);
 container.bind(TYPES.CheckEnrollmentUseCase).to(CheckEnrollmentUseCase);
+// Tests bind a fake before importing the app, so they never open a real connection.
+if (!container.isBound(TYPES.HostReachability)) {
+  container.bind(TYPES.HostReachability).to(TcpHostReachability);
+}
+container.bind(TYPES.CheckServerAddressUseCase).to(CheckServerAddressUseCase);
 if (!container.isBound(TYPES.EnrollKeyCipher)) {
   container
     .bind(TYPES.EnrollKeyCipher)

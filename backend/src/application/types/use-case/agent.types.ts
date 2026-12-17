@@ -22,6 +22,15 @@ export interface IEnrollCommandResult {
   generatedAt: Date;
 }
 
+export interface IServerAddressCheck {
+  // WAZUH_PUBLIC_ADDRESS, or null when it isn't set.
+  address: string | null;
+  // The port agents connect to.
+  port: number;
+  // Whether the address accepts connections on that port; null when there is no address.
+  reachable: boolean | null;
+}
+
 export interface IEnrollmentCheckResult {
   found: boolean;
   agent?: IAgent;

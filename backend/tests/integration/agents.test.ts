@@ -17,6 +17,13 @@ const config: IAgentEnrollmentConfig = {
 };
 container.bind(TYPES.AgentManager).toConstantValue(manager);
 container.bind(TYPES.AgentEnrollmentConfig).toConstantValue(config);
+const probe = { reachable: true, asked: [] as string[] };
+container.bind(TYPES.HostReachability).toConstantValue({
+  canConnect: async (host: string, port: number) => {
+    probe.asked.push(`${host}:${port}`);
+    return probe.reachable;
+  },
+});
 
 const { default: app } = (await import('../../src/app.ts')) as { default: Express };
 const { AppDataSource } = await import('../../src/infrastructure/database/data-source.ts');
@@ -49,6 +56,8 @@ describe('agents API', () => {
     manager.reset();
     config.publicAddress = '192.168.1.20';
     config.enrollmentPassword = ENROLLMENT_PASSWORD;
+    probe.reachable = true;
+    probe.asked = [];
   });
 
   describe('access', () => {
@@ -61,6 +70,7 @@ describe('agents API', () => {
       async (who) => {
         const user = who === 't1' ? t1 : t2;
         await request(app).get('/api/agents/groups').set(as(user)).expect(403);
+        await request(app).get('/api/agents/server-address').set(as(user)).expect(403);
         await enroll(user, { os: 'windows', group: 'default' }).expect(403);
         await request(app)
           .get(`/api/agents/enrollment-check?since=${new Date().toISOString()}`)
@@ -82,6 +92,31 @@ describe('agents API', () => {
   it('lists the Wazuh groups', async () => {
     const res = await request(app).get('/api/agents/groups').set(as(admin)).expect(200);
     expect(res.body.data).toEqual(['default', 'windows-servers']);
+  });
+
+  describe('GET /api/agents/server-address', () => {
+    it('requires sign-in', async () => {
+      await request(app).get('/api/agents/server-address').expect(401);
+    });
+
+    it('says the address answers on the agents port', async () => {
+      const res = await request(app).get('/api/agents/server-address').set(as(admin)).expect(200);
+      expect(res.body.data).toEqual({ address: '192.168.1.20', port: 1514, reachable: true });
+      expect(probe.asked).toEqual(['192.168.1.20:1514']);
+    });
+
+    it('says when the address does not answer, as after the server got a new IP', async () => {
+      probe.reachable = false;
+      const res = await request(app).get('/api/agents/server-address').set(as(admin)).expect(200);
+      expect(res.body.data).toEqual({ address: '192.168.1.20', port: 1514, reachable: false });
+    });
+
+    it('does not probe anything when no address is configured', async () => {
+      config.publicAddress = undefined;
+      const res = await request(app).get('/api/agents/server-address').set(as(admin)).expect(200);
+      expect(res.body.data).toEqual({ address: null, port: 1514, reachable: null });
+      expect(probe.asked).toEqual([]);
+    });
   });
 
   describe('POST /api/agents/enroll-command', () => {

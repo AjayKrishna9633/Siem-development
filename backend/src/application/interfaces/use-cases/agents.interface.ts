@@ -19,6 +19,7 @@ import type {
   ICreatedEnrollmentLink,
   IEnrollCommandResult,
   IEnrollmentCheckResult,
+  IServerAddressCheck,
 } from '../../types/use-case/agent.types.ts';
 
 export interface IListAgentsUseCase {
@@ -31,6 +32,10 @@ export interface IListAgentGroupsUseCase {
 
 export interface IGenerateEnrollCommandUseCase {
   execute(input: IGenerateEnrollCommandInput): Promise<IEnrollCommandResult>;
+}
+
+export interface ICheckServerAddressUseCase {
+  execute(input: IListAgentGroupsInput): Promise<IServerAddressCheck>;
 }
 
 export interface ICheckEnrollmentUseCase {
