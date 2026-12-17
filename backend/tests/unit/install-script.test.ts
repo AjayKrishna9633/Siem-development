@@ -65,6 +65,23 @@ describe('install script for a pre-registered agent', () => {
     );
   });
 
+  it.each([AgentOs.WINDOWS, AgentOs.LINUX_DEB, AgentOs.LINUX_RPM])(
+    'checks the manager port and the package host before downloading anything on %s',
+    (os) => {
+      const { body } = script(os);
+      expect(body).toContain('Cannot reach');
+      expect(body).toContain('on port 1514');
+      expect(body).toContain('packages.wazuh.com on port 443');
+      expect(body).toContain('Nothing was installed.');
+      const checkedAt = body.indexOf('Cannot reach packages.wazuh.com');
+      const downloadAt = Math.min(
+        ...['Invoke-WebRequest', 'curl -fsSL'].map((s) => body.indexOf(s)).filter((i) => i >= 0),
+      );
+      expect(checkedAt).toBeGreaterThan(-1);
+      expect(checkedAt).toBeLessThan(downloadAt);
+    },
+  );
+
   it('installs with apt-get on Debian and dnf (or yum) on RHEL', () => {
     const deb = script(AgentOs.LINUX_DEB, { arch: AgentArch.ARM64 }).body;
     expect(deb).toContain('apt-get install -y "$TMP/wazuh-agent.deb"');
