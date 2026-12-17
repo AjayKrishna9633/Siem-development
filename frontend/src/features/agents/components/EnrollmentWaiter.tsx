@@ -1,6 +1,6 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router';
-import { CircleCheck, LoaderCircle, TriangleAlert } from 'lucide-react';
+import { Circle, CircleCheck, LoaderCircle, TriangleAlert } from 'lucide-react';
 import { Panel } from '@/components/ui/Panel.tsx';
 import { useEnrollmentPolling } from '../hooks/useEnrollmentPolling.ts';
 import { TROUBLESHOOTING } from '../constants/enrollment.ts';
@@ -43,18 +43,68 @@ const Connected: React.FC<{ agent: IAgent }> = ({ agent }) => (
   </Panel>
 );
 
-export const EnrollmentWaiter: React.FC<IEnrollmentWaiterProps> = ({ since, agentName }) => {
-  const [target] = React.useState(() => ({ since, agentName }));
-  const { agent, connected, timedOut, error } = useEnrollmentPolling(target);
+// Slow downloads are the usual reason for a long wait, so say so once it has been a while.
+const SLOW_HINT_AFTER_SECONDS = 45;
 
-  if (connected && agent) return <Connected agent={agent} />;
+const formatElapsed = (seconds: number) =>
+  `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
 
+// Counts from when it mounts, and the waiter is keyed per command, so each command starts at 0:00.
+const useElapsedSeconds = () => {
+  const [seconds, setSeconds] = useState(0);
+  useEffect(() => {
+    const startedAt = Date.now();
+    const timer = setInterval(() => setSeconds(Math.floor((Date.now() - startedAt) / 1000)), 1000);
+    return () => clearInterval(timer);
+  }, []);
+  return seconds;
+};
+
+type StageState = 'done' | 'active' | 'pending';
+
+const STAGE_ICON: Readonly<Record<StageState, React.ReactNode>> = {
+  done: <CircleCheck className="size-4 text-success" />,
+  active: <LoaderCircle className="size-4 animate-working text-accent" />,
+  pending: <Circle className="size-4 text-subtle" />,
+};
+
+const Stage: React.FC<{ state: StageState; title: string; detail: string }> = ({
+  state,
+  title,
+  detail,
+}) => (
+  <li aria-current={state === 'active' ? 'step' : undefined} className="flex items-start gap-3">
+    <span className="mt-0.5 shrink-0" aria-hidden>
+      {STAGE_ICON[state]}
+    </span>
+    <div>
+      <p className={state === 'pending' ? 'text-sm text-subtle' : 'text-sm text-ink'}>{title}</p>
+      <p className="text-xs text-muted">{detail}</p>
+    </div>
+  </li>
+);
+
+// A moving icon, a sliding bar, a clock and the current stage, so a wait of a few minutes never
+// looks like a frozen page.
+const ConnectingPanel: React.FC<{
+  agent: IAgent | null;
+  agentName: string | null;
+  error: string | null;
+  allowSlowHint: boolean;
+}> = ({ agent, agentName, error, allowSlowHint }) => {
+  const elapsed = useElapsedSeconds();
   return (
-    <div className="space-y-4">
-      <Panel className="flex items-start gap-3 p-5" role="status">
-        <LoaderCircle className="mt-0.5 size-5 animate-spin text-accent" />
-        <div className="space-y-1">
-          <h2 className="text-base font-medium text-ink">Waiting for agent...</h2>
+    <Panel className="space-y-5 p-5">
+      <div className="flex items-center gap-4">
+        <span className="relative flex size-12 shrink-0 items-center justify-center" aria-hidden>
+          <span className="absolute inset-0 rounded-full bg-accent/15 motion-safe:animate-ping" />
+          <span className="absolute inset-0 rounded-full border border-accent/30" />
+          <LoaderCircle className="size-7 animate-working text-accent" />
+        </span>
+        <div className="min-w-0 flex-1 space-y-1" role="status">
+          <h2 className="text-base font-medium text-ink">
+            {agent ? 'Agent registered, connecting...' : 'Waiting for agent...'}
+          </h2>
           {agent ? (
             <p className="flex items-center gap-2 text-sm text-muted">
               {agent.name} has enrolled and is connecting <AgentStatusBadge status={agent.status} />
@@ -68,7 +118,64 @@ export const EnrollmentWaiter: React.FC<IEnrollmentWaiterProps> = ({ since, agen
           )}
           {error && <p className="text-sm text-high">{error}</p>}
         </div>
-      </Panel>
+        <span className="font-mono text-xs tabular-nums text-muted" aria-hidden>
+          {formatElapsed(elapsed)}
+        </span>
+      </div>
+
+      <div
+        role="progressbar"
+        aria-label="Waiting for the agent to connect"
+        className="h-1 overflow-hidden rounded-full bg-raised"
+      >
+        <div className="h-full w-1/3 rounded-full bg-accent animate-indeterminate" />
+      </div>
+
+      <ol aria-label="Connection progress" className="space-y-3">
+        <Stage
+          state={agent ? 'done' : 'active'}
+          title="Install and register"
+          detail={
+            agent
+              ? 'The agent is installed and registered with SIEMple.'
+              : 'Downloading and installing on the machine, then registering with SIEMple.'
+          }
+        />
+        <Stage
+          state={agent ? 'active' : 'pending'}
+          title="Connect"
+          detail={
+            agent
+              ? 'Registered. Waiting for it to start reporting in.'
+              : 'Starts once the agent has registered.'
+          }
+        />
+      </ol>
+
+      {allowSlowHint && elapsed >= SLOW_HINT_AFTER_SECONDS && (
+        <p className="text-xs text-muted">
+          Still working. Downloading the installer can take a few minutes on a slow connection, so
+          there is no need to run the command again.
+        </p>
+      )}
+    </Panel>
+  );
+};
+
+export const EnrollmentWaiter: React.FC<IEnrollmentWaiterProps> = ({ since, agentName }) => {
+  const [target] = useState(() => ({ since, agentName }));
+  const { agent, connected, timedOut, error } = useEnrollmentPolling(target);
+
+  if (connected && agent) return <Connected agent={agent} />;
+
+  return (
+    <div className="space-y-4">
+      <ConnectingPanel
+        agent={agent}
+        agentName={agentName}
+        error={error}
+        allowSlowHint={!timedOut && !agent}
+      />
 
       {timedOut && (
         <Panel className="space-y-3 border-high/40 p-5">

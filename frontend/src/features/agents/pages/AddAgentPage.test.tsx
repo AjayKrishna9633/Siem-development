@@ -193,6 +193,26 @@ describe('AddAgentPage', () => {
     expect(log.checks.length).toBe(count);
   });
 
+  it('shows a moving progress state with the current stage while it waits', async () => {
+    const user = userEvent.setup();
+    const replies: IEnrollmentCheck[] = [{ found: false, agent: null }];
+    mockApi(
+      () => replies.shift() ?? { found: true, agent: makeAgent({ status: 'pending', ip: null }) },
+    );
+    renderPage();
+    await goToCommand(user);
+    await user.click(screen.getByRole('button', { name: /i ran it/i }));
+
+    expect(screen.getByRole('progressbar', { name: /waiting for the agent/i })).toBeInTheDocument();
+    const stages = within(screen.getByRole('list', { name: 'Connection progress' }));
+    expect(stages.getAllByRole('listitem')[0]).toHaveAttribute('aria-current', 'step');
+
+    expect(await screen.findByText('Agent registered, connecting...')).toBeInTheDocument();
+    const after = within(screen.getByRole('list', { name: 'Connection progress' }));
+    expect(after.getAllByRole('listitem')[0]).not.toHaveAttribute('aria-current');
+    expect(after.getAllByRole('listitem')[1]).toHaveAttribute('aria-current', 'step');
+  });
+
   it('shows troubleshooting after the timeout and keeps waiting', async () => {
     const user = userEvent.setup();
     const log = mockApi(() => ({ found: false, agent: null }));

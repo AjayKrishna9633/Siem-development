@@ -104,6 +104,8 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
+      wazuh-manager:
+        condition: service_healthy
     volumes:
       - wazuh-api-ca:/wazuh-ca:ro
       # The enrollment service's certificate only (never its key), to show its fingerprint.
@@ -195,7 +197,7 @@ services:
       postgres:
         condition: service_healthy
       wazuh-manager:
-        condition: service_started
+        condition: service_healthy
     init: true
     read_only: true
     security_opt: ['no-new-privileges:true']
@@ -212,6 +214,9 @@ services:
       API_USERNAME: ${WAZUH_API_USER:-siemple-api}
       API_PASSWORD: ${WAZUH_API_PASSWORD:?Set WAZUH_API_PASSWORD in .env}
       WAZUH_ENROLLMENT_PASSWORD: ${WAZUH_ENROLLMENT_PASSWORD:?Set WAZUH_ENROLLMENT_PASSWORD in .env}
+    # Read by the autorestart service below: only containers carrying this label are restarted.
+    labels:
+      siemple.autorestart: 'true'
     ports:
       - '1514:1514'
       - '1515:1515'
@@ -229,6 +234,20 @@ services:
       - wazuh-api-ca:/siemple-ca
     ulimits:
       nofile: { soft: 655360, hard: 655360 }
+    # "Up" is not enough: when the manager's API process is killed during a cold start, Wazuh
+    # abandons startup and the container stays up with no daemons running (no enrollment on 1515,
+    # no agent connections on 1514). Healthy means every daemon agents depend on is running.
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >-
+          out="$$(/var/ossec/bin/wazuh-control status 2>&1)";
+          for d in wazuh-db wazuh-authd wazuh-remoted wazuh-analysisd wazuh-apid; do
+          echo "$$out" | grep -q "$$d is running" || exit 1; done
+      interval: 30s
+      timeout: 20s
+      retries: 3
+      start_period: 240s
     logging: *logging
 
   web:
@@ -317,6 +336,55 @@ services:
     volumes:
       - ${DOCKER_SOCKET:-/var/run/docker.sock}:/var/run/docker.sock:ro
     networks: [docker-api]
+    cap_drop: [ALL]
+    security_opt: ['no-new-privileges:true']
+    logging: *logging
+
+  # Docker never restarts a container just for being unhealthy, and a failed Wazuh cold start leaves
+  # the manager "Up" with no daemons running. autorestart restarts it when its health check says so.
+  # It talks to its own Docker API proxy, which allows listing and restarting and nothing else, on
+  # a network that holds only these two services. (The docker-socket-proxy above stays read-only.)
+  docker-restart-proxy:
+    image: tecnativa/docker-socket-proxy:v0.5.0
+    restart: unless-stopped
+    environment:
+      CONTAINERS: '1'
+      EVENTS: '0'
+      POST: '1'
+      ALLOW_RESTARTS: '1'
+    volumes:
+      - ${DOCKER_SOCKET:-/var/run/docker.sock}:/var/run/docker.sock:ro
+    networks: [docker-restart]
+    cap_drop: [ALL]
+    security_opt: ['no-new-privileges:true']
+    logging: *logging
+
+  # Checks every 30 seconds. After a restart the manager is "starting" for its whole start_period,
+  # so a manager that cannot recover is restarted about every 5 minutes, not in a tight loop.
+  autorestart:
+    image: curlimages/curl:8.23.0
+    restart: unless-stopped
+    entrypoint: ['sh', '-c']
+    command:
+      - |
+        api=http://docker-restart-proxy:2375
+        echo "watching containers labelled siemple.autorestart=true"
+        while true; do
+          ids=$$(curl -sf -G "$$api/containers/json" \
+            --data-urlencode 'filters={"label":["siemple.autorestart=true"],"health":["unhealthy"]}' \
+            | grep -o '"Id":"[0-9a-f]*"' | cut -d'"' -f4)
+          for id in $$ids; do
+            echo "$$(date -u +%FT%TZ) $$id is unhealthy, restarting it"
+            curl -sf -m 120 -X POST "$$api/containers/$$id/restart?t=20" || echo "restart of $$id failed"
+          done
+          sleep 30
+        done
+    depends_on:
+      docker-restart-proxy:
+        condition: service_started
+    networks: [docker-restart]
+    init: true
+    read_only: true
     cap_drop: [ALL]
     security_opt: ['no-new-privileges:true']
     logging: *logging
@@ -719,6 +787,9 @@ configs:
 networks:
   # Alloy and the Docker API proxy only; no route out.
   docker-api:
+    internal: true
+  # The manager restarter and its Docker API proxy only; no route out.
+  docker-restart:
     internal: true
   # Postgres and the enrollment service only; no route out.
   enroll-db:

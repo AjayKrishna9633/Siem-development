@@ -29,6 +29,36 @@
       opacity: 0;
     }
   }
+
+  /* For "working on it" indicators (the agent waiting screen). Unlike the stock spinner they keep
+     signalling activity under reduced motion, as a soft fade: a frozen spinner reads as stuck. */
+  --animate-working: working-spin 0.9s linear infinite;
+  --animate-indeterminate: indeterminate 1.6s ease-in-out infinite;
+}
+
+@keyframes working-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes indeterminate {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(300%);
+  }
+}
+
+@keyframes breathe {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.35;
+  }
 }
 
 @layer base {
@@ -55,6 +85,10 @@
   .animate-pulse,
   .animate-drawer-in {
     animation: none;
+  }
+  .animate-working,
+  .animate-indeterminate {
+    animation: breathe 1.4s ease-in-out infinite;
   }
 }
 
