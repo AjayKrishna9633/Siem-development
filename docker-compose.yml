@@ -104,6 +104,8 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
+      wazuh-manager:
+        condition: service_healthy
     volumes:
       - wazuh-api-ca:/wazuh-ca:ro
       # The enrollment service's certificate only (never its key), to show its fingerprint.
@@ -195,7 +197,7 @@ services:
       postgres:
         condition: service_healthy
       wazuh-manager:
-        condition: service_started
+        condition: service_healthy
     init: true
     read_only: true
     security_opt: ['no-new-privileges:true']
@@ -229,6 +231,20 @@ services:
       - wazuh-api-ca:/siemple-ca
     ulimits:
       nofile: { soft: 655360, hard: 655360 }
+    # "Up" is not enough: when the manager's API process is killed during a cold start, Wazuh
+    # abandons startup and the container stays up with no daemons running (no enrollment on 1515,
+    # no agent connections on 1514). Healthy means every daemon agents depend on is running.
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >-
+          out="$$(/var/ossec/bin/wazuh-control status 2>&1)";
+          for d in wazuh-db wazuh-authd wazuh-remoted wazuh-analysisd wazuh-apid; do
+          echo "$$out" | grep -q "$$d is running" || exit 1; done
+      interval: 30s
+      timeout: 20s
+      retries: 3
+      start_period: 240s
     logging: *logging
 
   web:
