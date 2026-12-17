@@ -254,6 +254,11 @@ export const AddAgentPage: React.FC = () => {
             key={result.generatedAt}
             since={result.generatedAt}
             agentName={result.agentName}
+            help={{
+              os: result.os,
+              connectivityCheck: result.connectivityCheck,
+              onShowCommand: () => setStep(2),
+            }}
           />
           <Button onClick={() => setStep(2)}>Show the command again</Button>
         </div>
