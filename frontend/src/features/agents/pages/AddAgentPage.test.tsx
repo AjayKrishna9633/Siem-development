@@ -36,6 +36,9 @@ const mockApi = (checks: () => IEnrollmentCheck): IApiLog => {
   const log: IApiLog = { enrollBodies: [], checks: [] };
   server.use(
     http.get('*/api/agents/groups', () => ok(['default', 'linux'])),
+    http.get('*/api/agents/server-address', () =>
+      ok({ address: '192.168.1.20', port: 1514, reachable: true }),
+    ),
     http.post('*/api/agents/enroll-command', async ({ request }) => {
       log.enrollBodies.push(await request.json());
       return ok(makeEnrollCommand());
@@ -66,6 +69,42 @@ describe('AddAgentPage', () => {
     Object.defineProperty(window, 'isSecureContext', { value: true, configurable: true });
   });
   afterEach(() => vi.restoreAllMocks());
+
+  it('warns when the configured server address does not answer', async () => {
+    mockApi(() => ({ found: false, agent: null }));
+    server.use(
+      http.get('*/api/agents/server-address', () =>
+        ok({ address: '192.168.60.193', port: 1514, reachable: false }),
+      ),
+    );
+    renderPage();
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent(/can't reach 192\.168\.60\.193 on port 1514/i);
+    expect(alert).toHaveTextContent(/WAZUH_PUBLIC_ADDRESS/);
+  });
+
+  it('shows no warning when the address answers', async () => {
+    mockApi(() => ({ found: false, agent: null }));
+    let asked = false;
+    server.use(
+      http.get('*/api/agents/server-address', () => {
+        asked = true;
+        return ok({ address: '192.168.1.20', port: 1514, reachable: true });
+      }),
+    );
+    renderPage();
+    await waitFor(() => expect(asked).toBe(true));
+    expect(await screen.findByRole('radiogroup', { name: /how to add the agent/i })).toBeTruthy();
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('works as before when the address check itself fails', async () => {
+    mockApi(() => ({ found: false, agent: null }));
+    server.use(http.get('*/api/agents/server-address', () => HttpResponse.error()));
+    renderPage();
+    expect(await screen.findByRole('radiogroup', { name: /how to add the agent/i })).toBeTruthy();
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
 
   it('walks OS -> group and name -> command, sending exactly what was chosen', async () => {
     const user = userEvent.setup();

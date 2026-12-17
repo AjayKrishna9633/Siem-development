@@ -19,6 +19,7 @@ import { OsPicker } from '../components/OsPicker.tsx';
 import { CommandBlock } from '../components/CommandBlock.tsx';
 import { EnrollmentWaiter } from '../components/EnrollmentWaiter.tsx';
 import { SendLinkPanel } from '../components/SendLinkPanel.tsx';
+import { ServerAddressNotice } from '../components/ServerAddressNotice.tsx';
 import { cn } from '@/lib/cn.ts';
 import type { AgentArch, AgentOs, IEnrollCommand } from '../types/agent.types.ts';
 
@@ -58,6 +59,9 @@ export const AddAgentPage: React.FC = () => {
   const fetchGroups = useCallback(() => agentsService.groups(), []);
   const groups = useRemote(fetchGroups, 'Failed to load the agent groups from Wazuh.');
   const groupList = groups.data ?? [];
+  const fetchAddress = useCallback(() => agentsService.serverAddress(), []);
+  // Only a warning: if this check itself fails, the page works as before and shows nothing.
+  const serverAddress = useRemote(fetchAddress, 'Could not check the server address.');
   const group =
     chosenGroup ?? (groupList.includes(DEFAULT_GROUP) ? DEFAULT_GROUP : (groupList[0] ?? ''));
 
@@ -97,6 +101,7 @@ export const AddAgentPage: React.FC = () => {
         crumbs={[{ label: 'Agents', to: '/agents' }, { label: 'Add agent' }]}
         icon={<Server className="size-5" />}
       />
+      {serverAddress.data && <ServerAddressNotice check={serverAddress.data} />}
       <div
         role="radiogroup"
         aria-label="How to add the agent"

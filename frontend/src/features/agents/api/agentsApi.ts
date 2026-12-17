@@ -11,6 +11,7 @@ import type {
   IEnrollCommand,
   IEnrollCommandRequest,
   IEnrollmentCheck,
+  IServerAddressCheck,
 } from '../types/agent.types.ts';
 import type {
   IAgentHardware,
@@ -31,6 +32,14 @@ export const agentsService = {
 
   async groups(): Promise<string[]> {
     const res = await api.get<IApiResponse<string[]>>('/agents/groups', INLINE_ERRORS);
+    return res.data.data;
+  },
+
+  async serverAddress(): Promise<IServerAddressCheck> {
+    const res = await api.get<IApiResponse<IServerAddressCheck>>(
+      '/agents/server-address',
+      INLINE_ERRORS,
+    );
     return res.data.data;
   },
 
