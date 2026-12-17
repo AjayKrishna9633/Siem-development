@@ -1,7 +1,8 @@
 import { AgentArch, AgentOs } from '../../domain/enums/AgentOs.ts';
 
 // Verified against documentation.wazuh.com (packages list and agent install pages, 4.14.10).
-const PACKAGES_BASE_URL = 'https://packages.wazuh.com';
+export const WAZUH_PACKAGES_HOST = 'packages.wazuh.com';
+const PACKAGES_BASE_URL = `https://${WAZUH_PACKAGES_HOST}`;
 
 const DEB_ARCH: Readonly<Record<AgentArch, string>> = {
   [AgentArch.X86_64]: 'amd64',
