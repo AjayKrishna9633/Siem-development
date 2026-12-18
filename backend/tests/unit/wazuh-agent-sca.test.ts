@@ -213,6 +213,21 @@ describe('WazuhAgentSca.listChecks', () => {
     ).toBe('failed');
   });
 
+  it('finds one check by id with q=id=<n>, and refuses an id that is not a whole number', async () => {
+    const { sca, calls } = scaWith(ubuntu);
+    await sca.listChecks('006', 'cis_ubuntu24-04', { limit: 1, offset: 0, id: 35520 });
+    expect(
+      calls()
+        .find((c) => c.url.pathname === UBUNTU_CHECKS)
+        ?.url.searchParams.get('q'),
+    ).toBe('id=35520');
+    for (const id of [1.5, -1, Number.NaN, Number.POSITIVE_INFINITY]) {
+      await expect(
+        sca.listChecks('006', 'cis_ubuntu24-04', { limit: 1, offset: 0, id }),
+      ).rejects.toMatchObject({ code: AppErrorCode.SCA_POLICY_NOT_FOUND });
+    }
+  });
+
   it('clamps limit and offset to what the app allows (Wazuh would take 100000)', async () => {
     const { sca, calls } = scaWith(ubuntu);
     await sca.listChecks('006', 'cis_ubuntu24-04', { limit: 5000, offset: -4 });
@@ -369,8 +384,9 @@ describe('CachedAgentSca', () => {
     await cached.listChecks('006', 'p', { ...q, offset: 20 });
     await cached.listChecks('006', 'p', { ...q, search: 'a:b' });
     await cached.listChecks('006', 'other', q);
+    await cached.listChecks('006', 'p', { ...q, id: 7 });
     await cached.listChecks('004', 'p', q);
-    expect(source.listChecks).toHaveBeenCalledTimes(6);
+    expect(source.listChecks).toHaveBeenCalledTimes(7);
   });
 
   it('does not cache a failure', async () => {

@@ -34,7 +34,7 @@ export class AgentScaController {
 
   checks = catchAsync(async (req: Request, res: Response): Promise<void> => {
     const { id, policyId } = scaChecksParamsSchema.parse(req.params);
-    const { limit, offset, search, result } = scaChecksQuerySchema.parse(req.query);
+    const { limit, offset, search, result, id: checkId } = scaChecksQuerySchema.parse(req.query);
     const page = await this._checks.execute({
       actor: actorFrom(req),
       wazuhId: id,
@@ -44,6 +44,7 @@ export class AgentScaController {
         offset,
         ...(search !== undefined && { search }),
         ...(result !== undefined && { result }),
+        ...(checkId !== undefined && { id: checkId }),
       },
     });
     res

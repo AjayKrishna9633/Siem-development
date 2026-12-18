@@ -104,6 +104,20 @@ describe('agent SCA API', () => {
     expect(sca.lastQuery).toEqual({ limit: 50, offset: 0, search: 'ssh' });
   });
 
+  it('opens one check by id, wherever it is in the list', async () => {
+    const res = await request(app)
+      .get(`/api/agents/006/sca/${POLICY}/checks?id=129&limit=20`)
+      .set(as(t1))
+      .expect(200);
+    expect(res.body.data.items.map((c: { id: number }) => c.id)).toEqual([129]);
+    expect(sca.lastQuery).toMatchObject({ id: 129 });
+    const none = await request(app)
+      .get(`/api/agents/006/sca/${POLICY}/checks?id=5`)
+      .set(as(t1))
+      .expect(200);
+    expect(none.body.data).toMatchObject({ items: [], total: 0 });
+  });
+
   it('refuses a bad policy id, result, search or paging before reaching Wazuh', async () => {
     const bad = [
       [`/api/agents/006/sca/${encodeURIComponent('a b')}/checks`, 'policy with a space'],

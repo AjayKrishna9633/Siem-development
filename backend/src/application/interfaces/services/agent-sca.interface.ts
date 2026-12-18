@@ -6,6 +6,9 @@ export interface IScaCheckQuery {
   limit: number;
   offset: number;
   result?: ScaResult;
+  // One check by its id, to open a linked check that is not on the current page. Sent to Wazuh
+  // as `q=id=<n>`; only a whole number gets there.
+  id?: number;
   // Part of a title, description, rationale, remediation or target (Wazuh's `search`).
   search?: string;
 }

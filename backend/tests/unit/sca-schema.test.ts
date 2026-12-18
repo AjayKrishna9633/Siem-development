@@ -41,6 +41,14 @@ describe('scaChecksQuerySchema', () => {
     }
   });
 
+  it('takes one check id, and refuses anything that is not a whole number', () => {
+    expect(scaChecksQuerySchema.parse({ id: '35520' }).id).toBe(35520);
+    expect(scaChecksQuerySchema.parse({ id: '' }).id).toBeUndefined();
+    for (const id of ['abc', '1.5', '-1', '1 or 1=1', '99999999999']) {
+      expect(scaChecksQuerySchema.safeParse({ id }).success, id).toBe(false);
+    }
+  });
+
   it('keeps paging inside what the app allows', () => {
     expect(scaChecksQuerySchema.parse({ limit: '100', offset: '40' })).toMatchObject({
       limit: 100,

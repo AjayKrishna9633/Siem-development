@@ -20,4 +20,14 @@ export const scaChecksQuerySchema = inventoryQuerySchema.extend({
     (value) => (typeof value === 'string' && value.trim() === '' ? undefined : value),
     z.enum(SCA_RESULTS, ErrorMessage.SCA_RESULT_INVALID).optional(),
   ),
+  // One check by id, for a link to a check that is not on the page.
+  id: z.preprocess(
+    (value) => (typeof value === 'string' && value.trim() === '' ? undefined : value),
+    z.coerce
+      .number('id must be a number')
+      .int('id must be a whole number')
+      .min(0)
+      .max(2_000_000_000)
+      .optional(),
+  ),
 });

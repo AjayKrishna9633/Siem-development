@@ -92,6 +92,7 @@ export class FakeAgentSca implements IAgentSca {
     this.lastPolicyId = policyId;
     const all = (this.checks.get(`${wazuhId}:${policyId}`) ?? []).filter(
       (c) =>
+        (query.id === undefined || c.id === query.id) &&
         (!query.result || c.result === query.result) &&
         (!query.search || c.title.toLowerCase().includes(query.search.toLowerCase())),
     );

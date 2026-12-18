@@ -20,6 +20,7 @@ const checksPart = (policyId: string, q: IScaCheckQuery): string =>
     q.offset,
     q.result ?? '',
     encodeURIComponent(q.search?.trim() ?? ''),
+    ...(q.id === undefined ? [] : [`id${q.id}`]),
   ].join(':');
 
 export class CachedAgentSca implements IAgentSca {

@@ -92,6 +92,10 @@ export class WazuhAgentSca implements IAgentSca {
     };
     if (query.search?.trim()) params.search = query.search.trim();
     if (query.result) params.result = WAZUH_RESULT[query.result];
+    if (query.id !== undefined) {
+      if (!Number.isSafeInteger(query.id) || query.id < 0) throw policyNotFound();
+      params.q = `id=${query.id}`;
+    }
 
     const rows = await this.fetch(wazuhId, `/checks/${encodeURIComponent(policyId)}`, params);
     if (!rows) return { items: [], total: 0 };
