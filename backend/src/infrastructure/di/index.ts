@@ -172,6 +172,11 @@ import {
   StartAgentFimScanUseCase,
 } from '../../application/use-cases/agents/agent-fim.usecases.ts';
 import { AgentFimController } from '../../presentation/controllers/agent-fim.controller.ts';
+import {
+  ListAgentScaChecksUseCase,
+  ListAgentScaPoliciesUseCase,
+} from '../../application/use-cases/agents/agent-sca.usecases.ts';
+import { AgentScaController } from '../../presentation/controllers/agent-sca.controller.ts';
 import { TypeOrmFimSettingsRepository } from '../database/repositories/fim-settings.repository.ts';
 import { GetFimSettingsUseCase } from '../../application/use-cases/fim-settings/get-fim-settings.usecase.ts';
 import { UpdateFimSettingsUseCase } from '../../application/use-cases/fim-settings/update-fim-settings.usecase.ts';
@@ -428,6 +433,9 @@ container.bind(TYPES.GetAgentFimScanUseCase).to(GetAgentFimScanUseCase);
 container.bind(TYPES.StartAgentFimScanUseCase).to(StartAgentFimScanUseCase);
 container.bind(TYPES.GetAgentFimCapabilitiesUseCase).to(GetAgentFimCapabilitiesUseCase);
 container.bind(TYPES.AgentFimController).to(AgentFimController);
+container.bind(TYPES.ListAgentScaPoliciesUseCase).to(ListAgentScaPoliciesUseCase);
+container.bind(TYPES.ListAgentScaChecksUseCase).to(ListAgentScaChecksUseCase);
+container.bind(TYPES.AgentScaController).to(AgentScaController);
 container.bind(TYPES.GetFimSettingsUseCase).to(GetFimSettingsUseCase);
 container.bind(TYPES.UpdateFimSettingsUseCase).to(UpdateFimSettingsUseCase);
 container.bind(TYPES.FimSettingsController).to(FimSettingsController);
@@ -454,6 +462,7 @@ export const auditLogsController = container.get<AuditLogsController>(TYPES.Audi
 export const eventsController = container.get<EventsController>(TYPES.EventsController);
 export const fimController = container.get<FimController>(TYPES.FimController);
 export const agentFimController = container.get<AgentFimController>(TYPES.AgentFimController);
+export const agentScaController = container.get<AgentScaController>(TYPES.AgentScaController);
 export const fimSettingsController = container.get<FimSettingsController>(
   TYPES.FimSettingsController,
 );
@@ -508,6 +517,7 @@ export const di = {
   eventsController,
   fimController,
   agentFimController,
+  agentScaController,
   fimSettingsController,
   alertsController,
   alertSettingsController,

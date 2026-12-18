@@ -1,6 +1,7 @@
 import { Router, type RequestHandler } from 'express';
 import type { AgentsController } from '../controllers/agents.controller.ts';
 import type { AgentFimController } from '../controllers/agent-fim.controller.ts';
+import type { AgentScaController } from '../controllers/agent-sca.controller.ts';
 import { authorize } from '../middlewares/auth.middleware.ts';
 import { createUserRateLimiter } from '../http/rate-limit.ts';
 import { Permission } from '../../domain/enums/Permission.ts';
@@ -10,6 +11,7 @@ export function agentsRoutes(
   controller: AgentsController,
   authMiddleware: RequestHandler,
   fim: AgentFimController,
+  sca: AgentScaController,
 ): Router {
   const router = Router();
   router.use(authMiddleware);
@@ -58,6 +60,11 @@ export function agentsRoutes(
   router.get('/:id/fim/last-scan', canView, inventoryLimiter, fim.lastScan);
   router.get('/:id/fim/capabilities', canView, inventoryLimiter, fim.capabilities);
   router.post('/:id/fim/scan', canManage, scanLimiter, fim.startScan);
+
+  // Configuration assessment (SCA): read only. Wazuh has no "scan now" for it, so there is no
+  // write route.
+  router.get('/:id/sca', canView, inventoryLimiter, sca.policies);
+  router.get('/:id/sca/:policyId/checks', canView, inventoryLimiter, sca.checks);
 
   return router;
 }

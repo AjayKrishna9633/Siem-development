@@ -36,6 +36,8 @@ export enum SuccessMessage {
   FIM_CHANGES_FETCHED = 'File changes retrieved successfully',
   FIM_CHANGE_FETCHED = 'File change retrieved successfully',
   AGENT_FIM_FILES_FETCHED = 'Monitored files retrieved successfully',
+  AGENT_SCA_POLICIES_FETCHED = 'Configuration assessment policies retrieved successfully',
+  AGENT_SCA_CHECKS_FETCHED = 'Configuration assessment checks retrieved successfully',
   AGENT_FIM_SCAN_FETCHED = 'Last file scan retrieved successfully',
   AGENT_FIM_CAPABILITIES_FETCHED = 'File integrity capabilities retrieved successfully',
   AGENT_FIM_SCAN_STARTED = 'File scan started',

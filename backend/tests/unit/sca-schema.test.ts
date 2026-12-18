@@ -1,0 +1,61 @@
+import { describe, expect, it } from 'vitest';
+import {
+  scaChecksParamsSchema,
+  scaChecksQuerySchema,
+} from '../../src/presentation/validators/sca.schema.ts';
+
+describe('scaChecksParamsSchema', () => {
+  it('takes a Wazuh agent id and a Wazuh policy id', () => {
+    expect(scaChecksParamsSchema.parse({ id: '006', policyId: 'cis_ubuntu24-04' })).toEqual({
+      id: '006',
+      policyId: 'cis_ubuntu24-04',
+    });
+    expect(scaChecksParamsSchema.safeParse({ id: '004', policyId: 'a.b_c-1' }).success).toBe(true);
+  });
+
+  it('refuses a policy id that could change the Wazuh URL', () => {
+    for (const policyId of ['../x', 'a/b', 'a b', 'a%2Fb', 'x'.repeat(65), 'é']) {
+      expect(scaChecksParamsSchema.safeParse({ id: '006', policyId }).success, policyId).toBe(
+        false,
+      );
+    }
+    expect(scaChecksParamsSchema.safeParse({ id: 'abc', policyId: 'p' }).success).toBe(false);
+  });
+});
+
+describe('scaChecksQuerySchema', () => {
+  it('defaults like the inventory tabs', () => {
+    expect(scaChecksQuerySchema.parse({})).toEqual({ limit: 50, offset: 0 });
+  });
+
+  it('accepts the three results, and an empty result means no filter', () => {
+    for (const result of ['passed', 'failed', 'not_applicable']) {
+      expect(scaChecksQuerySchema.parse({ result }).result).toBe(result);
+    }
+    expect(scaChecksQuerySchema.parse({ result: '' }).result).toBeUndefined();
+  });
+
+  it('refuses a result Wazuh would answer with an empty list', () => {
+    for (const result of ['not applicable', 'invalid', 'PASSED', 'bogus']) {
+      expect(scaChecksQuerySchema.safeParse({ result }).success, result).toBe(false);
+    }
+  });
+
+  it('keeps paging inside what the app allows', () => {
+    expect(scaChecksQuerySchema.parse({ limit: '100', offset: '40' })).toMatchObject({
+      limit: 100,
+      offset: 40,
+    });
+    for (const q of [{ limit: '101' }, { limit: '0' }, { limit: 'x' }, { offset: '-1' }]) {
+      expect(scaChecksQuerySchema.safeParse(q).success, JSON.stringify(q)).toBe(false);
+    }
+  });
+
+  it('trims search and refuses what Wazuh would misread', () => {
+    expect(scaChecksQuerySchema.parse({ search: '  ssh ' }).search).toBe('ssh');
+    expect(scaChecksQuerySchema.parse({ search: '   ' }).search).toBeUndefined();
+    for (const search of ['-ssh', 'a;b', 'a%b', 'x'.repeat(101)]) {
+      expect(scaChecksQuerySchema.safeParse({ search }).success, search).toBe(false);
+    }
+  });
+});
