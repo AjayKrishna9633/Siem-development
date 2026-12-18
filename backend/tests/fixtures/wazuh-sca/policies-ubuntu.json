@@ -1,0 +1,25 @@
+{
+  "data": {
+    "affected_items": [
+      {
+        "score": 50,
+        "policy_id": "cis_ubuntu24-04",
+        "name": "CIS Ubuntu Linux 24.04 LTS Benchmark v1.0.0.",
+        "invalid": 53,
+        "description": "This document provides prescriptive guidance for establishing a secure configuration posture for Ubuntu Linux 24.04 LTS based on CIS benchmark for Ubuntu Linux 24.04 LTS.",
+        "start_scan": "2026-12-18T03:53:27+00:00",
+        "references": "https://www.cisecurity.org/cis-benchmarks/",
+        "fail": 113,
+        "total_checks": 279,
+        "hash_file": "b796f6e2bad9a8b15dad9bdfc27450ab40ca471e5ce8d2fd821e506bd6c7c182",
+        "pass": 113,
+        "end_scan": "2026-12-18T03:53:27+00:00"
+      }
+    ],
+    "total_affected_items": 1,
+    "total_failed_items": 0,
+    "failed_items": []
+  },
+  "message": "All selected SCA information was returned",
+  "error": 0
+}

@@ -1,0 +1,655 @@
+{
+  "data": {
+    "affected_items": [
+      {
+        "id": 35554,
+        "remediation": "- IF - A user profile exists run the following command to enable the disable-user- list: # gsettings set org.gnome.login-screen disable-user-list true Note: - gsettings commands in this section MUST be done from a command window on a graphical desktop or an error will be returned. - The system must be restarted after all gsettings configurations have been set in order for CIS-CAT Assessor to appropriately assess. - OR/IF - A user profile does not exist: 1. Create or edit the gdm profile in /etc/dconf/profile/gdm with the following lines: user-db:user system-db:gdm file-db:/usr/share/gdm/greeter-dconf-defaults Note: gdm is the name of a dconf database. 2. Create a gdm keyfile for machine-wide settings in /etc/dconf/db/gdm.d/00- login-screen: [org/gnome/login-screen] # Do not show the user list disable-user-list=true 3. Update the system databases: # dconf update Note: When the user profile is created or changed, the user will need to log out and log in again before the changes will be applied.",
+        "policy_id": "cis_ubuntu24-04",
+        "description": "GDM is the GNOME Display Manager which handles graphical login for GNOME based systems. The disable-user-list option controls if a list of users is displayed on the login screen.",
+        "title": "Ensure GDM disable-user-list option is enabled.",
+        "rationale": "Displaying the user list eliminates half of the Userid/Password equation that an unauthorized person would need to log on.",
+        "references": "https://help.gnome.org/admin/system-admin-guide/stable/login-userlist-",
+        "result": "not applicable",
+        "directory": "/etc/dconf/db/gdm.d",
+        "reason": "Could not open dir '/etc/dconf/db/gdm.d'",
+        "condition": "all",
+        "compliance": [
+          { "value": "1.7.3", "key": "cis" },
+          { "value": "M1028", "key": "mitre_mitigations" },
+          { "value": "TA0007", "key": "mitre_tactics" },
+          {
+            "value": "T1078,T1078.001,T1078.002,T1078.003,T1087,T1087.001,T1087.002",
+            "key": "mitre_techniques"
+          }
+        ],
+        "rules": [
+          {
+            "rule": "d:/etc/dconf/db/gdm.d -> r:\\. -> r:^[org/gnome/login-screen]",
+            "type": "directory"
+          },
+          {
+            "rule": "d:/etc/dconf/db/gdm.d -> r:\\. -> r:^disable-user-list\\s*\\t*=\\s*\\t*true",
+            "type": "directory"
+          }
+        ]
+      },
+      {
+        "id": 35555,
+        "remediation": "1. To prevent the user from overriding these settings, create the file /etc/dconf/db/local.d/locks/00-screensaver with the following content: # Lock desktop screensaver settings /org/gnome/desktop/session/idle-delay /org/gnome/desktop/screensaver/lock-delay 2. Update the system databases: # dconf update Note: - A user profile must exist in order to apply locks. - Users must log out and back in again before the system-wide settings take effect.",
+        "policy_id": "cis_ubuntu24-04",
+        "description": "GNOME Desktop Manager can lock down specific settings by using the lockdown mode in dconf to prevent users from changing specific settings. To lock down a dconf key or subpath, create a locks subdirectory in the keyfile directory. The files inside this directory contain a list of keys or subpaths to lock. Just as with the keyfiles, you may add any number of files to this directory.",
+        "title": "Ensure GDM screen locks cannot be overridden.",
+        "rationale": "Setting a lock-out value reduces the window of opportunity for unauthorized user access to another user's session that has been left unattended. Without locking down the system settings, user settings take precedence over the system settings.",
+        "references": "https://help.gnome.org/admin/system-admin-guide/stable/desktop-,https://help.gnome.org/admin/system-admin-guide/stable/dconf-lockdown.html.en",
+        "result": "not applicable",
+        "directory": "/etc/dconf/db/local.d/locks",
+        "reason": "Could not open dir '/etc/dconf/db/local.d/locks'",
+        "condition": "all",
+        "compliance": [
+          { "value": "1.7.5", "key": "cis" },
+          { "value": "16.11", "key": "cis_csc_v7" },
+          { "value": "4.3", "key": "cis_csc_v8" },
+          { "value": "AC.L2-3.1.10,AC.L2-3.1.11", "key": "cmmc_v2.0" },
+          { "value": "164.312(a)(2)(iii)", "key": "hipaa" },
+          { "value": "A.8.1.3", "key": "iso_27001-2013" },
+          { "value": "M1001", "key": "mitre_mitigations" },
+          { "value": "TA0027", "key": "mitre_tactics" },
+          { "value": "T1456", "key": "mitre_techniques" },
+          { "value": "AC-11,AC-11(1),AC-12,AC-2(5)", "key": "nist_sp_800-53" },
+          { "value": "8.1.8", "key": "pci_dss_v3.2.1" },
+          { "value": "8.2.8", "key": "pci_dss_v4.0" }
+        ],
+        "rules": [
+          {
+            "rule": "d:/etc/dconf/db/local.d/locks -> r:\\. -> r:^/org/gnome/desktop/screensaver/lock-delay",
+            "type": "directory"
+          },
+          {
+            "rule": "d:/etc/dconf/db/local.d/locks -> r:\\. -> r:^/org/gnome/desktop/session/idle-delay",
+            "type": "directory"
+          }
+        ]
+      },
+      {
+        "id": 35556,
+        "remediation": "- IF - A user profile exists run the following commands to ensure automatic mounting is disabled: # gsettings set org.gnome.desktop.media-handling automount false # gsettings set org.gnome.desktop.media-handling automount-open false Note: - gsettings commands in this section MUST be done from a command window on a graphical desktop or an error will be returned. - The system must be restarted after all gsettings configurations have been set in order for CIS-CAT Assessor to appropriately assess. - OR/IF - A user profile does not exist: 1. Create a file /etc/dconf/db/local.d/00-media-automount with following content: [org/gnome/desktop/media-handling] automount=false automount-open=false 2. After creating the file, apply the changes using below command : # dconf update Note: Users must log out and back in again before the system-wide settings take effect.",
+        "policy_id": "cis_ubuntu24-04",
+        "description": "By default GNOME automatically mounts removable media when inserted as a convenience to the user.",
+        "title": "Ensure GDM automatic mounting of removable media is disabled.",
+        "rationale": "With automounting enabled anyone with physical access could attach a USB drive or disc and have its contents available in system even if they lacked permissions to mount it themselves.",
+        "references": "https://access.redhat.com/solutions/20107",
+        "result": "not applicable",
+        "directory": "/etc/dconf/db/local.d",
+        "reason": "Could not open dir '/etc/dconf/db/local.d'",
+        "condition": "all",
+        "compliance": [
+          { "value": "1.7.6", "key": "cis" },
+          { "value": "8.5", "key": "cis_csc_v7" },
+          { "value": "10.3", "key": "cis_csc_v8" },
+          { "value": "MP.L2-3.8.7", "key": "cmmc_v2.0" },
+          { "value": "164.310(d)(1)", "key": "hipaa" },
+          { "value": "A.12.2.1", "key": "iso_27001-2013" },
+          { "value": "M1042", "key": "mitre_mitigations" },
+          { "value": "TA0008", "key": "mitre_tactics" },
+          { "value": "T1091", "key": "mitre_techniques" }
+        ],
+        "rules": [
+          {
+            "rule": "d:/etc/dconf/db/local.d -> r:\\. -> r:^[org/gnome/desktop/media-handling]",
+            "type": "directory"
+          },
+          {
+            "rule": "d:/etc/dconf/db/local.d -> r:\\. -> r:^automount-open\\s*\\t*=\\s*\\t*false",
+            "type": "directory"
+          },
+          {
+            "rule": "d:/etc/dconf/db/local.d -> r:\\. -> r:^automount\\s*\\t*=\\s*\\t*false",
+            "type": "directory"
+          }
+        ]
+      },
+      {
+        "id": 35557,
+        "remediation": "1. To prevent the user from overriding these settings, create the file /etc/dconf/db/local.d/locks/00-media-automount with the following content: [org/gnome/desktop/media-handling] automount=false automount-open=false 2. Update the systems databases: # dconf update Note: - A user profile must exist in order to apply locks. - Users must log out and back in again before the system-wide settings take effect.",
+        "policy_id": "cis_ubuntu24-04",
+        "description": "By default GNOME automatically mounts removable media when inserted as a convenience to the user. By using the lockdown mode in dconf, you can prevent users from changing specific settings. To lock down a dconf key or subpath, create a locks subdirectory in the keyfile directory. The files inside this directory contain a list of keys or subpaths to lock. Just as with the keyfiles, you may add any number of files to this directory.",
+        "title": "Ensure GDM disabling automatic mounting of removable media is not overridden.",
+        "rationale": "With automounting enabled anyone with physical access could attach a USB drive or disc and have its contents available in system even if they lacked permissions to mount it themselves.",
+        "references": "https://help.gnome.org/admin/system-admin-guide/stable/dconf-lockdown.html.en,https://manpages.ubuntu.com/manpages/trusty/man1/gsettings.1.html,https://access.redhat.com/solutions/20107",
+        "result": "not applicable",
+        "directory": "/etc/dconf/db/local.d/locks",
+        "reason": "Could not open dir '/etc/dconf/db/local.d/locks'",
+        "condition": "all",
+        "compliance": [
+          { "value": "1.7.7", "key": "cis" },
+          { "value": "M1042", "key": "mitre_mitigations" },
+          { "value": "TA0001,TA0008", "key": "mitre_tactics" },
+          { "value": "T1091", "key": "mitre_techniques" }
+        ],
+        "rules": [
+          {
+            "rule": "d:/etc/dconf/db/local.d/locks -> r:\\. -> r:^org/gnome/desktop/media-handling/automount",
+            "type": "directory"
+          },
+          {
+            "rule": "d:/etc/dconf/db/local.d/locks -> r:\\. -> r:^org/gnome/desktop/media-handling/automount-open",
+            "type": "directory"
+          }
+        ]
+      },
+      {
+        "id": 35558,
+        "remediation": "- IF - A user profile exists run the following command to set autorun-never to true for GDM users: # gsettings set org.gnome.desktop.media-handling autorun-never true Note: - gsettings commands in this section MUST be done from a command window on a graphical desktop or an error will be returned. - The system must be restarted after all gsettings configurations have been set in order for CIS-CAT Assessor to appropriately assess. - OR/IF - A user profile does not exist: 1. create the file /etc/dconf/db/local.d/locks/00-media-autorun with the following content: [org/gnome/desktop/media-handling] autorun-never=true 2. Update the systems databases: # dconf update Note: Users must log out and back in again before the system-wide settings take effect.",
+        "policy_id": "cis_ubuntu24-04",
+        "description": "The autorun-never setting allows the GNOME Desktop Display Manager to disable autorun through GDM.",
+        "title": "Ensure GDM autorun-never is enabled.",
+        "rationale": "Malware on removable media may taking advantage of Autorun features when the media is inserted into a system and execute.",
+        "result": "not applicable",
+        "directory": "/etc/dconf/db/local.d",
+        "reason": "Could not open dir '/etc/dconf/db/local.d'",
+        "condition": "all",
+        "compliance": [
+          { "value": "1.7.8", "key": "cis" },
+          { "value": "8.5", "key": "cis_csc_v7" },
+          { "value": "10.3", "key": "cis_csc_v8" },
+          { "value": "MP.L2-3.8.7", "key": "cmmc_v2.0" },
+          { "value": "164.310(d)(1)", "key": "hipaa" },
+          { "value": "A.12.2.1", "key": "iso_27001-2013" },
+          { "value": "M1042", "key": "mitre_mitigations" },
+          { "value": "TA0001,TA0008", "key": "mitre_tactics" },
+          { "value": "T1091", "key": "mitre_techniques" }
+        ],
+        "rules": [
+          {
+            "rule": "d:/etc/dconf/db/local.d -> r:\\. -> r:^[org/gnome/desktop/media-handling]",
+            "type": "directory"
+          },
+          {
+            "rule": "d:/etc/dconf/db/local.d -> r:\\. -> r:^autorun-never\\s*\\t*=\\s*\\t*true",
+            "type": "directory"
+          }
+        ]
+      },
+      {
+        "id": 35559,
+        "remediation": "1. To prevent the user from overriding these settings, create the file /etc/dconf/db/local.d/locks/00-media-autorun with the following content: [org/gnome/desktop/media-handling] autorun-never=true 2. Update the systems databases: # dconf update Note: - A user profile must exist in order to apply locks. - Users must log out and back in again before the system-wide settings take effect.",
+        "policy_id": "cis_ubuntu24-04",
+        "description": "The autorun-never setting allows the GNOME Desktop Display Manager to disable autorun through GDM. By using the lockdown mode in dconf, you can prevent users from changing specific settings. To lock down a dconf key or subpath, create a locks subdirectory in the keyfile directory. The files inside this directory contain a list of keys or subpaths to lock. Just as with the keyfiles, you may add any number of files to this directory.",
+        "title": "Ensure GDM autorun-never is not overridden.",
+        "rationale": "Malware on removable media may taking advantage of Autorun features when the media is inserted into a system and execute.",
+        "result": "not applicable",
+        "directory": "/etc/dconf/db/local.d/locks",
+        "reason": "Could not open dir '/etc/dconf/db/local.d/locks'",
+        "condition": "all",
+        "compliance": [
+          { "value": "1.7.9", "key": "cis" },
+          { "value": "8.5", "key": "cis_csc_v7" },
+          { "value": "10.3", "key": "cis_csc_v8" },
+          { "value": "MP.L2-3.8.7", "key": "cmmc_v2.0" },
+          { "value": "164.310(d)(1)", "key": "hipaa" },
+          { "value": "A.12.2.1", "key": "iso_27001-2013" },
+          { "value": "M1028", "key": "mitre_mitigations" },
+          { "value": "TA0001,TA0008", "key": "mitre_tactics" },
+          { "value": "T1091", "key": "mitre_techniques" }
+        ],
+        "rules": [
+          {
+            "rule": "d:/etc/dconf/db/local.d/locks -> r:\\. -> r:^/org/gnome/desktop/media-handling/autorun-never",
+            "type": "directory"
+          }
+        ]
+      },
+      {
+        "id": 35643,
+        "remediation": "Edit the /etc/ssh/sshd_config file to set one or more of the parameters above any Include and Match set statements as follows: AllowUsers <userlist> - AND/OR - AllowGroups <grouplist> Note: - First occurrence of a option takes precedence, Match set statements withstanding. If Include locations are enabled, used, and order of precedence is understood in your environment, the entry may be created in a .conf file in an Include directory. - Be advised that these options are \"ANDed\" together. If both AllowUsers and AllowGroups are set, connections will be limited to the list of users that are also a member of an allowed group. It is recommended that only one be set for clarity and ease of administration. It is easier to manage an allow list than a deny list. In a deny list, you could potentially add a user or group and forget to add it to the deny list. -.",
+        "policy_id": "cis_ubuntu24-04",
+        "description": "There are several options available to limit which users and group can access the system via SSH. It is recommended that at least one of the following options be leveraged: - AllowUsers: o The AllowUsers variable gives the system administrator the option of allowing specific users to ssh into the system. The list consists of space separated user names. Numeric user IDs are not recognized with this variable. If a system administrator wants to restrict user access further by only allowing the allowed users to log in from a particular host, the entry can be specified in the form of user@host. - AllowGroups: o The AllowGroups variable gives the system administrator the option of allowing specific groups of users to ssh into the system. The list consists of space separated group names. Numeric group IDs are not recognized with this variable. - DenyUsers: o The DenyUsers variable gives the system administrator the option of denying specific users to ssh into the system. The list consists of space separated user names. Numeric user IDs are not recognized with this variable. If a system administrator wants to restrict user access further by specifically denying a user's access from a particular host, the entry can be specified in the form of user@host. - DenyGroups: o The DenyGroups variable gives the system administrator the option of denying specific groups of users to ssh into the system. The list consists of space separated group names. Numeric group IDs are not recognized with this variable.",
+        "file": "/etc/ssh/sshd_config",
+        "title": "Ensure sshd access is configured.",
+        "rationale": "Restricting which users can remotely access the system via SSH will help ensure that only authorized users access the system.",
+        "command": "sshd -T",
+        "result": "not applicable",
+        "directory": "/etc/ssh/sshd_config.d",
+        "reason": "Invalid path or wrong permissions to run command 'sshd -T'",
+        "condition": "any",
+        "compliance": [
+          { "value": "5.1.4", "key": "cis" },
+          { "value": "4.3", "key": "cis_csc_v7" },
+          { "value": "3.3", "key": "cis_csc_v8" },
+          {
+            "value": "AC.L1-3.1.1,AC.L1-3.1.2,AC.L2-3.1.3,AC.L2-3.1.5,MP.L2-3.8.2",
+            "key": "cmmc_v2.0"
+          },
+          { "value": "164.308(a)(3)(i),164.308(a)(3)(ii)(A),164.312(a)(1)", "key": "hipaa" },
+          { "value": "A.9.2.3", "key": "iso_27001-2013" },
+          { "value": "M1018", "key": "mitre_mitigations" },
+          { "value": "TA0008", "key": "mitre_tactics" },
+          { "value": "T1021,T1021.004", "key": "mitre_techniques" },
+          { "value": "AC-5,AC-6", "key": "nist_sp_800-53" },
+          { "value": "7.1,7.1.1,7.1.2,7.1.3", "key": "pci_dss_v3.2.1" },
+          { "value": "1.3.1,7.1", "key": "pci_dss_v4.0" },
+          { "value": "CC5.2,CC6.1", "key": "soc_2" }
+        ],
+        "rules": [
+          {
+            "rule": "c:sshd -T -> r:^\\s*\\t*Allowusers\\s*\\t*\\w+|^\\s*\\t*Denyusers\\s*\\t*\\w+|^\\s*\\t*Allowgroups\\s*\\t*\\w+|^\\s*\\t*Denygroups\\s*\\t*\\w+",
+            "type": "command"
+          },
+          {
+            "rule": "d:/etc/ssh/sshd_config.d -> r:\\.* -> r:^\\s*\\t*Allowusers\\s*\\t*\\w+|^\\s*\\t*Denyusers\\s*\\t*\\w+|^\\s*\\t*Allowgroups\\s*\\t*\\w+|^\\s*\\t*Denygroups\\s*\\t*\\w+",
+            "type": "directory"
+          },
+          {
+            "rule": "f:/etc/ssh/sshd_config -> r:^\\s*\\t*Allowusers\\s*\\t*\\w+|^\\s*\\t*Denyusers\\s*\\t*\\w+|^\\s*\\t*Allowgroups\\s*\\t*\\w+|^\\s*\\t*Denygroups\\s*\\t*\\w+",
+            "type": "file"
+          }
+        ]
+      },
+      {
+        "id": 35644,
+        "remediation": "Edit the /etc/ssh/sshd_config file to set the Banner parameter above any Include and Match entries as follows: Banner /etc/issue.net Note: First occurrence of a option takes precedence, Match set statements withstanding. If Include locations are enabled, used, and order of precedence is understood in your environment, the entry may be created in a file in Include location. Edit the file being called by the Banner argument with the appropriate contents according to your site policy, remove any instances of \\m , \\r , \\s , \\v or references to the OS platform Example: # printf '%s\\n' \"Authorized users only. All activity may be monitored and reported.\" > \"$(sshd -T | awk '$1 == \"banner\" {print $2}')\".",
+        "policy_id": "cis_ubuntu24-04",
+        "description": "The Banner parameter specifies a file whose contents must be sent to the remote user before authentication is permitted. By default, no banner is displayed.",
+        "title": "Ensure sshd Banner is configured.",
+        "rationale": "Banners are used to warn connecting users of the particular site's policy regarding connection. Presenting a warning message prior to the normal user login may assist the prosecution of trespassers on the computer system.",
+        "command": "sshd -T",
+        "result": "not applicable",
+        "reason": "Invalid path or wrong permissions to run command 'sshd -T'",
+        "condition": "all",
+        "compliance": [
+          { "value": "5.1.5", "key": "cis" },
+          { "value": "M1035", "key": "mitre_mitigations" },
+          { "value": "TA0001,TA0007", "key": "mitre_tactics" }
+        ],
+        "rules": [{ "rule": "c:sshd -T -> r:^banner && r:/etc/issue.net$", "type": "command" }]
+      },
+      {
+        "id": 35645,
+        "remediation": "Edit the /etc/ssh/sshd_config file and add/modify the Ciphers line to contain a comma separated list of the site unapproved (weak) Ciphers preceded with a - above any Include entries: Example: Ciphers -3des-cbc,aes128-cbc,aes192-cbc,aes256-cbc,chacha20- poly1305@openssh.com - IF - CVE-2023-48795 has been addressed, and it meets local site policy, chacha20-poly1305@openssh.com may be removed from the list of excluded ciphers. Note: First occurrence of an option takes precedence. If Include locations are enabled, used, and order of precedence is understood in your environment, the entry may be created in a file in Include location.",
+        "policy_id": "cis_ubuntu24-04",
+        "description": "This variable limits the ciphers that SSH can use during communication. Notes: - Some organizations may have stricter requirements for approved ciphers. - Ensure that ciphers used are in compliance with site policy. - The only \"strong\" ciphers currently FIPS 140 compliant are: o aes256-gcm@openssh.com o aes128-gcm@openssh.com o aes256-ctr o aes192-ctr o aes128-ctr.",
+        "title": "Ensure sshd Ciphers are configured.",
+        "rationale": "Weak ciphers that are used for authentication to the cryptographic module cannot be relied upon to provide confidentiality or integrity, and system data may be compromised. - The Triple DES ciphers, as used in SSH, have a birthday bound of approximately four billion blocks, which makes it easier for remote attackers to obtain clear text data via a birthday attack against a long-duration encrypted session, aka a \"Sweet32\" attack. - Error handling in the SSH protocol; Client and Server, when using a block cipher algorithm in Cipher Block Chaining (CBC) mode, makes it easier for remote attackers to recover certain plain text data from an arbitrary block of cipher text in an SSH session via unknown vectors.",
+        "command": "sshd -T",
+        "references": "https://nvd.nist.gov/vuln/detail/CVE-2023-48795,https://nvd.nist.gov/vuln/detail/CVE-2019-1543,https://nvd.nist.gov/vuln/detail/CVE-2016-2183,https://nvd.nist.gov/vuln/detail/CVE-2008-5161,https://www.openssh.com/txt/cbc.adv",
+        "result": "not applicable",
+        "reason": "Invalid path or wrong permissions to run command 'sshd -T'",
+        "condition": "none",
+        "compliance": [
+          { "value": "5.1.6", "key": "cis" },
+          { "value": "14.4", "key": "cis_csc_v7" },
+          { "value": "3.10", "key": "cis_csc_v8" },
+          {
+            "value": "AC.L2-3.1.13,AC.L2-3.1.17,IA.L2-3.5.10,SC.L2-3.13.11,SC.L2-3.13.15,SC.L2-3.13.8",
+            "key": "cmmc_v2.0"
+          },
+          {
+            "value": "164.312(a)(2)(iv),164.312(e)(1),164.312(e)(2)(i),164.312(e)(2)(ii)",
+            "key": "hipaa"
+          },
+          { "value": "A.10.1.1,A.13.1.1", "key": "iso_27001-2013" },
+          { "value": "M1041", "key": "mitre_mitigations" },
+          { "value": "TA0006", "key": "mitre_tactics" },
+          { "value": "T1040,T1557", "key": "mitre_techniques" },
+          { "value": "AC-17(2),SC-8,SC-8(1)", "key": "nist_sp_800-53" },
+          { "value": "2.1.1,4.1,4.1.1,8.2.1", "key": "pci_dss_v3.2.1" },
+          { "value": "2.2.7,4.1.1,4.2.1,4.2.1.2,4.2.2,8.3.2", "key": "pci_dss_v4.0" }
+        ],
+        "rules": [
+          {
+            "rule": "c:sshd -T -> r:^Ciphers && r:3des-cbc|aes128-cbc|aes192-cbc|aes256-cbc",
+            "type": "command"
+          }
+        ]
+      },
+      {
+        "id": 35646,
+        "remediation": "Edit the /etc/ssh/sshd_config file to set the ClientAliveInterval and ClientAliveCountMax parameters above any Include and Match entries according to site policy. Example: ClientAliveInterval 15 ClientAliveCountMax 3 Note: First occurrence of a option takes precedence, Match set statements withstanding. If Include locations are enabled, used, and order of precedence is understood in your environment, the entry may be created in a file in Include location.",
+        "policy_id": "cis_ubuntu24-04",
+        "description": "Note: To clarify, the two settings described below are only meant for idle connections from a protocol perspective and are not meant to check if the user is active or not. An idle user does not mean an idle connection. SSH does not and never had, intentionally, the capability to drop idle users. In SSH versions before 8.2p1 there was a bug that caused these values to behave in such a manner that they were abused to disconnect idle users. This bug has been resolved in 8.2p1 and thus it can no longer be abused disconnect idle users. The two options ClientAliveInterval and ClientAliveCountMax control the timeout of SSH sessions. Taken directly from man 5 sshd_config: - ClientAliveInterval Sets a timeout interval in seconds after which if no data has been received from the client, sshd(8) will send a message through the encrypted channel to request a response from the client. The default is 0, indicating that these messages will not be sent to the client. - ClientAliveCountMax Sets the number of client alive messages which may be sent without sshd(8) receiving any messages back from the client. If this threshold is reached while client alive messages are being sent, sshd will disconnect the client, terminating the session. It is important to note that the use of client alive messages is very different from TCPKeepAlive. The client alive messages are sent through the encrypted channel and therefore will not be spoofable. The TCP keepalive option enabled by TCPKeepAlive is spoofable. The client alive mechanism is valuable when the client or server depend on knowing when a connection has become unresponsive. The default value is 3. If ClientAliveInterval is set to 15, and ClientAliveCountMax is left at the default, unresponsive SSH clients will be disconnected after approximately 45 seconds. Setting a zero ClientAliveCountMax disables connection termination.",
+        "title": "Ensure sshd ClientAliveInterval and ClientAliveCountMax are configured.",
+        "rationale": "In order to prevent resource exhaustion, appropriate values should be set for both ClientAliveInterval and ClientAliveCountMax. Specifically, looking at the source code, ClientAliveCountMax must be greater than zero in order to utilize the ability of SSH to drop idle connections. If connections are allowed to stay open indefinitely, this can potentially be used as a DDOS attack or simple resource exhaustion could occur over unreliable networks. The example set here is a 45 second timeout. Consult your site policy for network timeouts and apply as appropriate.",
+        "command": "sshd -T",
+        "result": "not applicable",
+        "reason": "Invalid path or wrong permissions to run command 'sshd -T'",
+        "condition": "all",
+        "compliance": [
+          { "value": "5.1.7", "key": "cis" },
+          { "value": "M1026", "key": "mitre_mitigations" },
+          { "value": "TA0001", "key": "mitre_tactics" },
+          { "value": "T1078,T1078.001,T1078.002,T1078.003", "key": "mitre_techniques" }
+        ],
+        "rules": [
+          {
+            "rule": "c:sshd -T -> n:^clientalivecountmax\\s*\\t*(\\p*\\d+) compare > 0",
+            "type": "command"
+          },
+          {
+            "rule": "c:sshd -T -> n:^clientaliveinterval\\s*\\t*(\\p*\\d+) compare > 0",
+            "type": "command"
+          }
+        ]
+      },
+      {
+        "id": 35647,
+        "remediation": "Edit the /etc/ssh/sshd_config file to set the DisableForwarding parameter to yes above any Include entry as follows: DisableForwarding yes Note: First occurrence of a option takes precedence. If Include locations are enabled, used, and order of precedence is understood in your environment, the entry may be created in a file in Include location.",
+        "policy_id": "cis_ubuntu24-04",
+        "description": "The DisableForwarding parameter disables all forwarding features, including X11, ssh-agent(1), TCP and StreamLocal. This option overrides all other forwarding-related options and may simplify restricted configurations. - X11Forwarding provides the ability to tunnel X11 traffic through the connection to enable remote graphic connections. - ssh-agent is a program to hold private keys used for public key authentication. Through use of environment variables the agent can be located and automatically used for authentication when logging in to other machines using ssh. - SSH port forwarding is a mechanism in SSH for tunneling application ports from the client to the server, or servers to clients. It can be used for adding encryption to legacy applications, going through firewalls, and some system administrators and IT professionals use it for opening backdoors into the internal network from their home machines.",
+        "title": "Ensure sshd DisableForwarding is enabled.",
+        "rationale": "Disable X11 forwarding unless there is an operational requirement to use X11 applications directly. There is a small risk that the remote X11 servers of users who are logged in via SSH with X11 forwarding could be compromised by other users on the X11 server. Note that even if X11 forwarding is disabled, users can always install their own forwarders. anyone with root privilege on the the intermediate server can make free use of ssh-agent to authenticate them to other servers Leaving port forwarding enabled can expose the organization to security risks and backdoors. SSH connections are protected with strong encryption. This makes their contents invisible to most deployed network monitoring and traffic filtering solutions. This invisibility carries considerable risk potential if it is used for malicious purposes such as data exfiltration. Cybercriminals or malware could exploit SSH to hide their unauthorized communications, or to exfiltrate stolen data from the target network.",
+        "command": "sshd -T",
+        "result": "not applicable",
+        "reason": "Invalid path or wrong permissions to run command 'sshd -T'",
+        "condition": "all",
+        "compliance": [
+          { "value": "5.1.8", "key": "cis" },
+          { "value": "9.2", "key": "cis_csc_v7" },
+          { "value": "4.8", "key": "cis_csc_v8" },
+          { "value": "CM.L2-3.4.7,CM.L2-3.4.8,SC.L2-3.13.6", "key": "cmmc_v2.0" },
+          { "value": "A.13.1.3", "key": "iso_27001-2013" },
+          { "value": "M1042", "key": "mitre_mitigations" },
+          { "value": "TA0008", "key": "mitre_tactics" },
+          { "value": "T1210", "key": "mitre_techniques" },
+          { "value": "1.1.6,1.2.1,2.2.2,2.2.5", "key": "pci_dss_v3.2.1" },
+          { "value": "1.2.5,2.2.4,6.4.1", "key": "pci_dss_v4.0" },
+          { "value": "CC6.3,CC6.6", "key": "soc_2" }
+        ],
+        "rules": [{ "rule": "c:sshd -T -> r:^disableforwarding\\s*\\t*yes", "type": "command" }]
+      },
+      {
+        "id": 35648,
+        "remediation": "Edit the /etc/ssh/sshd_config file to set the GSSAPIAuthentication parameter to no above any Include and Match entries as follows: GSSAPIAuthentication no Note: First occurrence of an option takes precedence, Match set statements withstanding. If Include locations are enabled, used, and order of precedence is understood in your environment, the entry may be created in a file in Include location.",
+        "policy_id": "cis_ubuntu24-04",
+        "description": "The GSSAPIAuthentication parameter specifies whether user authentication based on GSSAPI is allowed.",
+        "title": "Ensure sshd GSSAPIAuthentication is disabled.",
+        "rationale": "Allowing GSSAPI authentication through SSH exposes the system's GSSAPI to remote hosts, and should be disabled to reduce the attack surface of the system.",
+        "command": "sshd -T",
+        "result": "not applicable",
+        "reason": "Invalid path or wrong permissions to run command 'sshd -T'",
+        "condition": "all",
+        "compliance": [
+          { "value": "5.1.9", "key": "cis" },
+          { "value": "4.4", "key": "cis_csc_v7" },
+          { "value": "5.2", "key": "cis_csc_v8" },
+          { "value": "IA.L2-3.5.7", "key": "cmmc_v2.0" },
+          { "value": "A.9.4.3", "key": "iso_27001-2013" },
+          { "value": "M1042", "key": "mitre_mitigations" },
+          { "value": "TA0001", "key": "mitre_tactics" },
+          { "value": "T1078,T1078.001,T1078.003", "key": "mitre_techniques" },
+          { "value": "2.2.2,8.3.5,8.3.6,8.6.3", "key": "pci_dss_v4.0" },
+          { "value": "CC6.1", "key": "soc_2" }
+        ],
+        "rules": [{ "rule": "c:sshd -T -> r:^gssapiauthentication\\s*\\t*no", "type": "command" }]
+      },
+      {
+        "id": 35649,
+        "remediation": "Edit the /etc/ssh/sshd_config file to set the HostbasedAuthentication parameter to no above any Include and Match entries as follows: HostbasedAuthentication no Note: First occurrence of a option takes precedence, Match set statements withstanding. If Include locations are enabled, used, and order of precedence is understood in your environment, the entry may be created in a file in Include location.",
+        "policy_id": "cis_ubuntu24-04",
+        "description": "The HostbasedAuthentication parameter specifies if authentication is allowed through trusted hosts via the user of .rhosts, or /etc/hosts.equiv, along with successful public key client host authentication.",
+        "file": "/etc/ssh/sshd_config",
+        "title": "Ensure sshd HostbasedAuthentication is disabled.",
+        "rationale": "Even though the .rhosts files are ineffective if support is disabled in /etc/pam.conf, disabling the ability to use .rhosts files in SSH provides an additional layer of protection.",
+        "command": "sshd -T",
+        "result": "not applicable",
+        "reason": "Invalid path or wrong permissions to run command 'sshd -T'",
+        "condition": "all",
+        "compliance": [
+          { "value": "5.1.10", "key": "cis" },
+          { "value": "M1042", "key": "mitre_mitigations" },
+          { "value": "TA0001", "key": "mitre_tactics" },
+          { "value": "T1078,T1078.001,T1078.003", "key": "mitre_techniques" }
+        ],
+        "rules": [
+          { "rule": "c:sshd -T -> r:^hostbasedauthentication no", "type": "command" },
+          {
+            "rule": "not f:/etc/ssh/sshd_config -> r:^\\s*\\t*HostBasedAuthentication\\s*\\t*yes",
+            "type": "numeric"
+          }
+        ]
+      },
+      {
+        "id": 35650,
+        "remediation": "Edit the /etc/ssh/sshd_config file to set the IgnoreRhosts parameter to yes above any Include and Match entries as follows: IgnoreRhosts yes Note: First occurrence of a option takes precedence, Match set statements withstanding. If Include locations are enabled, used, and order of precedence is understood in your environment, the entry may be created in a file in Include location.",
+        "policy_id": "cis_ubuntu24-04",
+        "description": "The IgnoreRhosts parameter specifies that .rhosts and .shosts files will not be used in RhostsRSAAuthentication or HostbasedAuthentication.",
+        "file": "/etc/ssh/sshd_config",
+        "title": "Ensure sshd IgnoreRhosts is enabled.",
+        "rationale": "Setting this parameter forces users to enter a password when authenticating with SSH.",
+        "command": "sshd -T",
+        "result": "not applicable",
+        "reason": "Invalid path or wrong permissions to run command 'sshd -T'",
+        "condition": "all",
+        "compliance": [
+          { "value": "5.1.11", "key": "cis" },
+          { "value": "4.4", "key": "cis_csc_v7" },
+          { "value": "5.2", "key": "cis_csc_v8" },
+          { "value": "IA.L2-3.5.7", "key": "cmmc_v2.0" },
+          { "value": "A.9.4.3", "key": "iso_27001-2013" },
+          { "value": "M1027", "key": "mitre_mitigations" },
+          { "value": "TA0001", "key": "mitre_tactics" },
+          { "value": "T1078,T1078.001,T1078.003", "key": "mitre_techniques" },
+          { "value": "2.2.2,8.3.5,8.3.6,8.6.3", "key": "pci_dss_v4.0" },
+          { "value": "CC6.1", "key": "soc_2" }
+        ],
+        "rules": [
+          { "rule": "c:sshd -T -> r:^ignorerhosts yes", "type": "command" },
+          {
+            "rule": "not f:/etc/ssh/sshd_config -> r:^\\s*\\t*IgnoreRhosts\\s*\\t*no",
+            "type": "numeric"
+          }
+        ]
+      },
+      {
+        "id": 35651,
+        "remediation": "Edit the /etc/ssh/sshd_config file and add/modify the KexAlgorithms line to contain a comma separated list of the site unapproved (weak) KexAlgorithms preceded with a - above any Include entries: Example: KexAlgorithms -diffie-hellman-group1-sha1,diffie-hellman-group14-sha1,diffie- hellman-group-exchange-sha1 Note: First occurrence of an option takes precedence. If Include locations are enabled, used, and order of precedence is understood in your environment, the entry may be created in a file in Include location.",
+        "policy_id": "cis_ubuntu24-04",
+        "description": "Key exchange is any method in cryptography by which cryptographic keys are exchanged between two parties, allowing use of a cryptographic algorithm. If the sender and receiver wish to exchange encrypted messages, each must be equipped to encrypt messages to be sent and decrypt messages received Notes: - Kex algorithms have a higher preference the earlier they appear in the list - Some organizations may have stricter requirements for approved Key exchange algorithms - Ensure that Key exchange algorithms used are in compliance with site policy - The only Key Exchange Algorithms currently FIPS 140 approved are: o ecdh-sha2-nistp256 o ecdh-sha2-nistp384 o ecdh-sha2-nistp521 o diffie-hellman-group-exchange-sha256 o diffie-hellman-group16-sha512 o diffie-hellman-group18-sha512 o diffie-hellman-group14-sha256.",
+        "title": "Ensure sshd KexAlgorithms is configured.",
+        "rationale": "Key exchange methods that are considered weak should be removed. A key exchange method may be weak because too few bits are used, or the hashing algorithm is considered too weak. Using weak algorithms could expose connections to man-in-the-middle attacks.",
+        "command": "sshd -T",
+        "references": "https://ubuntu.com/server/docs/openssh-crypto-configuration",
+        "result": "not applicable",
+        "reason": "Invalid path or wrong permissions to run command 'sshd -T'",
+        "condition": "none",
+        "compliance": [
+          { "value": "5.1.12", "key": "cis" },
+          { "value": "14.4", "key": "cis_csc_v7" },
+          { "value": "3.10", "key": "cis_csc_v8" },
+          {
+            "value": "AC.L2-3.1.13,AC.L2-3.1.17,IA.L2-3.5.10,SC.L2-3.13.11,SC.L2-3.13.15,SC.L2-3.13.8",
+            "key": "cmmc_v2.0"
+          },
+          {
+            "value": "164.312(a)(2)(iv),164.312(e)(1),164.312(e)(2)(i),164.312(e)(2)(ii)",
+            "key": "hipaa"
+          },
+          { "value": "A.10.1.1,A.13.1.1", "key": "iso_27001-2013" },
+          { "value": "M1041", "key": "mitre_mitigations" },
+          { "value": "TA0006", "key": "mitre_tactics" },
+          { "value": "T1040,T1557", "key": "mitre_techniques" },
+          { "value": "AC-17(2),SC-8,SC-8(1)", "key": "nist_sp_800-53" },
+          { "value": "2.1.1,4.1,4.1.1,8.2.1", "key": "pci_dss_v3.2.1" },
+          { "value": "2.2.7,4.1.1,4.2.1,4.2.1.2,4.2.2,8.3.2", "key": "pci_dss_v4.0" }
+        ],
+        "rules": [
+          {
+            "rule": "c:sshd -T -> r:^kexalgorithms && r:diffie-hellman-group1-sha1|diffie-hellman-group14-sha1|diffie-hellman-group-exchange-sha1",
+            "type": "command"
+          }
+        ]
+      },
+      {
+        "id": 35652,
+        "remediation": "Edit the /etc/ssh/sshd_config file to set the LoginGraceTime parameter to 60 seconds or less above any Include entry as follows: LoginGraceTime 60 Note: First occurrence of a option takes precedence. If Include locations are enabled, used, and order of precedence is understood in your environment, the entry may be created in a file in Include location.",
+        "policy_id": "cis_ubuntu24-04",
+        "description": "The LoginGraceTime parameter specifies the time allowed for successful authentication to the SSH server. The longer the Grace period is the more open unauthenticated connections can exist. Like other session controls in this session the Grace Period should be limited to appropriate organizational limits to ensure the service is available for needed access.",
+        "file": "/etc/ssh/sshd_config",
+        "title": "Ensure sshd LoginGraceTime is configured.",
+        "rationale": "Setting the LoginGraceTime parameter to a low number will minimize the risk of successful brute force attacks to the SSH server. It will also limit the number of concurrent unauthenticated connections While the recommended setting is 60 seconds (1 Minute), set the number based on site policy.",
+        "command": "sshd -T",
+        "result": "not applicable",
+        "reason": "Invalid path or wrong permissions to run command 'sshd -T'",
+        "condition": "all",
+        "compliance": [
+          { "value": "5.1.13", "key": "cis" },
+          { "value": "M1036", "key": "mitre_mitigations" },
+          { "value": "TA0006", "key": "mitre_tactics" },
+          { "value": "T1110,T1110.001,T1110.003,T1110.004", "key": "mitre_techniques" }
+        ],
+        "rules": [
+          {
+            "rule": "c:sshd -T -> n:^\\s*logingracetime\\s*(\\d+) compare <= 60 && n:^logingracetime\\s*(\\d+) compare >= 1",
+            "type": "command"
+          },
+          {
+            "rule": "not f:/etc/ssh/sshd_config -> n:^\\s*\\t*LoginGraceTime\\s*\\t*(\\d+) compare == 0",
+            "type": "numeric"
+          },
+          {
+            "rule": "not f:/etc/ssh/sshd_config -> n:^\\s*\\t*LoginGraceTime\\s*\\t*(\\d+) compare > 60",
+            "type": "numeric"
+          }
+        ]
+      },
+      {
+        "id": 35653,
+        "remediation": "Edit the /etc/ssh/sshd_config file to set the LogLevel parameter to VERBOSE or INFO above any Include and Match entries as follows: LogLevel VERBOSE - OR - LogLevel INFO Note: First occurrence of an option takes precedence, Match set statements withstanding. If Include locations are enabled, used, and order of precedence is understood in your environment, the entry may be created in a file in Include location.",
+        "policy_id": "cis_ubuntu24-04",
+        "description": "SSH provides several logging levels with varying amounts of verbosity. The DEBUG options are specifically not recommended other than strictly for debugging SSH communications. These levels provide so much data that it is difficult to identify important security information, and may violate the privacy of users.",
+        "file": "/etc/ssh/sshd_config",
+        "title": "Ensure sshd LogLevel is configured.",
+        "rationale": "The INFO level is the basic level that only records login activity of SSH users. In many situations, such as Incident Response, it is important to determine when a particular user was active on a system. The logout record can eliminate those users who disconnected, which helps narrow the field. The VERBOSE level specifies that login and logout activity as well as the key fingerprint for any SSH key used for login will be logged. This information is important for SSH key management, especially in legacy environments.",
+        "command": "sshd -T",
+        "references": "https://www.ssh.com/ssh/sshd_config/",
+        "result": "not applicable",
+        "reason": "Invalid path or wrong permissions to run command 'sshd -T'",
+        "condition": "any",
+        "compliance": [
+          { "value": "5.1.14", "key": "cis" },
+          { "value": "6.2,6.3", "key": "cis_csc_v7" },
+          { "value": "8.2", "key": "cis_csc_v8" },
+          { "value": "AU.L2-3.3.1", "key": "cmmc_v2.0" },
+          { "value": "164.312(b)", "key": "hipaa" },
+          { "value": "A.12.4.1", "key": "iso_27001-2013" },
+          { "value": "TA0005", "key": "mitre_tactics" },
+          { "value": "T1562,T1562.006", "key": "mitre_techniques" },
+          { "value": "AU-7", "key": "nist_sp_800-53" },
+          { "value": "10.2,10.3", "key": "pci_dss_v3.2.1" },
+          {
+            "value": "10.2.1,10.2.1.1,10.2.1.2,10.2.1.3,10.2.1.4,10.2.1.5,10.2.1.6,10.2.1.7,10.2.2,5.3.4,6.4.1,6.4.2",
+            "key": "pci_dss_v4.0"
+          }
+        ],
+        "rules": [
+          { "rule": "c:sshd -T -> r:^loglevel VERBOSE|^loglevel INFO", "type": "command" },
+          {
+            "rule": "not f:/etc/ssh/sshd_config -> !r:^\\s*\\t*loglevel\\s*\\t*VERBOSE|^\\s*\\t*loglevel\\s*\\t*INFO",
+            "type": "numeric"
+          }
+        ]
+      },
+      {
+        "id": 35654,
+        "remediation": "Edit the /etc/ssh/sshd_config file and add/modify the MACs line to contain a comma separated list of the site unapproved (weak) MACs preceded with a - above any Include entries: Example: MACs -hmac-md5,hmac-md5-96,hmac-ripemd160,hmac-sha1-96,umac- 64@openssh.com,hmac-md5-etm@openssh.com,hmac-md5-96-etm@openssh.com,hmac- ripemd160-etm@openssh.com,hmac-sha1-96-etm@openssh.com,umac-64- etm@openssh.com,umac-128-etm@openssh.com - IF - CVE-2023-48795 has not been reviewed and addressed, the following etm MACs should be added to the exclude list: hmac-sha1-etm@openssh.com,hmac-sha2-256- etm@openssh.com,hmac-sha2-512-etm@openssh.com Note: First occurrence of an option takes precedence. If Include locations are enabled, used, and order of precedence is understood in your environment, the entry may be created in a file in Include location.",
+        "policy_id": "cis_ubuntu24-04",
+        "description": "This variable limits the types of MAC algorithms that SSH can use during communication. Notes: - Some organizations may have stricter requirements for approved MACs. - Ensure that MACs used are in compliance with site policy. - The only \"strong\" MACs currently FIPS 140 approved are: o HMAC-SHA1 o HMAC-SHA2-256 o HMAC-SHA2-384 o HMAC-SHA2-512.",
+        "title": "Ensure sshd MACs are configured.",
+        "rationale": "MD5 and 96-bit MAC algorithms are considered weak and have been shown to increase exploitability in SSH downgrade attacks. Weak algorithms continue to have a great deal of attention as a weak spot that can be exploited with expanded computing power. An attacker that breaks the algorithm could take advantage of a MiTM position to decrypt the SSH tunnel and capture credentials and information.",
+        "command": "sshd -T",
+        "references": "https://nvd.nist.gov/vuln/detail/CVE-2023-48795,http://www.mitls.org/pages/attacks/SLOTH",
+        "result": "not applicable",
+        "reason": "Invalid path or wrong permissions to run command 'sshd -T'",
+        "condition": "none",
+        "compliance": [
+          { "value": "5.1.15", "key": "cis" },
+          { "value": "14.4,16.5", "key": "cis_csc_v7" },
+          { "value": "3.10", "key": "cis_csc_v8" },
+          {
+            "value": "AC.L2-3.1.13,AC.L2-3.1.17,IA.L2-3.5.10,SC.L2-3.13.11,SC.L2-3.13.15,SC.L2-3.13.8",
+            "key": "cmmc_v2.0"
+          },
+          {
+            "value": "164.312(a)(2)(iv),164.312(e)(1),164.312(e)(2)(i),164.312(e)(2)(ii)",
+            "key": "hipaa"
+          },
+          { "value": "A.10.1.1,A.13.1.1", "key": "iso_27001-2013" },
+          { "value": "M1041", "key": "mitre_mitigations" },
+          { "value": "TA0006", "key": "mitre_tactics" },
+          { "value": "T1040,T1557", "key": "mitre_techniques" },
+          { "value": "AC-17(2),SC-8,SC-8(1)", "key": "nist_sp_800-53" },
+          { "value": "2.1.1,4.1,4.1.1,8.2.1", "key": "pci_dss_v3.2.1" },
+          { "value": "2.2.7,4.1.1,4.2.1,4.2.1.2,4.2.2,8.3.2", "key": "pci_dss_v4.0" }
+        ],
+        "rules": [
+          {
+            "rule": "c:sshd -T -> r:^MACs && r:hmac-md5|hmac-md5-96|hmac-ripemd160|hmac-sha1-96|umac-64@openssh.com|hmac-md5-etm@openssh.com|hmac-md5-96-etm@openssh.com|hmac-ripemd160-etm@openssh.com|hmac-sha1-96-etm@openssh.com|umac-64-etm@openssh.com|umac-128-etm@openssh.com",
+            "type": "command"
+          }
+        ]
+      },
+      {
+        "id": 35655,
+        "remediation": "Edit the /etc/ssh/sshd_config file to set the MaxAuthTries parameter to 4 or less above any Include and Match entries as follows: MaxAuthTries 4 Note: First occurrence of an option takes precedence, Match set statements withstanding. If Include locations are enabled, used, and order of precedence is understood in your environment, the entry may be created in a file in Include location.",
+        "policy_id": "cis_ubuntu24-04",
+        "description": "The MaxAuthTries parameter specifies the maximum number of authentication attempts permitted per connection. When the login failure count reaches half the number, error messages will be written to the syslog file detailing the login failure.",
+        "file": "/etc/ssh/sshd_config",
+        "title": "Ensure sshd MaxAuthTries is configured.",
+        "rationale": "Setting the MaxAuthTries parameter to a low number will minimize the risk of successful brute force attacks to the SSH server. While the recommended setting is 4, set the number based on site policy.",
+        "command": "sshd -T",
+        "result": "not applicable",
+        "reason": "Invalid path or wrong permissions to run command 'sshd -T'",
+        "condition": "all",
+        "compliance": [
+          { "value": "5.1.16", "key": "cis" },
+          { "value": "16.13", "key": "cis_csc_v7" },
+          { "value": "8.5", "key": "cis_csc_v8" },
+          { "value": "AU.L2-3.3.1", "key": "cmmc_v2.0" },
+          { "value": "M1036", "key": "mitre_mitigations" },
+          { "value": "TA0006", "key": "mitre_tactics" },
+          { "value": "T1110,T1110.001,T1110.003", "key": "mitre_techniques" },
+          { "value": "AU-3(1),AU-7", "key": "nist_sp_800-53" },
+          { "value": "10.1,10.2.2,10.2.4,10.2.5,10.3", "key": "pci_dss_v3.2.1" },
+          { "value": "10.2,10.2.1,10.2.1.2,10.2.1.5,9.4.5", "key": "pci_dss_v4.0" },
+          { "value": "CC5.2,CC7.2", "key": "soc_2" }
+        ],
+        "rules": [
+          { "rule": "c:sshd -T -> n:^maxauthtries\\s+(\\d+) compare <= 4", "type": "command" },
+          {
+            "rule": "not f:/etc/ssh/sshd_config -> n:^\\s*\\t*maxauthtries\\s+(\\d+) compare > 4",
+            "type": "numeric"
+          }
+        ]
+      },
+      {
+        "id": 35656,
+        "remediation": "Edit the /etc/ssh/sshd_config file to set the MaxSessions parameter to 10 or less above any Include and Match entries as follows: MaxSessions 10 Note: First occurrence of an option takes precedence, Match set statements withstanding. If Include locations are enabled, used, and order of precedence is understood in your environment, the entry may be created in a file in Include location.",
+        "policy_id": "cis_ubuntu24-04",
+        "description": "The MaxSessions parameter specifies the maximum number of open sessions permitted from a given connection.",
+        "file": "/etc/ssh/sshd_config",
+        "title": "Ensure sshd MaxSessions is configured.",
+        "rationale": "To protect a system from denial of service due to a large number of concurrent sessions, use the rate limiting function of MaxSessions to protect availability of sshd logins and prevent overwhelming the daemon.",
+        "command": "sshd -T",
+        "result": "not applicable",
+        "reason": "Invalid path or wrong permissions to run command 'sshd -T'",
+        "condition": "all",
+        "compliance": [
+          { "value": "5.1.17", "key": "cis" },
+          { "value": "TA0040", "key": "mitre_tactics" },
+          { "value": "T1499,T1499.002", "key": "mitre_techniques" }
+        ],
+        "rules": [
+          { "rule": "c:sshd -T -> n:^maxsessions\\s*\\t*(\\d+) compare <= 10", "type": "command" },
+          {
+            "rule": "not f:/etc/ssh/sshd_config -> n:^^\\s*\\t*MaxSessions\\s+(\\d+) compare > 10",
+            "type": "numeric"
+          }
+        ]
+      }
+    ],
+    "total_affected_items": 53,
+    "total_failed_items": 0,
+    "failed_items": []
+  },
+  "message": "All selected SCA/policy information was returned",
+  "error": 0
+}

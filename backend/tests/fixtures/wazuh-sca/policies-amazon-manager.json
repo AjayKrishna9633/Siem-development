@@ -1,0 +1,25 @@
+{
+  "data": {
+    "affected_items": [
+      {
+        "score": 52,
+        "policy_id": "cis_amazon_linux_2023",
+        "name": "CIS Benchmark for Amazon Linux 2023 Benchmark v1.0.0.",
+        "invalid": 87,
+        "description": "This document provides prescriptive guidance for establishing a secure configuration posture for Amazon Linux 2023 systems running on x86 and x64 platforms. This document was tested against Amazon Linux 2023.",
+        "start_scan": "2026-12-17T15:40:08+00:00",
+        "references": "https://www.cisecurity.org/cis-benchmarks/",
+        "fail": 46,
+        "total_checks": 183,
+        "hash_file": "e0f6ad8f3a89b565e202847d8de6aa1c7f43894bc57ba23d583ea505617969e7",
+        "pass": 50,
+        "end_scan": "2026-12-17T15:40:08+00:00"
+      }
+    ],
+    "total_affected_items": 1,
+    "total_failed_items": 0,
+    "failed_items": []
+  },
+  "message": "All selected SCA information was returned",
+  "error": 0
+}

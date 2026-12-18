@@ -161,6 +161,10 @@ import {
 import { FimController } from '../../presentation/controllers/fim.controller.ts';
 import { WazuhAgentFim } from '../integrations/wazuh/wazuh-agent-fim.ts';
 import { CachedAgentFim } from '../integrations/wazuh/cached-agent-fim.ts';
+import type { IAgentSca } from '../../application/interfaces/services/agent-sca.interface.ts';
+import type { IScaPolicy } from '../../domain/types/agent-sca.types.ts';
+import { WazuhAgentSca } from '../integrations/wazuh/wazuh-agent-sca.ts';
+import { CachedAgentSca } from '../integrations/wazuh/cached-agent-sca.ts';
 import {
   GetAgentFimCapabilitiesUseCase,
   GetAgentFimScanUseCase,
@@ -315,6 +319,17 @@ if (!container.isBound(TYPES.AgentFim)) {
         container.get<ICacheService>(TYPES.CacheService),
       ),
     );
+}
+if (!container.isBound(TYPES.AgentSca)) {
+  const cache = container.get<ICacheService>(TYPES.CacheService);
+  // listChecks looks the policy up through the cached reader, so a page costs one Wazuh call.
+  const sca: IAgentSca = new WazuhAgentSca(
+    wazuhApiClient(),
+    { listPolicies: (id): Promise<IScaPolicy[]> => cachedSca.listPolicies(id) },
+    logger,
+  );
+  const cachedSca: IAgentSca = new CachedAgentSca(sca, cache);
+  container.bind(TYPES.AgentSca).toConstantValue(cachedSca);
 }
 if (!container.isBound(TYPES.AgentEnrollmentConfig)) {
   container.bind<IAgentEnrollmentConfig>(TYPES.AgentEnrollmentConfig).toConstantValue({
