@@ -33,6 +33,8 @@ const TYPES = {
   ListAgentGroupsUseCase: Symbol.for('ListAgentGroupsUseCase'),
   GenerateEnrollCommandUseCase: Symbol.for('GenerateEnrollCommandUseCase'),
   CheckEnrollmentUseCase: Symbol.for('CheckEnrollmentUseCase'),
+  CheckServerAddressUseCase: Symbol.for('CheckServerAddressUseCase'),
+  HostReachability: Symbol.for('HostReachability'),
   AgentRepository: Symbol.for('AgentRepository'),
   AgentManager: Symbol.for('AgentManager'),
   AgentInventory: Symbol.for('AgentInventory'),

@@ -17,9 +17,11 @@ export function agentsRoutes(
   const checkLimiter = createUserRateLimiter(1, 3, ErrorMessage.TOO_MANY_ENROLLMENT_CHECKS);
   const linkLimiter = createUserRateLimiter(10, 60, ErrorMessage.TOO_MANY_ENROLLMENT_LINKS);
   const canManage = authorize(Permission.AGENTS_MANAGE);
+  const addressLimiter = createUserRateLimiter(20, 60, ErrorMessage.TOO_MANY_ADDRESS_CHECKS);
 
   router.get('/', authorize(Permission.AGENTS_VIEW), controller.list);
   router.get('/groups', authorize(Permission.AGENTS_MANAGE), controller.groups);
+  router.get('/server-address', canManage, addressLimiter, controller.serverAddress);
   router.post('/enroll-command', authorize(Permission.AGENTS_MANAGE), controller.enrollCommand);
   router.get(
     '/enrollment-check',

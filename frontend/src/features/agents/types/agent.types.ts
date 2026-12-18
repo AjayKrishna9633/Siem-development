@@ -52,6 +52,14 @@ export interface IEnrollCommand {
   generatedAt: string;
 }
 
+export interface IServerAddressCheck {
+  // WAZUH_PUBLIC_ADDRESS, or null when it isn't set.
+  address: string | null;
+  port: number;
+  // Whether SIEMple can connect to the address on the agents' port; null when no address is set.
+  reachable: boolean | null;
+}
+
 export interface IEnrollmentCheck {
   found: boolean;
   agent: IAgent | null;

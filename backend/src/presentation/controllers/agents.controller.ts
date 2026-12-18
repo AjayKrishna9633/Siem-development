@@ -26,6 +26,7 @@ import {
 } from '../../application/dtos/agent/response/agent-response.dto.ts';
 import type {
   ICheckEnrollmentUseCase,
+  ICheckServerAddressUseCase,
   ICreateEnrollmentLinkUseCase,
   IGenerateEnrollCommandUseCase,
   IListAgentGroupsUseCase,
@@ -47,6 +48,8 @@ export class AgentsController {
     private readonly _enrollCommand: IGenerateEnrollCommandUseCase,
     @inject(TYPES.CheckEnrollmentUseCase)
     private readonly _checkEnrollment: ICheckEnrollmentUseCase,
+    @inject(TYPES.CheckServerAddressUseCase)
+    private readonly _serverAddress: ICheckServerAddressUseCase,
     @inject(TYPES.CreateEnrollmentLinkUseCase)
     private readonly _createLink: ICreateEnrollmentLinkUseCase,
     @inject(TYPES.ListEnrollmentLinksUseCase)
@@ -105,6 +108,13 @@ export class AgentsController {
     res
       .status(HttpStatusCode.OK)
       .json(new ApiResponse(HttpStatusCode.OK, groups, SuccessMessage.AGENT_GROUPS_FETCHED));
+  });
+
+  serverAddress = catchAsync(async (req: Request, res: Response): Promise<void> => {
+    const check = await this._serverAddress.execute({ actor: actorFrom(req) });
+    res
+      .status(HttpStatusCode.OK)
+      .json(new ApiResponse(HttpStatusCode.OK, check, SuccessMessage.SERVER_ADDRESS_CHECKED));
   });
 
   enrollCommand = catchAsync(async (req: Request, res: Response): Promise<void> => {

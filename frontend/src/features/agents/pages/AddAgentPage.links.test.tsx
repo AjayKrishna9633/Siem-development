@@ -57,6 +57,9 @@ const mockApi = (createReply: () => Response) => {
   const bodies: unknown[] = [];
   server.use(
     http.get('*/api/agents/groups', () => ok(['default', 'linux'])),
+    http.get('*/api/agents/server-address', () =>
+      ok({ address: '192.168.1.20', port: 1514, reachable: true }),
+    ),
     http.post('*/api/agents/enrollment-links', async ({ request }) => {
       bodies.push(await request.json());
       return createReply();
