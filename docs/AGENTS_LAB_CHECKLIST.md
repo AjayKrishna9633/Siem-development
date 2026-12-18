@@ -311,6 +311,10 @@ Changes to watched files should reach **File integrity** within seconds. Run thi
 
   _Expected:_ the search narrows the list; **Show changes** opens File integrity filtered to that file. Scan now shows "Scanning…", then the last scan's new time and duration; **Audit Log** has _Started a file integrity scan on an agent_ for it. Scan now on a disconnected agent says it isn't connected.
 
+- [ ] **Configuration assessment tab.** Open the Windows agent → **Configuration assessment**. Compare the score, passed, failed and N/A counts with the same policy in the Wazuh dashboard (Configuration assessment). Press **Failed**, then search for `password`, then open a check. Copy the link, open it in a new tab, and check the same check opens. Repeat on a Linux agent. Stop the Windows agent's service and reload the tab.
+
+  _Expected:_ the numbers match the dashboard; the score is red below 50, amber from 50 to 79 and green from 80. The drawer shows the description, rationale, remediation (line breaks kept), what the check looked at (a registry key on Windows) and compliance tags by framework; a not-applicable check shows why. With the agent stopped, the tab still shows the last results with a "results of its last scan" note. There is no Scan now button: Wazuh has none, and the agent rescans by itself every 12 hours.
+
 - [ ] **Filters.** On **File integrity**, set the change type to **Deleted**; switch the path box to **Folder** and enter `/etc` (or `C:\Windows\System32\drivers\etc`); enter a relative path such as `etc/hosts`.
 
   _Expected:_ each narrows the list and is kept in the URL; the relative path is refused with a hint and not sent.

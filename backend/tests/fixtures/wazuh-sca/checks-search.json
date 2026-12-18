@@ -1,0 +1,675 @@
+{
+  "data": {
+    "affected_items": [
+      {
+        "id": 35583,
+        "remediation": "Uninstall rsh: # apt purge rsh-client.",
+        "policy_id": "cis_ubuntu24-04",
+        "description": "The rsh-client package contains the client commands for the rsh services.",
+        "title": "Ensure rsh client is not installed.",
+        "rationale": "These legacy clients contain numerous security exposures and have been replaced with the more secure SSH package. Even if the server is removed, it is best to ensure the clients are also removed to prevent users from inadvertently attempting to use these commands and therefore exposing their credentials. Note that removing the rsh-client package removes the clients for rsh , rcp and rlogin.",
+        "command": "dpkg-query -s rsh-client",
+        "result": "passed",
+        "reason": "",
+        "condition": "all",
+        "compliance": [
+          { "value": "2.2.2", "key": "cis" },
+          { "value": "9.2", "key": "cis_csc_v7" },
+          { "value": "4.8", "key": "cis_csc_v8" },
+          { "value": "CM.L2-3.4.7,CM.L2-3.4.8,SC.L2-3.13.6", "key": "cmmc_v2.0" },
+          { "value": "A.13.1.3", "key": "iso_27001-2013" },
+          { "value": "M1041,M1042", "key": "mitre_mitigations" },
+          { "value": "TA0008", "key": "mitre_tactics" },
+          { "value": "T1040,T1203,T1543,T1543.002", "key": "mitre_techniques" },
+          { "value": "1.1.6,1.2.1,2.2.2,2.2.5", "key": "pci_dss_v3.2.1" },
+          { "value": "1.2.5,2.2.4,6.4.1", "key": "pci_dss_v4.0" },
+          { "value": "CC6.3,CC6.6", "key": "soc_2" }
+        ],
+        "rules": [
+          {
+            "rule": "c:dpkg-query -s rsh-client -> r:package 'rsh-client' is not installed",
+            "type": "command"
+          }
+        ]
+      },
+      {
+        "id": 35585,
+        "remediation": "Run the following commands to uninstall telnet & inetutils-telnet: # apt purge telnet # apt purge inetutils-telnet.",
+        "policy_id": "cis_ubuntu24-04",
+        "description": "The inetutils-telnet package contains the telnet client, which allows users to start connections to other systems via the telnet protocol.",
+        "title": "Ensure telnet client is not installed.",
+        "rationale": "The telnet protocol is insecure and unencrypted. The use of an unencrypted transmission medium could allow an unauthorized user to steal credentials. The ssh package provides an encrypted session and stronger security and is included in most Linux distributions.",
+        "command": "dpkg-query -s telnet inetutils-telnet",
+        "result": "failed",
+        "reason": "",
+        "condition": "all",
+        "compliance": [
+          { "value": "2.2.4", "key": "cis" },
+          { "value": "9.2", "key": "cis_csc_v7" },
+          { "value": "4.8", "key": "cis_csc_v8" },
+          { "value": "CM.L2-3.4.7,CM.L2-3.4.8,SC.L2-3.13.6", "key": "cmmc_v2.0" },
+          { "value": "A.13.1.3", "key": "iso_27001-2013" },
+          { "value": "M1041,M1042", "key": "mitre_mitigations" },
+          { "value": "TA0006,TA0008", "key": "mitre_tactics" },
+          { "value": "T1040,T1203,T1543,T1543.002", "key": "mitre_techniques" },
+          { "value": "1.1.6,1.2.1,2.2.2,2.2.5", "key": "pci_dss_v3.2.1" },
+          { "value": "1.2.5,2.2.4,6.4.1", "key": "pci_dss_v4.0" },
+          { "value": "CC6.3,CC6.6", "key": "soc_2" }
+        ],
+        "rules": [
+          {
+            "rule": "not c:dpkg-query -s telnet inetutils-telnet -> r:^Status: install ok installed",
+            "type": "numeric"
+          }
+        ]
+      },
+      {
+        "id": 35622,
+        "remediation": "Run the following command to unmask the ufw daemon: # systemctl unmask ufw.service Run the following command to enable and start the ufw daemon: # systemctl --now enable ufw.service active Run the following command to enable ufw: # ufw enable.",
+        "policy_id": "cis_ubuntu24-04",
+        "description": "UncomplicatedFirewall (ufw) is a frontend for iptables. ufw provides a framework for managing netfilter, as well as a command-line and available graphical user interface for manipulating the firewall. Note: - When running ufw enable or starting ufw via its initscript, ufw will flush its chains. This is required so ufw can maintain a consistent state, but it may drop existing connections (eg ssh). ufw does support adding rules before enabling the firewall. - Run the following command before running ufw enable. # ufw allow proto tcp from any to any port 22 - The rules will still be flushed, but the ssh port will be open after enabling the firewall. Please note that once ufw is 'enabled', ufw will not flush the chains when adding or removing rules (but will when modifying a rule or changing the default policy) - By default, ufw will prompt when enabling the firewall while running under ssh. This can be disabled by using ufw --force enable.",
+        "title": "Ensure ufw service is enabled.",
+        "rationale": "The ufw service must be enabled and running in order for ufw to protect the system.",
+        "command": "systemctl is-enabled ufw.service,systemctl is-active ufw,ufw status",
+        "references": "http://manpages.ubuntu.com/manpages/precise/en/man8/ufw.8.html",
+        "result": "passed",
+        "reason": "",
+        "condition": "all",
+        "compliance": [
+          { "value": "4.2.3", "key": "cis" },
+          { "value": "9.4", "key": "cis_csc_v7" },
+          { "value": "4.4,4.5", "key": "cis_csc_v8" },
+          { "value": "AC.L1-3.1.20,CM.L2-3.4.7,SC.L1-3.13.1,SC.L2-3.13.6", "key": "cmmc_v2.0" },
+          { "value": "A.13.1.1", "key": "iso_27001-2013" },
+          { "value": "M1018", "key": "mitre_mitigations" },
+          { "value": "TA0005", "key": "mitre_tactics" },
+          { "value": "T1562,T1562.004", "key": "mitre_techniques" },
+          { "value": "SC-7(5)", "key": "nist_sp_800-53" },
+          { "value": "1.1.4,1.3.1,1.4", "key": "pci_dss_v3.2.1" },
+          { "value": "1.2.1,1.4.1", "key": "pci_dss_v4.0" },
+          { "value": "CC6.6", "key": "soc_2" }
+        ],
+        "rules": [
+          { "rule": "c:systemctl is-active ufw -> r:^active", "type": "command" },
+          { "rule": "c:systemctl is-enabled ufw.service -> r:^enabled", "type": "command" },
+          { "rule": "c:ufw status -> r:Status:\\s+active", "type": "command" }
+        ]
+      },
+      {
+        "id": 35630,
+        "remediation": "Run the following command for the base chains with the input, forward, and output hooks to implement a default DROP policy: # nft chain <table family> <table name> <chain name> { policy drop \\; } Example: # nft chain inet filter input { policy drop \\; } # nft chain inet filter forward { policy drop \\; } # nft chain inet filter output { policy drop \\; }.",
+        "policy_id": "cis_ubuntu24-04",
+        "description": "Base chain policy is the default verdict that will be applied to packets reaching the end of the chain.",
+        "title": "Ensure nftables default deny firewall policy.",
+        "rationale": "There are two policies: accept (Default) and drop. If the policy is set to accept, the firewall will accept any packet that is not configured to be denied and the packet will continue transversing the network stack. It is easier to allow list acceptable usage than to deny list unacceptable usage. Note: - Allow port 22(ssh) needs to be updated to only allow systems requiring ssh connectivity to connect, as per site policy. - Changing firewall settings while connected over network can result in being locked out of the system.",
+        "command": "nft list ruleset",
+        "result": "passed",
+        "reason": "",
+        "condition": "all",
+        "compliance": [
+          { "value": "4.3.8", "key": "cis" },
+          { "value": "9.4", "key": "cis_csc_v7" },
+          { "value": "4.4,4.5", "key": "cis_csc_v8" },
+          { "value": "AC.L1-3.1.20,CM.L2-3.4.7,SC.L1-3.13.1,SC.L2-3.13.6", "key": "cmmc_v2.0" },
+          { "value": "A.13.1.1", "key": "iso_27001-2013" },
+          { "value": "M1031,M1037", "key": "mitre_mitigations" },
+          { "value": "TA0011", "key": "mitre_tactics" },
+          { "value": "T1562,T1562.004", "key": "mitre_techniques" },
+          { "value": "SC-7(5)", "key": "nist_sp_800-53" },
+          { "value": "1.1.4,1.3.1,1.4", "key": "pci_dss_v3.2.1" },
+          { "value": "1.2.1,1.4.1", "key": "pci_dss_v4.0" },
+          { "value": "CC6.6", "key": "soc_2" }
+        ],
+        "rules": [
+          { "rule": "c:nft list ruleset -> r:hook forward && r:policy drop", "type": "command" },
+          { "rule": "c:nft list ruleset -> r:hook input && r:policy drop", "type": "command" },
+          { "rule": "c:nft list ruleset -> r:hook output && r:policy drop", "type": "command" }
+        ]
+      },
+      {
+        "id": 35632,
+        "remediation": "Edit the /etc/nftables.conf file and un-comment or add a line with include <Absolute path to nftables rules file> for each nftables file you want included in the nftables ruleset on boot Example: # vi /etc/nftables.conf Add the line: include \"/etc/nftables.rules\".",
+        "policy_id": "cis_ubuntu24-04",
+        "description": "nftables is a subsystem of the Linux kernel providing filtering and classification of network packets/datagrams/frames. The nftables service reads the /etc/nftables.conf file for a nftables file or files to include in the nftables ruleset. A nftables ruleset containing the input, forward, and output base chains allow network traffic to be filtered. Note: Saving the script and following the instruction in the Configure nftables section overview will implement the rules in the configure nftable section, open port 22(ssh) from anywhere, and applies nftables ruleset on boot.",
+        "file": "/etc/nftables.conf",
+        "title": "Ensure nftables rules are permanent.",
+        "rationale": "Changes made to nftables ruleset only affect the live system, you will also need to configure the nftables ruleset to apply on boot.",
+        "result": "failed",
+        "reason": "",
+        "condition": "all",
+        "compliance": [
+          { "value": "4.3.10", "key": "cis" },
+          { "value": "9.4", "key": "cis_csc_v7" },
+          { "value": "4.4,4.5", "key": "cis_csc_v8" },
+          { "value": "AC.L1-3.1.20,CM.L2-3.4.7,SC.L1-3.13.1,SC.L2-3.13.6", "key": "cmmc_v2.0" },
+          { "value": "A.13.1.1", "key": "iso_27001-2013" },
+          { "value": "M1031", "key": "mitre_mitigations" },
+          { "value": "TA0011", "key": "mitre_tactics" },
+          { "value": "T1562,T1562.004", "key": "mitre_techniques" },
+          { "value": "SC-7(5)", "key": "nist_sp_800-53" },
+          { "value": "1.1.4,1.3.1,1.4", "key": "pci_dss_v3.2.1" },
+          { "value": "1.2.1,1.4.1", "key": "pci_dss_v4.0" },
+          { "value": "CC6.6", "key": "soc_2" }
+        ],
+        "rules": [{ "rule": "f:/etc/nftables.conf -> r:include *", "type": "file" }]
+      },
+      {
+        "id": 35640,
+        "remediation": "Run the following script to set ownership and permissions on /etc/ssh/sshd_config and files ending in .conf in the /etc/ssh/sshd_config.d directory: #!/usr/bin/env bash { chmod u-x,og-rwx /etc/ssh/sshd_config chown root:root /etc/ssh/sshd_config while IFS= read -r -d $'\\0' l_file; do if [ -e \"$l_file\" ]; then chmod u-x,og-rwx \"$l_file\" chown root:root \"$l_file\" fi done < <(find /etc/ssh/sshd_config.d -type f -print0 2>/dev/null) } - IF - other locations are listed in an Include statement, *.conf files in these locations access should also be modified.",
+        "policy_id": "cis_ubuntu24-04",
+        "description": "The file /etc/ssh/sshd_config, and files ending in .conf in the /etc/ssh/sshd_config.d directory, contain configuration specifications for sshd.",
+        "title": "Ensure permissions on /etc/ssh/sshd_config are configured.",
+        "rationale": "configuration specifications for sshd need to be protected from unauthorized changes by non-privileged users.",
+        "command": "stat /etc/ssh/sshd_config",
+        "result": "failed",
+        "reason": "",
+        "condition": "all",
+        "compliance": [
+          { "value": "5.1.1", "key": "cis" },
+          { "value": "14.6", "key": "cis_csc_v7" },
+          { "value": "3.3", "key": "cis_csc_v8" },
+          {
+            "value": "AC.L1-3.1.1,AC.L1-3.1.2,AC.L2-3.1.3,AC.L2-3.1.5,MP.L2-3.8.2",
+            "key": "cmmc_v2.0"
+          },
+          { "value": "164.308(a)(3)(i),164.308(a)(3)(ii)(A),164.312(a)(1)", "key": "hipaa" },
+          { "value": "A.9.1.1", "key": "iso_27001-2013" },
+          { "value": "M1022", "key": "mitre_mitigations" },
+          { "value": "TA0005", "key": "mitre_tactics" },
+          { "value": "T1098,T1098.004,T1543,T1543.002", "key": "mitre_techniques" },
+          { "value": "AC-5,AC-6", "key": "nist_sp_800-53" },
+          { "value": "7.1,7.1.1,7.1.2,7.1.3", "key": "pci_dss_v3.2.1" },
+          { "value": "1.3.1,7.1", "key": "pci_dss_v4.0" },
+          { "value": "CC5.2,CC6.1", "key": "soc_2" }
+        ],
+        "rules": [
+          {
+            "rule": "c:stat /etc/ssh/sshd_config -> r:Access:\\s*\\t*\\(0600/-rw-------\\)\\s*\\t*Uid:\\s*\\t*\\(\\s*\\t*0/\\s*root\\)\\s*Gid:\\s*\\t*\\(\\s*\\t*0/\\s*\\t*root\\)",
+            "type": "command"
+          }
+        ]
+      },
+      {
+        "id": 35641,
+        "remediation": "Run the following script to set mode, ownership, and group on the private SSH host key files: #!/usr/bin/env bash { a_output=(); a_output2=(); l_ssh_group_name=\"$(awk -F: '($1 ~ /^(ssh_keys|_?ssh)$/) {print $1}' /etc/group)\" f_file_access_fix() { while IFS=: read -r l_file_mode l_file_owner l_file_group; do a_out2=() [ \"$l_file_group\" = \"$l_ssh_group_name\" ] && l_pmask=\"0137\" || l_pmask=\"0177\" l_maxperm=\"$( printf '%o' $(( 0777 & ~$l_pmask )) )\" if [ $(( $l_file_mode & $l_pmask )) -gt 0 ]; then a_out2+=(\" Mode: \\\"$l_file_mode\\\" should be mode: \\\"$l_maxperm\\\" or more restrictive\" \\ \" updating to mode: \\:$l_maxperm\\\"\") if [ \"l_file_group\" = \"$l_ssh_group_name\" ]; then chmod u-x,g-wx,o-rwx \"$l_file\" else chmod u-x,go-rwx \"$l_file\" fi fi if [ \"$l_file_owner\" != \"root\" ]; then a_out2+=(\" Owned by: \\\"$l_file_owner\\\" should be owned by \\\"root\\\"\" \\ \" Changing ownership to \\\"root\\\"\") chown root \"$l_file\" fi if [[ ! \"$l_file_group\" =~ ($l_ssh_group_name|root) ]]; then [ -n \"$l_ssh_group_name\" ] && l_new_group=\"$l_ssh_group_name\" || l_new_group=\"root\" a_out2+=(\" Owned by group \\\"$l_file_group\\\" should be group owned by: \\\"$l_ssh_group_name\\\" or \\\"root\\\"\" \\ \" Changing group ownership to \\\"$l_new_group\\\"\") chgrp \"$l_new_group\" \"$l_file\" fi if [ \"${#a_out2[@]}\" -gt \"0\" ]; then a_output2+=(\" - File: \\\"$l_file\\\"\" \"${a_out2[@]}\") else a_output+=(\" - File: \\\"$l_file\\\"\" \\ \"Correct: mode: \\\"$l_file_mode\\\", owner: \\\"$l_file_owner\\\", and group owner: \\\"$l_file_group\\\" configured\") fi done < <(stat -Lc '%#a:%U:%G' \"$l_file\") } while IFS= read -r -d $'\\0' l_file; do if ssh-keygen -lf &>/dev/null \"$l_file\"; then file \"$l_file\" | grep -Piq -- '\\bopenssh\\h+([^#\\n\\r]+\\h+)?private\\h+key\\b' && f_file_access_fix fi done < <(find -L /etc/ssh -xdev -type f -print0 2>/dev/null) if [ \"${#a_output2[@]}\" -le \"0\" ]; then printf '%s\\n' \"\" \" - No access changes required\" \"\" else printf '%s\\n' \"\" \" - Remediation results:\" \"${a_output2[@]}\" \"\" fi }.",
+        "policy_id": "cis_ubuntu24-04",
+        "description": "An SSH private key is one of two files used in SSH public key authentication. In this authentication method, the possession of the private key is proof of identity. Only a private key that corresponds to a public key will be able to authenticate successfully. The private keys need to be stored and handled carefully, and no copies of the private key should be distributed.",
+        "title": "Ensure permissions on SSH private host key files are configured.",
+        "rationale": "If an unauthorized user obtains the private SSH host key file, the host could be impersonated.",
+        "command": "stat /etc/ssh/ssh_host_rsa_key,stat /etc/ssh/ssh_host_ecdsa_key,stat /etc/ssh/ssh_host_ed25519_key",
+        "result": "passed",
+        "reason": "",
+        "condition": "all",
+        "compliance": [
+          { "value": "5.1.2", "key": "cis" },
+          { "value": "14.6", "key": "cis_csc_v7" },
+          { "value": "3.3", "key": "cis_csc_v8" },
+          {
+            "value": "AC.L1-3.1.1,AC.L1-3.1.2,AC.L2-3.1.3,AC.L2-3.1.5,MP.L2-3.8.2",
+            "key": "cmmc_v2.0"
+          },
+          { "value": "164.308(a)(3)(i),164.308(a)(3)(ii)(A),164.312(a)(1)", "key": "hipaa" },
+          { "value": "A.9.1.1", "key": "iso_27001-2013" },
+          { "value": "M1022", "key": "mitre_mitigations" },
+          { "value": "TA0003,TA0006", "key": "mitre_tactics" },
+          { "value": "T1552,T1552.004", "key": "mitre_techniques" },
+          { "value": "AC-5,AC-6", "key": "nist_sp_800-53" },
+          { "value": "7.1,7.1.1,7.1.2,7.1.3", "key": "pci_dss_v3.2.1" },
+          { "value": "1.3.1,7.1", "key": "pci_dss_v4.0" },
+          { "value": "CC5.2,CC6.1", "key": "soc_2" }
+        ],
+        "rules": [
+          {
+            "rule": "c:stat /etc/ssh/ssh_host_ecdsa_key -> r:^Access: \\(0\\d00/-\\w\\w\\w------\\)  Uid: \\(    0/    root\\)   Gid: \\(    0/    root\\)$",
+            "type": "command"
+          },
+          {
+            "rule": "c:stat /etc/ssh/ssh_host_ed25519_key -> r:^Access: \\(0\\d00/-\\w\\w\\w------\\)  Uid: \\(    0/    root\\)   Gid: \\(    0/    root\\)$",
+            "type": "command"
+          },
+          {
+            "rule": "c:stat /etc/ssh/ssh_host_rsa_key -> r:^Access: \\(0\\d00/-\\w\\w\\w------\\)  Uid: \\(    0/    root\\)   Gid: \\(    0/    root\\)$",
+            "type": "command"
+          }
+        ]
+      },
+      {
+        "id": 35642,
+        "remediation": "Run the following script to set mode, ownership, and group on the public SSH host key files: #!/usr/bin/env bash { a_output=(); a_output2=() l_pmask=\"0133\"; l_maxperm=\"$( printf '%o' $(( 0777 & ~$l_pmask )) )\" f_file_access_fix() { while IFS=: read -r l_file_mode l_file_owner l_file_group; do a_out2=() [ $(( $l_file_mode & $l_pmask )) -gt 0 ] && \\ a_out2+=(\" Mode: \\\"$l_file_mode\\\" should be mode: \\\"$l_maxperm\\\" or more restrictive\" \\ \" updating to mode: \\\"$l_maxperm\\\"\") && chmod u-x,go-wx \"$l_file\" [ \"$l_file_owner\" != \"root\" ] && \\ a_out2+=(\" Owned by: \\\"$l_file_owner\\\" should be owned by \\\"root\\\"\" \\ \" Changing ownership to \\\"root\\\"\") && chown root \"$l_file\" [ \"$l_file_group\" != \"root\" ] && \\ a_out2+=(\" Owned by group \\\"$l_file_group\\\" should be group owned by: \\\"root\\\"\" \\ \" Changing group ownership to \\\"root\\\"\") && chgrp root \"$l_file\" if [ \"${#a_out2[@]}\" -gt \"0\" ]; then a_output2+=(\" - File: \\\"$l_file\\\"\" \"${a_out2[@]}\") else a_output+=(\" - File: \\\"$l_file\\\"\" \\ \" Correct: mode: \\\"$l_file_mode\\\", owner: \\\"$l_file_owner\\\", and group owner: \\\"$l_file_group\\\" configured\") fi done < <(stat -Lc '%#a:%U:%G' \"$l_file\") } while IFS= read -r -d $'\\0' l_file; do if ssh-keygen -lf &>/dev/null \"$l_file\"; then file \"$l_file\" | grep -Piq -- '\\bopenssh\\h+([^#\\n\\r]+\\h+)?public\\h+key\\b' && f_file_access_fix fi done < <(find -L /etc/ssh -xdev -type f -print0 2>/dev/null) if [ \"${#a_output2[@]}\" -le \"0\" ]; then printf '%s\\n' \"\" \" - No access changes required\" \"\" else printf '%s\\n' \" - Remediation results:\" \"${a_output2[@]}\" \"\" fi }.",
+        "policy_id": "cis_ubuntu24-04",
+        "description": "An SSH public key is one of two files used in SSH public key authentication. In this authentication method, a public key is a key that can be used for verifying digital signatures generated using a corresponding private key. Only a public key that corresponds to a private key will be able to authenticate successfully.",
+        "title": "Ensure permissions on SSH public host key files are configured.",
+        "rationale": "If a public host key file is modified by an unauthorized user, the SSH service may be compromised.",
+        "command": "stat /etc/ssh/ssh_host_rsa_key.pub,stat /etc/ssh/ssh_host_ecdsa_key.pub,stat /etc/ssh/ssh_host_ed25519_key.pub",
+        "result": "passed",
+        "reason": "",
+        "condition": "all",
+        "compliance": [
+          { "value": "5.1.3", "key": "cis" },
+          { "value": "14.6", "key": "cis_csc_v7" },
+          { "value": "3.3", "key": "cis_csc_v8" },
+          {
+            "value": "AC.L1-3.1.1,AC.L1-3.1.2,AC.L2-3.1.3,AC.L2-3.1.5,MP.L2-3.8.2",
+            "key": "cmmc_v2.0"
+          },
+          { "value": "164.308(a)(3)(i),164.308(a)(3)(ii)(A),164.312(a)(1)", "key": "hipaa" },
+          { "value": "A.9.1.1", "key": "iso_27001-2013" },
+          { "value": "M1022", "key": "mitre_mitigations" },
+          { "value": "TA0003,TA0006", "key": "mitre_tactics" },
+          { "value": "T1557", "key": "mitre_techniques" },
+          { "value": "AC-5,AC-6", "key": "nist_sp_800-53" },
+          { "value": "7.1,7.1.1,7.1.2,7.1.3", "key": "pci_dss_v3.2.1" },
+          { "value": "1.3.1,7.1", "key": "pci_dss_v4.0" },
+          { "value": "CC5.2,CC6.1", "key": "soc_2" }
+        ],
+        "rules": [
+          {
+            "rule": "c:stat /etc/ssh/ssh_host_ecdsa_key.pub -> r:^Access: \\(0\\d\\d\\d/-\\w\\w\\w\\w--\\w--\\)  Uid: \\(    0/    root\\)   Gid: \\(    0/    root\\)$",
+            "type": "command"
+          },
+          {
+            "rule": "c:stat /etc/ssh/ssh_host_ed25519_key.pub -> r:^Access: \\(0\\d\\d\\d/-\\w\\w\\w\\w--\\w--\\)  Uid: \\(    0/    root\\)   Gid: \\(    0/    root\\)$",
+            "type": "command"
+          },
+          {
+            "rule": "c:stat /etc/ssh/ssh_host_rsa_key.pub -> r:^Access: \\(0\\d\\d\\d/-\\w\\w\\w\\w--\\w--\\)  Uid: \\(    0/    root\\)   Gid: \\(    0/    root\\)$",
+            "type": "command"
+          }
+        ]
+      },
+      {
+        "id": 35643,
+        "remediation": "Edit the /etc/ssh/sshd_config file to set one or more of the parameters above any Include and Match set statements as follows: AllowUsers <userlist> - AND/OR - AllowGroups <grouplist> Note: - First occurrence of a option takes precedence, Match set statements withstanding. If Include locations are enabled, used, and order of precedence is understood in your environment, the entry may be created in a .conf file in an Include directory. - Be advised that these options are \"ANDed\" together. If both AllowUsers and AllowGroups are set, connections will be limited to the list of users that are also a member of an allowed group. It is recommended that only one be set for clarity and ease of administration. It is easier to manage an allow list than a deny list. In a deny list, you could potentially add a user or group and forget to add it to the deny list. -.",
+        "policy_id": "cis_ubuntu24-04",
+        "description": "There are several options available to limit which users and group can access the system via SSH. It is recommended that at least one of the following options be leveraged: - AllowUsers: o The AllowUsers variable gives the system administrator the option of allowing specific users to ssh into the system. The list consists of space separated user names. Numeric user IDs are not recognized with this variable. If a system administrator wants to restrict user access further by only allowing the allowed users to log in from a particular host, the entry can be specified in the form of user@host. - AllowGroups: o The AllowGroups variable gives the system administrator the option of allowing specific groups of users to ssh into the system. The list consists of space separated group names. Numeric group IDs are not recognized with this variable. - DenyUsers: o The DenyUsers variable gives the system administrator the option of denying specific users to ssh into the system. The list consists of space separated user names. Numeric user IDs are not recognized with this variable. If a system administrator wants to restrict user access further by specifically denying a user's access from a particular host, the entry can be specified in the form of user@host. - DenyGroups: o The DenyGroups variable gives the system administrator the option of denying specific groups of users to ssh into the system. The list consists of space separated group names. Numeric group IDs are not recognized with this variable.",
+        "file": "/etc/ssh/sshd_config",
+        "title": "Ensure sshd access is configured.",
+        "rationale": "Restricting which users can remotely access the system via SSH will help ensure that only authorized users access the system.",
+        "command": "sshd -T",
+        "result": "not applicable",
+        "directory": "/etc/ssh/sshd_config.d",
+        "reason": "Invalid path or wrong permissions to run command 'sshd -T'",
+        "condition": "any",
+        "compliance": [
+          { "value": "5.1.4", "key": "cis" },
+          { "value": "4.3", "key": "cis_csc_v7" },
+          { "value": "3.3", "key": "cis_csc_v8" },
+          {
+            "value": "AC.L1-3.1.1,AC.L1-3.1.2,AC.L2-3.1.3,AC.L2-3.1.5,MP.L2-3.8.2",
+            "key": "cmmc_v2.0"
+          },
+          { "value": "164.308(a)(3)(i),164.308(a)(3)(ii)(A),164.312(a)(1)", "key": "hipaa" },
+          { "value": "A.9.2.3", "key": "iso_27001-2013" },
+          { "value": "M1018", "key": "mitre_mitigations" },
+          { "value": "TA0008", "key": "mitre_tactics" },
+          { "value": "T1021,T1021.004", "key": "mitre_techniques" },
+          { "value": "AC-5,AC-6", "key": "nist_sp_800-53" },
+          { "value": "7.1,7.1.1,7.1.2,7.1.3", "key": "pci_dss_v3.2.1" },
+          { "value": "1.3.1,7.1", "key": "pci_dss_v4.0" },
+          { "value": "CC5.2,CC6.1", "key": "soc_2" }
+        ],
+        "rules": [
+          {
+            "rule": "c:sshd -T -> r:^\\s*\\t*Allowusers\\s*\\t*\\w+|^\\s*\\t*Denyusers\\s*\\t*\\w+|^\\s*\\t*Allowgroups\\s*\\t*\\w+|^\\s*\\t*Denygroups\\s*\\t*\\w+",
+            "type": "command"
+          },
+          {
+            "rule": "d:/etc/ssh/sshd_config.d -> r:\\.* -> r:^\\s*\\t*Allowusers\\s*\\t*\\w+|^\\s*\\t*Denyusers\\s*\\t*\\w+|^\\s*\\t*Allowgroups\\s*\\t*\\w+|^\\s*\\t*Denygroups\\s*\\t*\\w+",
+            "type": "directory"
+          },
+          {
+            "rule": "f:/etc/ssh/sshd_config -> r:^\\s*\\t*Allowusers\\s*\\t*\\w+|^\\s*\\t*Denyusers\\s*\\t*\\w+|^\\s*\\t*Allowgroups\\s*\\t*\\w+|^\\s*\\t*Denygroups\\s*\\t*\\w+",
+            "type": "file"
+          }
+        ]
+      },
+      {
+        "id": 35644,
+        "remediation": "Edit the /etc/ssh/sshd_config file to set the Banner parameter above any Include and Match entries as follows: Banner /etc/issue.net Note: First occurrence of a option takes precedence, Match set statements withstanding. If Include locations are enabled, used, and order of precedence is understood in your environment, the entry may be created in a file in Include location. Edit the file being called by the Banner argument with the appropriate contents according to your site policy, remove any instances of \\m , \\r , \\s , \\v or references to the OS platform Example: # printf '%s\\n' \"Authorized users only. All activity may be monitored and reported.\" > \"$(sshd -T | awk '$1 == \"banner\" {print $2}')\".",
+        "policy_id": "cis_ubuntu24-04",
+        "description": "The Banner parameter specifies a file whose contents must be sent to the remote user before authentication is permitted. By default, no banner is displayed.",
+        "title": "Ensure sshd Banner is configured.",
+        "rationale": "Banners are used to warn connecting users of the particular site's policy regarding connection. Presenting a warning message prior to the normal user login may assist the prosecution of trespassers on the computer system.",
+        "command": "sshd -T",
+        "result": "not applicable",
+        "reason": "Invalid path or wrong permissions to run command 'sshd -T'",
+        "condition": "all",
+        "compliance": [
+          { "value": "5.1.5", "key": "cis" },
+          { "value": "M1035", "key": "mitre_mitigations" },
+          { "value": "TA0001,TA0007", "key": "mitre_tactics" }
+        ],
+        "rules": [{ "rule": "c:sshd -T -> r:^banner && r:/etc/issue.net$", "type": "command" }]
+      },
+      {
+        "id": 35645,
+        "remediation": "Edit the /etc/ssh/sshd_config file and add/modify the Ciphers line to contain a comma separated list of the site unapproved (weak) Ciphers preceded with a - above any Include entries: Example: Ciphers -3des-cbc,aes128-cbc,aes192-cbc,aes256-cbc,chacha20- poly1305@openssh.com - IF - CVE-2023-48795 has been addressed, and it meets local site policy, chacha20-poly1305@openssh.com may be removed from the list of excluded ciphers. Note: First occurrence of an option takes precedence. If Include locations are enabled, used, and order of precedence is understood in your environment, the entry may be created in a file in Include location.",
+        "policy_id": "cis_ubuntu24-04",
+        "description": "This variable limits the ciphers that SSH can use during communication. Notes: - Some organizations may have stricter requirements for approved ciphers. - Ensure that ciphers used are in compliance with site policy. - The only \"strong\" ciphers currently FIPS 140 compliant are: o aes256-gcm@openssh.com o aes128-gcm@openssh.com o aes256-ctr o aes192-ctr o aes128-ctr.",
+        "title": "Ensure sshd Ciphers are configured.",
+        "rationale": "Weak ciphers that are used for authentication to the cryptographic module cannot be relied upon to provide confidentiality or integrity, and system data may be compromised. - The Triple DES ciphers, as used in SSH, have a birthday bound of approximately four billion blocks, which makes it easier for remote attackers to obtain clear text data via a birthday attack against a long-duration encrypted session, aka a \"Sweet32\" attack. - Error handling in the SSH protocol; Client and Server, when using a block cipher algorithm in Cipher Block Chaining (CBC) mode, makes it easier for remote attackers to recover certain plain text data from an arbitrary block of cipher text in an SSH session via unknown vectors.",
+        "command": "sshd -T",
+        "references": "https://nvd.nist.gov/vuln/detail/CVE-2023-48795,https://nvd.nist.gov/vuln/detail/CVE-2019-1543,https://nvd.nist.gov/vuln/detail/CVE-2016-2183,https://nvd.nist.gov/vuln/detail/CVE-2008-5161,https://www.openssh.com/txt/cbc.adv",
+        "result": "not applicable",
+        "reason": "Invalid path or wrong permissions to run command 'sshd -T'",
+        "condition": "none",
+        "compliance": [
+          { "value": "5.1.6", "key": "cis" },
+          { "value": "14.4", "key": "cis_csc_v7" },
+          { "value": "3.10", "key": "cis_csc_v8" },
+          {
+            "value": "AC.L2-3.1.13,AC.L2-3.1.17,IA.L2-3.5.10,SC.L2-3.13.11,SC.L2-3.13.15,SC.L2-3.13.8",
+            "key": "cmmc_v2.0"
+          },
+          {
+            "value": "164.312(a)(2)(iv),164.312(e)(1),164.312(e)(2)(i),164.312(e)(2)(ii)",
+            "key": "hipaa"
+          },
+          { "value": "A.10.1.1,A.13.1.1", "key": "iso_27001-2013" },
+          { "value": "M1041", "key": "mitre_mitigations" },
+          { "value": "TA0006", "key": "mitre_tactics" },
+          { "value": "T1040,T1557", "key": "mitre_techniques" },
+          { "value": "AC-17(2),SC-8,SC-8(1)", "key": "nist_sp_800-53" },
+          { "value": "2.1.1,4.1,4.1.1,8.2.1", "key": "pci_dss_v3.2.1" },
+          { "value": "2.2.7,4.1.1,4.2.1,4.2.1.2,4.2.2,8.3.2", "key": "pci_dss_v4.0" }
+        ],
+        "rules": [
+          {
+            "rule": "c:sshd -T -> r:^Ciphers && r:3des-cbc|aes128-cbc|aes192-cbc|aes256-cbc",
+            "type": "command"
+          }
+        ]
+      },
+      {
+        "id": 35646,
+        "remediation": "Edit the /etc/ssh/sshd_config file to set the ClientAliveInterval and ClientAliveCountMax parameters above any Include and Match entries according to site policy. Example: ClientAliveInterval 15 ClientAliveCountMax 3 Note: First occurrence of a option takes precedence, Match set statements withstanding. If Include locations are enabled, used, and order of precedence is understood in your environment, the entry may be created in a file in Include location.",
+        "policy_id": "cis_ubuntu24-04",
+        "description": "Note: To clarify, the two settings described below are only meant for idle connections from a protocol perspective and are not meant to check if the user is active or not. An idle user does not mean an idle connection. SSH does not and never had, intentionally, the capability to drop idle users. In SSH versions before 8.2p1 there was a bug that caused these values to behave in such a manner that they were abused to disconnect idle users. This bug has been resolved in 8.2p1 and thus it can no longer be abused disconnect idle users. The two options ClientAliveInterval and ClientAliveCountMax control the timeout of SSH sessions. Taken directly from man 5 sshd_config: - ClientAliveInterval Sets a timeout interval in seconds after which if no data has been received from the client, sshd(8) will send a message through the encrypted channel to request a response from the client. The default is 0, indicating that these messages will not be sent to the client. - ClientAliveCountMax Sets the number of client alive messages which may be sent without sshd(8) receiving any messages back from the client. If this threshold is reached while client alive messages are being sent, sshd will disconnect the client, terminating the session. It is important to note that the use of client alive messages is very different from TCPKeepAlive. The client alive messages are sent through the encrypted channel and therefore will not be spoofable. The TCP keepalive option enabled by TCPKeepAlive is spoofable. The client alive mechanism is valuable when the client or server depend on knowing when a connection has become unresponsive. The default value is 3. If ClientAliveInterval is set to 15, and ClientAliveCountMax is left at the default, unresponsive SSH clients will be disconnected after approximately 45 seconds. Setting a zero ClientAliveCountMax disables connection termination.",
+        "title": "Ensure sshd ClientAliveInterval and ClientAliveCountMax are configured.",
+        "rationale": "In order to prevent resource exhaustion, appropriate values should be set for both ClientAliveInterval and ClientAliveCountMax. Specifically, looking at the source code, ClientAliveCountMax must be greater than zero in order to utilize the ability of SSH to drop idle connections. If connections are allowed to stay open indefinitely, this can potentially be used as a DDOS attack or simple resource exhaustion could occur over unreliable networks. The example set here is a 45 second timeout. Consult your site policy for network timeouts and apply as appropriate.",
+        "command": "sshd -T",
+        "result": "not applicable",
+        "reason": "Invalid path or wrong permissions to run command 'sshd -T'",
+        "condition": "all",
+        "compliance": [
+          { "value": "5.1.7", "key": "cis" },
+          { "value": "M1026", "key": "mitre_mitigations" },
+          { "value": "TA0001", "key": "mitre_tactics" },
+          { "value": "T1078,T1078.001,T1078.002,T1078.003", "key": "mitre_techniques" }
+        ],
+        "rules": [
+          {
+            "rule": "c:sshd -T -> n:^clientalivecountmax\\s*\\t*(\\p*\\d+) compare > 0",
+            "type": "command"
+          },
+          {
+            "rule": "c:sshd -T -> n:^clientaliveinterval\\s*\\t*(\\p*\\d+) compare > 0",
+            "type": "command"
+          }
+        ]
+      },
+      {
+        "id": 35647,
+        "remediation": "Edit the /etc/ssh/sshd_config file to set the DisableForwarding parameter to yes above any Include entry as follows: DisableForwarding yes Note: First occurrence of a option takes precedence. If Include locations are enabled, used, and order of precedence is understood in your environment, the entry may be created in a file in Include location.",
+        "policy_id": "cis_ubuntu24-04",
+        "description": "The DisableForwarding parameter disables all forwarding features, including X11, ssh-agent(1), TCP and StreamLocal. This option overrides all other forwarding-related options and may simplify restricted configurations. - X11Forwarding provides the ability to tunnel X11 traffic through the connection to enable remote graphic connections. - ssh-agent is a program to hold private keys used for public key authentication. Through use of environment variables the agent can be located and automatically used for authentication when logging in to other machines using ssh. - SSH port forwarding is a mechanism in SSH for tunneling application ports from the client to the server, or servers to clients. It can be used for adding encryption to legacy applications, going through firewalls, and some system administrators and IT professionals use it for opening backdoors into the internal network from their home machines.",
+        "title": "Ensure sshd DisableForwarding is enabled.",
+        "rationale": "Disable X11 forwarding unless there is an operational requirement to use X11 applications directly. There is a small risk that the remote X11 servers of users who are logged in via SSH with X11 forwarding could be compromised by other users on the X11 server. Note that even if X11 forwarding is disabled, users can always install their own forwarders. anyone with root privilege on the the intermediate server can make free use of ssh-agent to authenticate them to other servers Leaving port forwarding enabled can expose the organization to security risks and backdoors. SSH connections are protected with strong encryption. This makes their contents invisible to most deployed network monitoring and traffic filtering solutions. This invisibility carries considerable risk potential if it is used for malicious purposes such as data exfiltration. Cybercriminals or malware could exploit SSH to hide their unauthorized communications, or to exfiltrate stolen data from the target network.",
+        "command": "sshd -T",
+        "result": "not applicable",
+        "reason": "Invalid path or wrong permissions to run command 'sshd -T'",
+        "condition": "all",
+        "compliance": [
+          { "value": "5.1.8", "key": "cis" },
+          { "value": "9.2", "key": "cis_csc_v7" },
+          { "value": "4.8", "key": "cis_csc_v8" },
+          { "value": "CM.L2-3.4.7,CM.L2-3.4.8,SC.L2-3.13.6", "key": "cmmc_v2.0" },
+          { "value": "A.13.1.3", "key": "iso_27001-2013" },
+          { "value": "M1042", "key": "mitre_mitigations" },
+          { "value": "TA0008", "key": "mitre_tactics" },
+          { "value": "T1210", "key": "mitre_techniques" },
+          { "value": "1.1.6,1.2.1,2.2.2,2.2.5", "key": "pci_dss_v3.2.1" },
+          { "value": "1.2.5,2.2.4,6.4.1", "key": "pci_dss_v4.0" },
+          { "value": "CC6.3,CC6.6", "key": "soc_2" }
+        ],
+        "rules": [{ "rule": "c:sshd -T -> r:^disableforwarding\\s*\\t*yes", "type": "command" }]
+      },
+      {
+        "id": 35648,
+        "remediation": "Edit the /etc/ssh/sshd_config file to set the GSSAPIAuthentication parameter to no above any Include and Match entries as follows: GSSAPIAuthentication no Note: First occurrence of an option takes precedence, Match set statements withstanding. If Include locations are enabled, used, and order of precedence is understood in your environment, the entry may be created in a file in Include location.",
+        "policy_id": "cis_ubuntu24-04",
+        "description": "The GSSAPIAuthentication parameter specifies whether user authentication based on GSSAPI is allowed.",
+        "title": "Ensure sshd GSSAPIAuthentication is disabled.",
+        "rationale": "Allowing GSSAPI authentication through SSH exposes the system's GSSAPI to remote hosts, and should be disabled to reduce the attack surface of the system.",
+        "command": "sshd -T",
+        "result": "not applicable",
+        "reason": "Invalid path or wrong permissions to run command 'sshd -T'",
+        "condition": "all",
+        "compliance": [
+          { "value": "5.1.9", "key": "cis" },
+          { "value": "4.4", "key": "cis_csc_v7" },
+          { "value": "5.2", "key": "cis_csc_v8" },
+          { "value": "IA.L2-3.5.7", "key": "cmmc_v2.0" },
+          { "value": "A.9.4.3", "key": "iso_27001-2013" },
+          { "value": "M1042", "key": "mitre_mitigations" },
+          { "value": "TA0001", "key": "mitre_tactics" },
+          { "value": "T1078,T1078.001,T1078.003", "key": "mitre_techniques" },
+          { "value": "2.2.2,8.3.5,8.3.6,8.6.3", "key": "pci_dss_v4.0" },
+          { "value": "CC6.1", "key": "soc_2" }
+        ],
+        "rules": [{ "rule": "c:sshd -T -> r:^gssapiauthentication\\s*\\t*no", "type": "command" }]
+      },
+      {
+        "id": 35649,
+        "remediation": "Edit the /etc/ssh/sshd_config file to set the HostbasedAuthentication parameter to no above any Include and Match entries as follows: HostbasedAuthentication no Note: First occurrence of a option takes precedence, Match set statements withstanding. If Include locations are enabled, used, and order of precedence is understood in your environment, the entry may be created in a file in Include location.",
+        "policy_id": "cis_ubuntu24-04",
+        "description": "The HostbasedAuthentication parameter specifies if authentication is allowed through trusted hosts via the user of .rhosts, or /etc/hosts.equiv, along with successful public key client host authentication.",
+        "file": "/etc/ssh/sshd_config",
+        "title": "Ensure sshd HostbasedAuthentication is disabled.",
+        "rationale": "Even though the .rhosts files are ineffective if support is disabled in /etc/pam.conf, disabling the ability to use .rhosts files in SSH provides an additional layer of protection.",
+        "command": "sshd -T",
+        "result": "not applicable",
+        "reason": "Invalid path or wrong permissions to run command 'sshd -T'",
+        "condition": "all",
+        "compliance": [
+          { "value": "5.1.10", "key": "cis" },
+          { "value": "M1042", "key": "mitre_mitigations" },
+          { "value": "TA0001", "key": "mitre_tactics" },
+          { "value": "T1078,T1078.001,T1078.003", "key": "mitre_techniques" }
+        ],
+        "rules": [
+          { "rule": "c:sshd -T -> r:^hostbasedauthentication no", "type": "command" },
+          {
+            "rule": "not f:/etc/ssh/sshd_config -> r:^\\s*\\t*HostBasedAuthentication\\s*\\t*yes",
+            "type": "numeric"
+          }
+        ]
+      },
+      {
+        "id": 35650,
+        "remediation": "Edit the /etc/ssh/sshd_config file to set the IgnoreRhosts parameter to yes above any Include and Match entries as follows: IgnoreRhosts yes Note: First occurrence of a option takes precedence, Match set statements withstanding. If Include locations are enabled, used, and order of precedence is understood in your environment, the entry may be created in a file in Include location.",
+        "policy_id": "cis_ubuntu24-04",
+        "description": "The IgnoreRhosts parameter specifies that .rhosts and .shosts files will not be used in RhostsRSAAuthentication or HostbasedAuthentication.",
+        "file": "/etc/ssh/sshd_config",
+        "title": "Ensure sshd IgnoreRhosts is enabled.",
+        "rationale": "Setting this parameter forces users to enter a password when authenticating with SSH.",
+        "command": "sshd -T",
+        "result": "not applicable",
+        "reason": "Invalid path or wrong permissions to run command 'sshd -T'",
+        "condition": "all",
+        "compliance": [
+          { "value": "5.1.11", "key": "cis" },
+          { "value": "4.4", "key": "cis_csc_v7" },
+          { "value": "5.2", "key": "cis_csc_v8" },
+          { "value": "IA.L2-3.5.7", "key": "cmmc_v2.0" },
+          { "value": "A.9.4.3", "key": "iso_27001-2013" },
+          { "value": "M1027", "key": "mitre_mitigations" },
+          { "value": "TA0001", "key": "mitre_tactics" },
+          { "value": "T1078,T1078.001,T1078.003", "key": "mitre_techniques" },
+          { "value": "2.2.2,8.3.5,8.3.6,8.6.3", "key": "pci_dss_v4.0" },
+          { "value": "CC6.1", "key": "soc_2" }
+        ],
+        "rules": [
+          { "rule": "c:sshd -T -> r:^ignorerhosts yes", "type": "command" },
+          {
+            "rule": "not f:/etc/ssh/sshd_config -> r:^\\s*\\t*IgnoreRhosts\\s*\\t*no",
+            "type": "numeric"
+          }
+        ]
+      },
+      {
+        "id": 35651,
+        "remediation": "Edit the /etc/ssh/sshd_config file and add/modify the KexAlgorithms line to contain a comma separated list of the site unapproved (weak) KexAlgorithms preceded with a - above any Include entries: Example: KexAlgorithms -diffie-hellman-group1-sha1,diffie-hellman-group14-sha1,diffie- hellman-group-exchange-sha1 Note: First occurrence of an option takes precedence. If Include locations are enabled, used, and order of precedence is understood in your environment, the entry may be created in a file in Include location.",
+        "policy_id": "cis_ubuntu24-04",
+        "description": "Key exchange is any method in cryptography by which cryptographic keys are exchanged between two parties, allowing use of a cryptographic algorithm. If the sender and receiver wish to exchange encrypted messages, each must be equipped to encrypt messages to be sent and decrypt messages received Notes: - Kex algorithms have a higher preference the earlier they appear in the list - Some organizations may have stricter requirements for approved Key exchange algorithms - Ensure that Key exchange algorithms used are in compliance with site policy - The only Key Exchange Algorithms currently FIPS 140 approved are: o ecdh-sha2-nistp256 o ecdh-sha2-nistp384 o ecdh-sha2-nistp521 o diffie-hellman-group-exchange-sha256 o diffie-hellman-group16-sha512 o diffie-hellman-group18-sha512 o diffie-hellman-group14-sha256.",
+        "title": "Ensure sshd KexAlgorithms is configured.",
+        "rationale": "Key exchange methods that are considered weak should be removed. A key exchange method may be weak because too few bits are used, or the hashing algorithm is considered too weak. Using weak algorithms could expose connections to man-in-the-middle attacks.",
+        "command": "sshd -T",
+        "references": "https://ubuntu.com/server/docs/openssh-crypto-configuration",
+        "result": "not applicable",
+        "reason": "Invalid path or wrong permissions to run command 'sshd -T'",
+        "condition": "none",
+        "compliance": [
+          { "value": "5.1.12", "key": "cis" },
+          { "value": "14.4", "key": "cis_csc_v7" },
+          { "value": "3.10", "key": "cis_csc_v8" },
+          {
+            "value": "AC.L2-3.1.13,AC.L2-3.1.17,IA.L2-3.5.10,SC.L2-3.13.11,SC.L2-3.13.15,SC.L2-3.13.8",
+            "key": "cmmc_v2.0"
+          },
+          {
+            "value": "164.312(a)(2)(iv),164.312(e)(1),164.312(e)(2)(i),164.312(e)(2)(ii)",
+            "key": "hipaa"
+          },
+          { "value": "A.10.1.1,A.13.1.1", "key": "iso_27001-2013" },
+          { "value": "M1041", "key": "mitre_mitigations" },
+          { "value": "TA0006", "key": "mitre_tactics" },
+          { "value": "T1040,T1557", "key": "mitre_techniques" },
+          { "value": "AC-17(2),SC-8,SC-8(1)", "key": "nist_sp_800-53" },
+          { "value": "2.1.1,4.1,4.1.1,8.2.1", "key": "pci_dss_v3.2.1" },
+          { "value": "2.2.7,4.1.1,4.2.1,4.2.1.2,4.2.2,8.3.2", "key": "pci_dss_v4.0" }
+        ],
+        "rules": [
+          {
+            "rule": "c:sshd -T -> r:^kexalgorithms && r:diffie-hellman-group1-sha1|diffie-hellman-group14-sha1|diffie-hellman-group-exchange-sha1",
+            "type": "command"
+          }
+        ]
+      },
+      {
+        "id": 35652,
+        "remediation": "Edit the /etc/ssh/sshd_config file to set the LoginGraceTime parameter to 60 seconds or less above any Include entry as follows: LoginGraceTime 60 Note: First occurrence of a option takes precedence. If Include locations are enabled, used, and order of precedence is understood in your environment, the entry may be created in a file in Include location.",
+        "policy_id": "cis_ubuntu24-04",
+        "description": "The LoginGraceTime parameter specifies the time allowed for successful authentication to the SSH server. The longer the Grace period is the more open unauthenticated connections can exist. Like other session controls in this session the Grace Period should be limited to appropriate organizational limits to ensure the service is available for needed access.",
+        "file": "/etc/ssh/sshd_config",
+        "title": "Ensure sshd LoginGraceTime is configured.",
+        "rationale": "Setting the LoginGraceTime parameter to a low number will minimize the risk of successful brute force attacks to the SSH server. It will also limit the number of concurrent unauthenticated connections While the recommended setting is 60 seconds (1 Minute), set the number based on site policy.",
+        "command": "sshd -T",
+        "result": "not applicable",
+        "reason": "Invalid path or wrong permissions to run command 'sshd -T'",
+        "condition": "all",
+        "compliance": [
+          { "value": "5.1.13", "key": "cis" },
+          { "value": "M1036", "key": "mitre_mitigations" },
+          { "value": "TA0006", "key": "mitre_tactics" },
+          { "value": "T1110,T1110.001,T1110.003,T1110.004", "key": "mitre_techniques" }
+        ],
+        "rules": [
+          {
+            "rule": "c:sshd -T -> n:^\\s*logingracetime\\s*(\\d+) compare <= 60 && n:^logingracetime\\s*(\\d+) compare >= 1",
+            "type": "command"
+          },
+          {
+            "rule": "not f:/etc/ssh/sshd_config -> n:^\\s*\\t*LoginGraceTime\\s*\\t*(\\d+) compare == 0",
+            "type": "numeric"
+          },
+          {
+            "rule": "not f:/etc/ssh/sshd_config -> n:^\\s*\\t*LoginGraceTime\\s*\\t*(\\d+) compare > 60",
+            "type": "numeric"
+          }
+        ]
+      },
+      {
+        "id": 35653,
+        "remediation": "Edit the /etc/ssh/sshd_config file to set the LogLevel parameter to VERBOSE or INFO above any Include and Match entries as follows: LogLevel VERBOSE - OR - LogLevel INFO Note: First occurrence of an option takes precedence, Match set statements withstanding. If Include locations are enabled, used, and order of precedence is understood in your environment, the entry may be created in a file in Include location.",
+        "policy_id": "cis_ubuntu24-04",
+        "description": "SSH provides several logging levels with varying amounts of verbosity. The DEBUG options are specifically not recommended other than strictly for debugging SSH communications. These levels provide so much data that it is difficult to identify important security information, and may violate the privacy of users.",
+        "file": "/etc/ssh/sshd_config",
+        "title": "Ensure sshd LogLevel is configured.",
+        "rationale": "The INFO level is the basic level that only records login activity of SSH users. In many situations, such as Incident Response, it is important to determine when a particular user was active on a system. The logout record can eliminate those users who disconnected, which helps narrow the field. The VERBOSE level specifies that login and logout activity as well as the key fingerprint for any SSH key used for login will be logged. This information is important for SSH key management, especially in legacy environments.",
+        "command": "sshd -T",
+        "references": "https://www.ssh.com/ssh/sshd_config/",
+        "result": "not applicable",
+        "reason": "Invalid path or wrong permissions to run command 'sshd -T'",
+        "condition": "any",
+        "compliance": [
+          { "value": "5.1.14", "key": "cis" },
+          { "value": "6.2,6.3", "key": "cis_csc_v7" },
+          { "value": "8.2", "key": "cis_csc_v8" },
+          { "value": "AU.L2-3.3.1", "key": "cmmc_v2.0" },
+          { "value": "164.312(b)", "key": "hipaa" },
+          { "value": "A.12.4.1", "key": "iso_27001-2013" },
+          { "value": "TA0005", "key": "mitre_tactics" },
+          { "value": "T1562,T1562.006", "key": "mitre_techniques" },
+          { "value": "AU-7", "key": "nist_sp_800-53" },
+          { "value": "10.2,10.3", "key": "pci_dss_v3.2.1" },
+          {
+            "value": "10.2.1,10.2.1.1,10.2.1.2,10.2.1.3,10.2.1.4,10.2.1.5,10.2.1.6,10.2.1.7,10.2.2,5.3.4,6.4.1,6.4.2",
+            "key": "pci_dss_v4.0"
+          }
+        ],
+        "rules": [
+          { "rule": "c:sshd -T -> r:^loglevel VERBOSE|^loglevel INFO", "type": "command" },
+          {
+            "rule": "not f:/etc/ssh/sshd_config -> !r:^\\s*\\t*loglevel\\s*\\t*VERBOSE|^\\s*\\t*loglevel\\s*\\t*INFO",
+            "type": "numeric"
+          }
+        ]
+      },
+      {
+        "id": 35654,
+        "remediation": "Edit the /etc/ssh/sshd_config file and add/modify the MACs line to contain a comma separated list of the site unapproved (weak) MACs preceded with a - above any Include entries: Example: MACs -hmac-md5,hmac-md5-96,hmac-ripemd160,hmac-sha1-96,umac- 64@openssh.com,hmac-md5-etm@openssh.com,hmac-md5-96-etm@openssh.com,hmac- ripemd160-etm@openssh.com,hmac-sha1-96-etm@openssh.com,umac-64- etm@openssh.com,umac-128-etm@openssh.com - IF - CVE-2023-48795 has not been reviewed and addressed, the following etm MACs should be added to the exclude list: hmac-sha1-etm@openssh.com,hmac-sha2-256- etm@openssh.com,hmac-sha2-512-etm@openssh.com Note: First occurrence of an option takes precedence. If Include locations are enabled, used, and order of precedence is understood in your environment, the entry may be created in a file in Include location.",
+        "policy_id": "cis_ubuntu24-04",
+        "description": "This variable limits the types of MAC algorithms that SSH can use during communication. Notes: - Some organizations may have stricter requirements for approved MACs. - Ensure that MACs used are in compliance with site policy. - The only \"strong\" MACs currently FIPS 140 approved are: o HMAC-SHA1 o HMAC-SHA2-256 o HMAC-SHA2-384 o HMAC-SHA2-512.",
+        "title": "Ensure sshd MACs are configured.",
+        "rationale": "MD5 and 96-bit MAC algorithms are considered weak and have been shown to increase exploitability in SSH downgrade attacks. Weak algorithms continue to have a great deal of attention as a weak spot that can be exploited with expanded computing power. An attacker that breaks the algorithm could take advantage of a MiTM position to decrypt the SSH tunnel and capture credentials and information.",
+        "command": "sshd -T",
+        "references": "https://nvd.nist.gov/vuln/detail/CVE-2023-48795,http://www.mitls.org/pages/attacks/SLOTH",
+        "result": "not applicable",
+        "reason": "Invalid path or wrong permissions to run command 'sshd -T'",
+        "condition": "none",
+        "compliance": [
+          { "value": "5.1.15", "key": "cis" },
+          { "value": "14.4,16.5", "key": "cis_csc_v7" },
+          { "value": "3.10", "key": "cis_csc_v8" },
+          {
+            "value": "AC.L2-3.1.13,AC.L2-3.1.17,IA.L2-3.5.10,SC.L2-3.13.11,SC.L2-3.13.15,SC.L2-3.13.8",
+            "key": "cmmc_v2.0"
+          },
+          {
+            "value": "164.312(a)(2)(iv),164.312(e)(1),164.312(e)(2)(i),164.312(e)(2)(ii)",
+            "key": "hipaa"
+          },
+          { "value": "A.10.1.1,A.13.1.1", "key": "iso_27001-2013" },
+          { "value": "M1041", "key": "mitre_mitigations" },
+          { "value": "TA0006", "key": "mitre_tactics" },
+          { "value": "T1040,T1557", "key": "mitre_techniques" },
+          { "value": "AC-17(2),SC-8,SC-8(1)", "key": "nist_sp_800-53" },
+          { "value": "2.1.1,4.1,4.1.1,8.2.1", "key": "pci_dss_v3.2.1" },
+          { "value": "2.2.7,4.1.1,4.2.1,4.2.1.2,4.2.2,8.3.2", "key": "pci_dss_v4.0" }
+        ],
+        "rules": [
+          {
+            "rule": "c:sshd -T -> r:^MACs && r:hmac-md5|hmac-md5-96|hmac-ripemd160|hmac-sha1-96|umac-64@openssh.com|hmac-md5-etm@openssh.com|hmac-md5-96-etm@openssh.com|hmac-ripemd160-etm@openssh.com|hmac-sha1-96-etm@openssh.com|umac-64-etm@openssh.com|umac-128-etm@openssh.com",
+            "type": "command"
+          }
+        ]
+      }
+    ],
+    "total_affected_items": 27,
+    "total_failed_items": 0,
+    "failed_items": []
+  },
+  "message": "All selected SCA/policy information was returned",
+  "error": 0
+}

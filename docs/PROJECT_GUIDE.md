@@ -180,6 +180,8 @@ features/fim/             The File integrity page and the agent Files tab: api, 
                           change drawer with before/after and diff, Scan now, the notices
                           on what the agent can't record
 features/fim-settings/    Settings → File integrity: path lists per OS, SIEMple's defaults
+features/sca/             The agent Configuration assessment tab: policy card, checks table,
+                          check drawer (Wazuh SCA, read only)
 lib/                      permissions (can, homePathFor), roles, password, validation, errors
 types/auth.ts             Shapes returned by the API
 ```
@@ -443,21 +445,23 @@ The alert queue (section 13.12). All created by [CreateAlerts](../backend/src/in
 
 Short-lived session data stays in Redis ([cache.service.interface.ts](../backend/src/application/interfaces/services/cache.service.interface.ts)); everything that must survive a restart (links, settings, audit) is in Postgres.
 
-| Key                                        | Lifetime | Purpose                                                                             |
-| ------------------------------------------ | -------- | ----------------------------------------------------------------------------------- |
-| `refresh:<sha256(token)>`                  | 7 days   | One refresh token (only its hash)                                                   |
-| `refresh-used:<sha256(token)>`             | 7 days   | Marks a token as spent; claimed atomically                                          |
-| `refresh-family:<familyId>`                | 7 days   | One login's chain of tokens; deleting it ends that session                          |
-| `verify:email-change:<userId>`             | 10 min   | Code that confirms a new email address                                              |
-| `wazuh:api-token`                          | 14 min   | The Wazuh API token (Wazuh issues them for 15 minutes)                              |
-| `lock:pending-agent-sync`                  | 14 s     | Lets one API replica run each pending-agent sync tick                               |
-| `lock:event-partitions`                    | 55 min   | One replica maintains the event partitions each hour                                |
-| `lock:collection-baseline`                 | 50 s     | One replica checks the agents' baseline (log collection and file watching) each run |
-| `lock:alert-creation`                      | 4 s      | One replica turns new events into alerts each tick                                  |
-| `lock:alert-notifications`                 | 9 s      | One replica sends queued alert notifications each tick                              |
-| `agent-inventory:<id>:<section>[:<page>]`  | 60 s     | One answer from Wazuh's inventory for the agent detail page (never an error)        |
-| `agent-inventory:<id>:fim:<marker>:<part>` | 60 s     | One page of the agent's monitored files (the last scan is never cached)             |
-| `agent-inventory:<id>:fim-scan-marker`     | 60 s     | Set by Scan now; part of the file keys, so the list after a scan is fresh           |
+| Key                                                                                   | Lifetime | Purpose                                                                                   |
+| ------------------------------------------------------------------------------------- | -------- | ----------------------------------------------------------------------------------------- |
+| `refresh:<sha256(token)>`                                                             | 7 days   | One refresh token (only its hash)                                                         |
+| `refresh-used:<sha256(token)>`                                                        | 7 days   | Marks a token as spent; claimed atomically                                                |
+| `refresh-family:<familyId>`                                                           | 7 days   | One login's chain of tokens; deleting it ends that session                                |
+| `verify:email-change:<userId>`                                                        | 10 min   | Code that confirms a new email address                                                    |
+| `wazuh:api-token`                                                                     | 14 min   | The Wazuh API token (Wazuh issues them for 15 minutes)                                    |
+| `lock:pending-agent-sync`                                                             | 14 s     | Lets one API replica run each pending-agent sync tick                                     |
+| `lock:event-partitions`                                                               | 55 min   | One replica maintains the event partitions each hour                                      |
+| `lock:collection-baseline`                                                            | 50 s     | One replica checks the agents' baseline (log collection and file watching) each run       |
+| `lock:alert-creation`                                                                 | 4 s      | One replica turns new events into alerts each tick                                        |
+| `lock:alert-notifications`                                                            | 9 s      | One replica sends queued alert notifications each tick                                    |
+| `agent-inventory:<id>:<section>[:<page>]`                                             | 60 s     | One answer from Wazuh's inventory for the agent detail page (never an error)              |
+| `agent-inventory:<id>:fim:<marker>:<part>`                                            | 60 s     | One page of the agent's monitored files (the last scan is never cached)                   |
+| `agent-inventory:<id>:fim-scan-marker`                                                | 60 s     | Set by Scan now; part of the file keys, so the list after a scan is fresh                 |
+| `agent-inventory:<id>:sca:policies`                                                   | 60 s     | The agent's SCA policies; also how a checks page tells a missing policy from an empty one |
+| `agent-inventory:<id>:sca:checks:<policy>:<limit>:<offset>:<result>:<search>[:id<n>]` | 60 s     | One page of a policy's checks. No scan marker: SCA has no Scan now                        |
 
 If Redis is unreachable, the cache silently uses memory and the terminal says so; sessions are then lost on restart.
 
@@ -597,7 +601,7 @@ User management ([UserManagement.tsx](../frontend/src/pages/settings/UserManagem
 
 ### 13.9 Agent detail page (Agents → an agent's name)
 
-`/agents/:id` ([AgentDetailPage.tsx](../frontend/src/features/agents/pages/AgentDetailPage.tsx)) shows one agent and the inventory Wazuh's syscollector module collects on it: Overview (hardware and OS), Network, Software, Ports, Processes, and Windows updates on Windows agents. Everyone with `agents.view` can open it, and viewing isn't audited.
+`/agents/:id` ([AgentDetailPage.tsx](../frontend/src/features/agents/pages/AgentDetailPage.tsx)) shows one agent and the inventory Wazuh's syscollector module collects on it: Overview (hardware and OS), Events, Files, Configuration assessment, Network, Software, Ports, Processes, and Windows updates on Windows agents. Everyone with `agents.view` can open it, and viewing isn't audited.
 
 1. **Header** (`GET /api/agents/:id`, [get-agent.usecase.ts](../backend/src/application/use-cases/agents/get-agent.usecase.ts)): the agent from Wazuh's `/agents`, or 404. The manager's own `000` is never an agent.
 2. **One tab** (`GET /api/agents/:id/inventory/:section`, [get-agent-inventory.usecase.ts](../backend/src/application/use-cases/agents/get-agent-inventory.usecase.ts)): read live from Wazuh's `/syscollector/<id>/<section>` by [wazuh-agent-inventory.ts](../backend/src/infrastructure/integrations/wazuh/wazuh-agent-inventory.ts), whose parsers ([wazuh-syscollector.parsers.ts](../backend/src/infrastructure/integrations/wazuh/wazuh-syscollector.parsers.ts)) turn Wazuh's `" "` into null, convert process memory to bytes for each OS, and join the three network lists into one entry per interface. The real replies they're tested against, and which field each OS reports, are in [tests/fixtures/wazuh-syscollector](../backend/tests/fixtures/wazuh-syscollector/README.md).
@@ -609,6 +613,13 @@ User management ([UserManagement.tsx](../frontend/src/pages/settings/UserManagem
    - **One transaction** ([agent.repository.ts](../backend/src/infrastructure/database/repositories/agent.repository.ts)): lock the agent's `pending_agents` row if it has one, remove it from Wazuh (`DELETE /agents?agents_list=<id>&status=all&older_than=0s`), delete that row (its link and stored key go with it), set `agents.removed_at`, and write `agent.removed`. A Wazuh failure rolls it all back. Events and file changes are never touched: they stay until normal retention.
    - **Notice:** afterwards every active admin, the one who removed it included, is emailed who removed which agent, when, its IP, OS and status. Best-effort: without email settings, or when sending fails, the removal still stands and the response's `notified` says how many were emailed.
    - **Coming back:** removal doesn't uninstall the agent software. An agent installed with the install command keeps the enrollment password and registers again by itself within about a minute, as a new ID with the same name, unless it's uninstalled first. One installed from a one-time link has enrollment turned off and can't. `GET /api/agents/:id` returns `installedWithLink` (it has a `pending_agents` row) so the dialog and the email say which; see section 21.
+
+7. **Configuration assessment tab** (`GET /api/agents/:id/sca` and `GET /api/agents/:id/sca/:policyId/checks`, `agents.view`, not audited): Wazuh's SCA results for the agent, read live by [wazuh-agent-sca.ts](../backend/src/infrastructure/integrations/wazuh/wazuh-agent-sca.ts) from `/sca/<id>` and `/sca/<id>/checks/<policy>`. The real replies and every quirk found are in [tests/fixtures/wazuh-sca](../backend/tests/fixtures/wazuh-sca/README.md); the parts that matter:
+   - **Shapes:** a policy has `pass`, `fail`, `invalid` (the not-applicable count), `total_checks` and `score`; [wazuh-sca.parsers.ts](../backend/src/infrastructure/integrations/wazuh/wazuh-sca.parsers.ts) turns them into `passed`, `failed`, `notApplicable`, `total`. Wazuh's `result` is `passed`, `failed` or `not applicable` (with a space); the API calls the last one `not_applicable`. Compliance values arrive as one comma-separated string and are split; framework keys are kept exactly as Wazuh sends them, and [sca-frameworks.ts](../backend/src/domain/constants/sca-frameworks.ts) holds their display names (an unknown key is shown as it is). A row Wazuh sends in a shape the parser doesn't know is dropped and logged.
+   - **Checks:** `limit` 1 to 100 (default 50), `offset`, `result` (`passed`, `failed`, `not_applicable`), `search` (the inventory's rules; sent as Wazuh's `search`, never `q`) and `id` (one check, so a link to a check that isn't on the page can open it; sent as `q=id=<n>`, which is safe because it only takes a whole number). Sorted by id so paging is stable. Wazuh answers an unknown policy, or a `result` it doesn't know, with an empty 200 and no error, so the policy is looked up in the (cached) policy list first: a missing one is 404 `SCA_POLICY_NOT_FOUND`, an existing one with no matching checks is an empty page, and the validator refuses an unknown `result`.
+   - **States:** an unknown agent comes back as `failed_items` code 1701 inside an HTTP 200 (404 `AGENT_NOT_FOUND`). A disconnected or pending agent still returns its last results, and the tab says so; an agent that never connected shows no inventory. Error 2007 (no database) is treated as "no policies", as for syscheck; it has not been seen for SCA.
+   - **Why there is no Scan now:** Wazuh has no endpoint that starts an SCA scan. An agent scans when it starts and then every 12 hours, so the tab says results appear after that scan. The policy card shows the last scan time only: Wazuh reports the same value for the start and the end, so there is no duration. The score is passed ÷ (passed + failed), and N/A checks don't count; it is red under 50, amber from 50 to 79, green from 80 (the bands of Wazuh rules 19003 and 19004).
+   - **The tab** ([features/sca](../frontend/src/features/sca)): a policy switcher when the agent has several, the policy card, filter chips with the policy's counts, search, and a check drawer (description, rationale, remediation as preformatted text, why N/A, what it checked, compliance by framework). The chosen `policy` and the open `check` are kept in the URL next to `tab=sca`, so a link reopens the same view.
 
 ### 13.10 Agent events (Events, and an agent's Events tab)
 

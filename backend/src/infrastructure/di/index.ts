@@ -161,6 +161,10 @@ import {
 import { FimController } from '../../presentation/controllers/fim.controller.ts';
 import { WazuhAgentFim } from '../integrations/wazuh/wazuh-agent-fim.ts';
 import { CachedAgentFim } from '../integrations/wazuh/cached-agent-fim.ts';
+import type { IAgentSca } from '../../application/interfaces/services/agent-sca.interface.ts';
+import type { IScaPolicy } from '../../domain/types/agent-sca.types.ts';
+import { WazuhAgentSca } from '../integrations/wazuh/wazuh-agent-sca.ts';
+import { CachedAgentSca } from '../integrations/wazuh/cached-agent-sca.ts';
 import {
   GetAgentFimCapabilitiesUseCase,
   GetAgentFimScanUseCase,
@@ -168,6 +172,11 @@ import {
   StartAgentFimScanUseCase,
 } from '../../application/use-cases/agents/agent-fim.usecases.ts';
 import { AgentFimController } from '../../presentation/controllers/agent-fim.controller.ts';
+import {
+  ListAgentScaChecksUseCase,
+  ListAgentScaPoliciesUseCase,
+} from '../../application/use-cases/agents/agent-sca.usecases.ts';
+import { AgentScaController } from '../../presentation/controllers/agent-sca.controller.ts';
 import { TypeOrmFimSettingsRepository } from '../database/repositories/fim-settings.repository.ts';
 import { GetFimSettingsUseCase } from '../../application/use-cases/fim-settings/get-fim-settings.usecase.ts';
 import { UpdateFimSettingsUseCase } from '../../application/use-cases/fim-settings/update-fim-settings.usecase.ts';
@@ -316,6 +325,17 @@ if (!container.isBound(TYPES.AgentFim)) {
       ),
     );
 }
+if (!container.isBound(TYPES.AgentSca)) {
+  const cache = container.get<ICacheService>(TYPES.CacheService);
+  // listChecks looks the policy up through the cached reader, so a page costs one Wazuh call.
+  const sca: IAgentSca = new WazuhAgentSca(
+    wazuhApiClient(),
+    { listPolicies: (id): Promise<IScaPolicy[]> => cachedSca.listPolicies(id) },
+    logger,
+  );
+  const cachedSca: IAgentSca = new CachedAgentSca(sca, cache);
+  container.bind(TYPES.AgentSca).toConstantValue(cachedSca);
+}
 if (!container.isBound(TYPES.AgentEnrollmentConfig)) {
   container.bind<IAgentEnrollmentConfig>(TYPES.AgentEnrollmentConfig).toConstantValue({
     publicAddress: env.WAZUH_PUBLIC_ADDRESS,
@@ -413,6 +433,9 @@ container.bind(TYPES.GetAgentFimScanUseCase).to(GetAgentFimScanUseCase);
 container.bind(TYPES.StartAgentFimScanUseCase).to(StartAgentFimScanUseCase);
 container.bind(TYPES.GetAgentFimCapabilitiesUseCase).to(GetAgentFimCapabilitiesUseCase);
 container.bind(TYPES.AgentFimController).to(AgentFimController);
+container.bind(TYPES.ListAgentScaPoliciesUseCase).to(ListAgentScaPoliciesUseCase);
+container.bind(TYPES.ListAgentScaChecksUseCase).to(ListAgentScaChecksUseCase);
+container.bind(TYPES.AgentScaController).to(AgentScaController);
 container.bind(TYPES.GetFimSettingsUseCase).to(GetFimSettingsUseCase);
 container.bind(TYPES.UpdateFimSettingsUseCase).to(UpdateFimSettingsUseCase);
 container.bind(TYPES.FimSettingsController).to(FimSettingsController);
@@ -439,6 +462,7 @@ export const auditLogsController = container.get<AuditLogsController>(TYPES.Audi
 export const eventsController = container.get<EventsController>(TYPES.EventsController);
 export const fimController = container.get<FimController>(TYPES.FimController);
 export const agentFimController = container.get<AgentFimController>(TYPES.AgentFimController);
+export const agentScaController = container.get<AgentScaController>(TYPES.AgentScaController);
 export const fimSettingsController = container.get<FimSettingsController>(
   TYPES.FimSettingsController,
 );
@@ -493,6 +517,7 @@ export const di = {
   eventsController,
   fimController,
   agentFimController,
+  agentScaController,
   fimSettingsController,
   alertsController,
   alertSettingsController,

@@ -7,6 +7,7 @@ import { server } from '@/test/server.ts';
 import { AgentDetailPage } from './AgentDetailPage.tsx';
 import { makeAgent, signInAs } from '../test-fixtures.ts';
 import { makeEvent } from '@/features/events/test-fixtures.ts';
+import { makeCheck, makePolicy } from '@/features/sca/test-fixtures.ts';
 import type { IAgent } from '../types/agent.types.ts';
 import type {
   IAgentHardware,
@@ -373,6 +374,68 @@ describe('AgentDetailPage', () => {
 
     await user.selectOptions(screen.getByLabelText(/Severity/), 'critical');
     await waitFor(() => expect(eventRequests.at(-1)?.get('minLevel')).toBe('15'));
+  });
+
+  it('has a Configuration assessment tab right after Files, and loads it only when opened', async () => {
+    const user = userEvent.setup();
+    serve();
+    let scaRequests = 0;
+    server.use(
+      http.get('*/api/agents/007/sca', () => {
+        scaRequests++;
+        return ok([makePolicy()]);
+      }),
+      http.get('*/api/agents/007/sca/:policyId/checks', () =>
+        ok({
+          items: [makeCheck(100, { title: 'Ensure SSH is hardened.' })],
+          total: 1,
+          limit: 50,
+          offset: 0,
+        }),
+      ),
+    );
+    renderPage();
+    await screen.findByText('Intel(R) Core(TM) i5-1235U');
+    const names = screen.getAllByRole('tab').map((t) => t.textContent);
+    expect(names.indexOf('Configuration assessment')).toBe(names.indexOf('Files') + 1);
+    expect(scaRequests).toBe(0);
+
+    await user.click(screen.getByRole('tab', { name: 'Configuration assessment' }));
+    expect(await screen.findByText('Ensure SSH is hardened.')).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'Configuration assessment' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+    expect(scaRequests).toBe(1);
+  });
+
+  it('opens the assessment tab named in the URL, and tells a disconnected agent its results are the last ones', async () => {
+    serve({ agent: makeAgent({ status: 'disconnected' }) });
+    server.use(
+      http.get('*/api/agents/007/sca', () => ok([makePolicy()])),
+      http.get('*/api/agents/007/sca/:policyId/checks', () =>
+        ok({ items: [], total: 0, limit: 50, offset: 0 }),
+      ),
+    );
+    renderPage('/agents/007?tab=sca');
+
+    expect(await screen.findByRole('tab', { name: 'Configuration assessment' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+    expect(await screen.findByRole('heading', { name: makePolicy().name })).toBeInTheDocument();
+    expect(
+      screen
+        .getAllByRole('status')
+        .map((n) => n.textContent)
+        .join(' '),
+    ).toMatch(/results of its last scan/);
+  });
+
+  it('shows no assessment for an agent that never connected', async () => {
+    serve({ agent: makeAgent({ status: 'never_connected', lastKeepAliveAt: null }) });
+    renderPage('/agents/007?tab=sca');
+    expect(await screen.findByText('No inventory yet')).toBeInTheDocument();
   });
 
   it('falls back to the overview for a tab it does not know', async () => {

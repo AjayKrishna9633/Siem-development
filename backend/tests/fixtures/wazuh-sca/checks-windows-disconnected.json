@@ -1,0 +1,93 @@
+{
+  "data": {
+    "affected_items": [
+      {
+        "id": 26000,
+        "remediation": "To establish the recommended configuration via GP, set the following UI path to 24 or more password(s): Computer Configuration\\Policies\\Windows Settings\\Security Settings\\Account Policies\\Password Policy\\Enforce password history.",
+        "policy_id": "cis_win11_enterprise",
+        "description": "This policy setting determines the number of renewed, unique passwords that have to be associated with a user account before you can reuse an old password. The value for this policy setting must be between 0 and 24 passwords. The default value for stand-alone systems is 0 passwords, but the default setting when joined to a domain is 24 passwords. To maintain the effectiveness of this policy setting, use the Minimum password age setting to prevent users from repeatedly changing their password. The recommended state for this setting is: 24 or more password(s). Note: Password Policy settings (section 1.1) and Account Lockout Policy settings (section 1.2) must be applied via the Default Domain Policy GPO in order to be globally in effect on domain user accounts as their default behavior. If these settings are configured in another GPO, they will only affect local user accounts on the computers that receive the GPO. However, custom exceptions to the default password policy and account lockout policy rules for specific domain users and/or groups can be defined using Password Settings Objects (PSOs), which are completely separate from Group Policy and most easily configured using Active Directory Administrative Center. Note #2: As of the publication of this benchmark, Microsoft currently has a maximum limit of 24 saved passwords. For more information, please visit Enforce password history (Windows 10) - Windows security | Microsoft Docs.",
+        "title": "Ensure 'Enforce password history' is set to '24 or more password(s)'.",
+        "rationale": "The longer a user uses the same password, the greater the chance that an attacker can determine the password through brute force attacks. Also, any accounts that may have been compromised will remain exploitable for as long as the password is left unchanged. If password changes are required but password reuse is not prevented, or if users continually reuse a small number of passwords, the effectiveness of a good password policy is greatly reduced. If you specify a low number for this policy setting, users will be able to use the same small number of passwords repeatedly. If you do not also configure the Minimum password age setting, users might repeatedly change their passwords until they can reuse their original password.",
+        "command": "powershell secedit /export /cfg $env:TEMP\\secpol.cfg; Get-Content $env:TEMP\\secpol.cfg | Select-String \"PasswordHistorySize\"; Remove-Item $env:TEMP\\secpol.cfg",
+        "references": "https://www.cisecurity.org/white-papers/cis-password-policy-guide/,https://learn.microsoft.com/en-us/windows/security/threat-protection/security-policy-settings/password-policy",
+        "result": "failed",
+        "condition": "all",
+        "compliance": [
+          { "value": "1.1.1", "key": "cis" },
+          { "value": "16.2", "key": "cis_csc_v7" },
+          { "value": "5.2", "key": "cis_csc_v8" },
+          { "value": "IA.L2-3.5.7", "key": "cmmc_v2.0" },
+          { "value": "2.2.2,8.3.5,8.3.6,8.6.3", "key": "pci_dss_v4.0" },
+          { "value": "CC6.1", "key": "soc_2" }
+        ],
+        "rules": [
+          {
+            "rule": "c:powershell secedit /export /cfg $env:TEMP\\secpol.cfg; Get-Content $env:TEMP\\secpol.cfg | Select-String \"PasswordHistorySize\"; Remove-Item $env:TEMP\\secpol.cfg -> n:PasswordHistorySize = (\\d+) compare >= 24",
+            "type": "command"
+          }
+        ]
+      },
+      {
+        "id": 26001,
+        "remediation": "To establish the recommended configuration via GP, set the following UI path to 365 or fewer days, but not 0: Computer Configuration\\Policies\\Windows Settings\\Security Settings\\Account Policies\\Password Policy\\Maximum password age.",
+        "policy_id": "cis_win11_enterprise",
+        "description": "This policy setting defines how long a user can use their password before it expires. Values for this policy setting range from 0 to 999 days. If you set the value to 0, the password will never expire. Because attackers can crack passwords, the more frequently you change the password the less opportunity an attacker has to use a cracked password. However, the lower this value is set, the higher the potential for an increase in calls to help desk support due to users having to change their password or forgetting which password is current. The recommended state for this setting is 365 or fewer days, but not 0. Note: Password Policy settings (section 1.1) and Account Lockout Policy settings (section 1.2) must be applied via the Default Domain Policy GPO in order to be globally in effect on domain user accounts as their default behavior. If these settings are configured in another GPO, they will only affect local user accounts on the computers that receive the GPO. However, custom exceptions to the default password policy and account lockout policy rules for specific domain users and/or groups can be defined using Password Settings Objects (PSOs), which are completely separate from Group Policy and most easily configured using Active Directory Administrative Center.",
+        "title": "Ensure 'Maximum password age' is set to '365 or fewer days, but not 0'.",
+        "rationale": "The longer a password exists the higher the likelihood that it will be compromised by a brute force attack, by an attacker gaining general knowledge about the user, or by the user sharing the password. Configuring the Maximum password age setting to 0 so that users are never required to change their passwords is a major security risk because that allows a compromised password to be used by the malicious user for as long as the valid user has authorized access.",
+        "command": "powershell secedit /export /cfg $env:TEMP\\secpol.cfg; Get-Content $env:TEMP\\secpol.cfg | Select-String \"MaximumPasswordAge\"; Remove-Item $env:TEMP\\secpol.cfg",
+        "references": "https://www.cisecurity.org/white-papers/cis-password-policy-guide/,https://learn.microsoft.com/en-us/windows/security/threat-protection/security-policy-settings/password-policy",
+        "result": "failed",
+        "condition": "all",
+        "compliance": [
+          { "value": "1.1.2", "key": "cis" },
+          { "value": "16.10", "key": "cis_csc_v7" },
+          { "value": "5.2", "key": "cis_csc_v8" },
+          { "value": "IA.L2-3.5.7", "key": "cmmc_v2.0" },
+          { "value": "2.2.2,8.3.5,8.3.6,8.6.3", "key": "pci_dss_v4.0" },
+          { "value": "CC6.1", "key": "soc_2" }
+        ],
+        "rules": [
+          {
+            "rule": "c:powershell secedit /export /cfg $env:TEMP\\secpol.cfg; Get-Content $env:TEMP\\secpol.cfg | Select-String \"MaximumPasswordAge\"; Remove-Item $env:TEMP\\secpol.cfg -> n:MaximumPasswordAge = (\\d+) compare <= 365",
+            "type": "command"
+          },
+          {
+            "rule": "c:powershell secedit /export /cfg $env:TEMP\\secpol.cfg; Get-Content $env:TEMP\\secpol.cfg | Select-String \"MaximumPasswordAge\"; Remove-Item $env:TEMP\\secpol.cfg -> n:MaximumPasswordAge = (\\d+) compare > 0",
+            "type": "command"
+          }
+        ]
+      },
+      {
+        "id": 26002,
+        "remediation": "To establish the recommended configuration via GP, set the following UI path to 1 or more day(s): Computer Configuration\\Policies\\Windows Settings\\Security Settings\\Account Policies\\Password Policy\\Minimum password age.",
+        "policy_id": "cis_win11_enterprise",
+        "description": "This policy setting determines the number of days that you must use a password before you can change it. The range of values for this policy setting is between 1 and 999 days. (You may also set the value to 0 to allow immediate password changes.) The default value for this setting is 0 days. The recommended state for this setting is: 1 or more day(s)). Note: Password Policy settings (section 1.1) and Account Lockout Policy settings (section 1.2) must be applied via the Default Domain Policy GPO in order to be globally in effect on domain user accounts as their default behavior. If these settings are configured in another GPO, they will only affect local user accounts on the computers that receive the GPO. However, custom exceptions to the default password policy and account lockout policy rules for specific domain users and/or groups can be defined using Password Settings Objects (PSOs), which are completely separate from Group Policy and most easily configured using Active Directory Administrative Center.",
+        "title": "Ensure 'Minimum password age' is set to '1 or more day(s)'.",
+        "rationale": "Users may have favorite passwords that they like to use because they are easy to remember and they believe that their password choice is secure from compromise. Unfortunately, passwords are compromised and if an attacker is targeting a specific individual's user account, with foreknowledge of data about that user, reuse of old passwords can cause a security breach. To address password reuse a combination of security settings is required. Using this policy setting with the Enforce password history setting prevents the easy reuse of old passwords. For example, if you configure the Enforce password history setting to ensure that users cannot reuse any of their last 12 passwords, they could change their password 13 times in a few minutes and reuse the password they started with, unless you also configure the Minimum password age setting to a number that is greater than 0. You must configure this policy setting to a number that is greater than 0 for the Enforce password history setting to be effective.",
+        "command": "powershell secedit /export /cfg $env:TEMP\\secpol.cfg; Get-Content $env:TEMP\\secpol.cfg | Select-String \"MinimumPasswordAge\"; Remove-Item $env:TEMP\\secpol.cfg",
+        "references": "https://www.cisecurity.org/white-papers/cis-password-policy-guide/,https://learn.microsoft.com/en-us/windows/security/threat-protection/security-policy-settings/password-policy",
+        "result": "failed",
+        "condition": "all",
+        "compliance": [
+          { "value": "1.1.3", "key": "cis" },
+          { "value": "16.10", "key": "cis_csc_v7" },
+          { "value": "5.2", "key": "cis_csc_v8" },
+          { "value": "IA.L2-3.5.7", "key": "cmmc_v2.0" },
+          { "value": "2.2.2,8.3.5,8.3.6,8.6.3", "key": "pci_dss_v4.0" },
+          { "value": "CC6.1", "key": "soc_2" }
+        ],
+        "rules": [
+          {
+            "rule": "c:powershell secedit /export /cfg $env:TEMP\\secpol.cfg; Get-Content $env:TEMP\\secpol.cfg | Select-String \"MinimumPasswordAge\"; Remove-Item $env:TEMP\\secpol.cfg -> n:MinimumPasswordAge = (\\d+) compare >= 1",
+            "type": "command"
+          }
+        ]
+      }
+    ],
+    "total_affected_items": 482,
+    "total_failed_items": 0,
+    "failed_items": []
+  },
+  "message": "All selected SCA/policy information was returned",
+  "error": 0
+}

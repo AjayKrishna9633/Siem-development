@@ -41,6 +41,7 @@ const statusByCode: Record<AppErrorCode, number> = {
   [AppErrorCode.AGENT_NAME_TAKEN]: HttpStatusCode.CONFLICT,
   [AppErrorCode.AGENT_MANAGER_UNAVAILABLE]: HttpStatusCode.SERVICE_UNAVAILABLE,
   [AppErrorCode.AGENT_NOT_FOUND]: HttpStatusCode.NOT_FOUND,
+  [AppErrorCode.SCA_POLICY_NOT_FOUND]: HttpStatusCode.NOT_FOUND,
   [AppErrorCode.AGENT_NOT_ACTIVE]: HttpStatusCode.CONFLICT,
   [AppErrorCode.AGENT_IS_MANAGER]: HttpStatusCode.BAD_REQUEST,
   [AppErrorCode.EVENT_NOT_FOUND]: HttpStatusCode.NOT_FOUND,
