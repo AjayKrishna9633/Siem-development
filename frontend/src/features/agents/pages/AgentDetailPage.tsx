@@ -20,6 +20,7 @@ import { OverviewTab } from '../components/detail/OverviewTab.tsx';
 import { AgentDangerZone } from '../components/detail/AgentDangerZone.tsx';
 import { AgentEventsPanel } from '@/features/events';
 import { AgentFilesPanel } from '@/features/fim';
+import { AgentScaPanel } from '@/features/sca';
 import {
   HOTFIX_COLUMNS,
   PACKAGE_COLUMNS,
@@ -30,12 +31,21 @@ import { orDash } from '../utils/inventory.ts';
 import type { IAgent } from '../types/agent.types.ts';
 
 type TabKey =
-  'overview' | 'events' | 'files' | 'network' | 'software' | 'ports' | 'processes' | 'updates';
+  | 'overview'
+  | 'events'
+  | 'files'
+  | 'sca'
+  | 'network'
+  | 'software'
+  | 'ports'
+  | 'processes'
+  | 'updates';
 
 const TABS: IInventoryTab<TabKey>[] = [
   { key: 'overview', label: 'Overview' },
   { key: 'events', label: 'Events' },
   { key: 'files', label: 'Files' },
+  { key: 'sca', label: 'Configuration assessment' },
   { key: 'network', label: 'Network' },
   { key: 'software', label: 'Software' },
   { key: 'ports', label: 'Ports' },
@@ -79,6 +89,8 @@ const TabPanel: React.FC<{ agent: IAgent; tab: TabKey }> = ({ agent, tab }) => {
       return <AgentEventsPanel agentId={id} />;
     case 'files':
       return <AgentFilesPanel agentId={id} />;
+    case 'sca':
+      return <AgentScaPanel agentId={id} agentStatus={agent.status} />;
     case 'network':
       return <NetworkTab wazuhId={id} />;
     case 'software':
