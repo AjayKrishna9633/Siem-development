@@ -318,4 +318,29 @@ describe('AlertSettingsPage', () => {
     expect(within(telegram).getByText('Something odd happened')).toBeInTheDocument();
     expect(within(telegram).queryByText(/Technical detail/)).toBeNull();
   });
+
+  describe('Telegram guide', () => {
+    it('is collapsed until opened, and explains the chat id formats', async () => {
+      const user = userEvent.setup();
+      mockApi(defaults);
+      renderPage();
+      const summary = await screen.findByText('How to set up Telegram');
+      const guide = summary.closest('details')!;
+      expect(guide).not.toHaveAttribute('open');
+
+      await user.click(summary);
+      expect(guide).toHaveAttribute('open');
+      expect(within(guide).getByText(/@BotFather and send \/newbot/)).toBeInTheDocument();
+      const formats = within(guide).getByRole('list', { name: 'Chat id formats' });
+      expect(within(formats).getByText('-1001234567890')).toBeInTheDocument();
+      expect(within(formats).getByText('@channelname')).toBeInTheDocument();
+      expect(within(guide).getByText(/Do not share it/)).toBeInTheDocument();
+    });
+
+    it('says uptime alerts are set up separately', async () => {
+      mockApi(defaults);
+      renderPage();
+      expect(await screen.findByText(/Saving here does not set them up/)).toBeInTheDocument();
+    });
+  });
 });

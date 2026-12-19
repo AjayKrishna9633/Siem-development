@@ -12,6 +12,8 @@ import { alertSettingsService } from '../api/alertSettingsApi.ts';
 import type { IAlertSettings, IAlertSettingsInput } from '../types/alertSettings.types.ts';
 import { MAX_RECIPIENTS, parseRecipients, recipientProblem } from '../utils/recipients.ts';
 import { NOTIFY_SEVERITY_OPTIONS } from '../constants/notifySeverity.ts';
+import { TELEGRAM_CHAT_ID_HINT } from '../constants/telegramGuide.ts';
+import { TelegramSetupGuide } from './TelegramSetupGuide.tsx';
 
 interface IAlertSettingsFormProps {
   settings: IAlertSettings;
@@ -250,10 +252,7 @@ export const AlertSettingsForm: React.FC<IAlertSettingsFormProps> = ({
               From @BotFather. Stored encrypted and never shown again.
             </span>
           </div>
-          <Field
-            label="Chat id"
-            hint="A numeric id (groups start with -100) or a public channel's @username."
-          >
+          <Field label="Chat id" hint={TELEGRAM_CHAT_ID_HINT}>
             <Input
               value={chatId}
               onChange={(e) => setChatId(e.target.value)}
@@ -262,6 +261,7 @@ export const AlertSettingsForm: React.FC<IAlertSettingsFormProps> = ({
             />
           </Field>
         </div>
+        <TelegramSetupGuide />
         {telegramEnabled && (!tokenWillBeSet || !chatId.trim()) && (
           <p className="text-xs text-high">Telegram needs both a bot token and a chat id.</p>
         )}
