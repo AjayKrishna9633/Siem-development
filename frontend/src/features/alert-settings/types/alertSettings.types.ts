@@ -54,6 +54,14 @@ export type AlertChannel = 'email' | 'telegram';
 
 export type AlertChannelHealth = 'off' | 'no_data' | 'working' | 'degraded' | 'failing';
 
+// The newest test notification to a channel.
+export interface IAlertChannelTest {
+  ok: boolean;
+  at: string;
+  error: string | null;
+  explanation: IDeliveryErrorExplanation | null;
+}
+
 export interface IAlertChannelDelivery {
   channel: AlertChannel;
   health: AlertChannelHealth;
@@ -64,6 +72,7 @@ export interface IAlertChannelDelivery {
   lastFailedAt: string | null;
   lastError: string | null;
   explanation: IDeliveryErrorExplanation | null;
+  lastTest: IAlertChannelTest | null;
 }
 
 export interface IAlertDeliveryFailure {
@@ -92,6 +101,13 @@ export interface ITelegramChat {
 // An answer from Telegram that says no is still an answer, with the reason.
 export interface ITelegramChatLookup {
   chats: ITelegramChat[];
+  error: string | null;
+  explanation: IDeliveryErrorExplanation | null;
+}
+// Whether Telegram accepts the saved token. A refusal is an answer, with its reason.
+export interface ITelegramTokenCheck {
+  ok: boolean;
+  username: string | null;
   error: string | null;
   explanation: IDeliveryErrorExplanation | null;
 }

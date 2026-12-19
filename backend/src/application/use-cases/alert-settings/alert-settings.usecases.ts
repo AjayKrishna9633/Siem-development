@@ -1,5 +1,6 @@
 import { injectable, inject } from 'inversify';
 import TYPES from '../../../domain/constants/types.ts';
+import type { IAlertChannelCheckRepository } from '../../interfaces/repositories/alert-channel-check.repository.interface.ts';
 import type { IAlertSettingsRepository } from '../../interfaces/repositories/alert-settings.repository.interface.ts';
 import type { ISystemSettingsRepository } from '../../interfaces/repositories/system-settings.repository.interface.ts';
 import type { ISecretCipher } from '../../interfaces/services/secret-cipher.service.interface.ts';
@@ -169,6 +170,8 @@ export class TestAlertNotificationUseCase implements ITestAlertNotificationUseCa
     @inject(TYPES.AlertSettingsRepository) private readonly _settings: IAlertSettingsRepository,
     @inject(TYPES.SystemSettingsRepository) private readonly _system: ISystemSettingsRepository,
     @inject(TYPES.AlertNotifier) private readonly _notifier: IAlertNotifier,
+    @inject(TYPES.AlertChannelCheckRepository)
+    private readonly _checks: IAlertChannelCheckRepository,
     @inject(TYPES.AuditService) private readonly _audit: IAuditService,
   ) {}
 
@@ -214,6 +217,9 @@ export class TestAlertNotificationUseCase implements ITestAlertNotificationUseCa
         });
       }
     }
+
+    // So the delivery status sees a channel that was failing work again, or a working one fail.
+    await this._checks.record(results.map(({ channel, ok, error }) => ({ channel, ok, error })));
 
     await this._audit.record({
       action: AuditAction.ALERT_NOTIFICATION_TEST,

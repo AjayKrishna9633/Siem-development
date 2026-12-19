@@ -6,7 +6,11 @@ import { http, HttpResponse } from 'msw';
 import { Toaster } from 'sonner';
 import { server } from '@/test/server.ts';
 import { AlertSettingsPage } from './AlertSettingsPage.tsx';
-import type { IAlertDeliveryStatus, IAlertSettings } from '../types/alertSettings.types.ts';
+import type {
+  IAlertChannelTest as IAlertChannelTestResult,
+  IAlertDeliveryStatus,
+  IAlertSettings,
+} from '../types/alertSettings.types.ts';
 
 const ok = <T,>(data: T) => HttpResponse.json({ statusCode: 200, message: 'ok', data });
 
@@ -55,6 +59,7 @@ const quietDelivery: IAlertDeliveryStatus = {
       lastFailedAt: null,
       lastError: null,
       explanation: null,
+      lastTest: null,
     },
     {
       channel: 'telegram',
@@ -66,6 +71,7 @@ const quietDelivery: IAlertDeliveryStatus = {
       lastFailedAt: null,
       lastError: null,
       explanation: null,
+      lastTest: null,
     },
   ],
   failures: [],
@@ -85,6 +91,7 @@ const failingDelivery: IAlertDeliveryStatus = {
       lastFailedAt: '2026-12-01T09:00:00.000Z',
       lastError: 'Telegram refused the message (HTTP 400: Bad Request: chat not found)',
       explanation: CHAT_NOT_FOUND,
+      lastTest: null,
     },
   ],
   failures: [
@@ -329,7 +336,11 @@ describe('AlertSettingsPage', () => {
       ...failingDelivery,
       channels: [
         quietDelivery.channels[0]!,
-        { ...failingDelivery.channels[1]!, explanation: null, lastError: 'Something odd happened' },
+        {
+          ...failingDelivery.channels[1]!,
+          explanation: null,
+          lastError: 'Something odd happened',
+        },
       ],
     };
     mockApi(withTelegram, { delivery: unknown });
@@ -337,6 +348,83 @@ describe('AlertSettingsPage', () => {
     const telegram = await screen.findByRole('listitem', { name: 'Telegram' });
     expect(within(telegram).getByText('Something odd happened')).toBeInTheDocument();
     expect(within(telegram).queryByText(/Technical detail/)).toBeNull();
+  });
+
+  describe('last test', () => {
+    const withTest = (lastTest: IAlertChannelTestResult | null): IAlertDeliveryStatus => ({
+      ...quietDelivery,
+      channels: [quietDelivery.channels[0]!, { ...quietDelivery.channels[1]!, lastTest }],
+    });
+
+    it('shows a test that went through', async () => {
+      mockApi(withTelegram, {
+        delivery: withTest({
+          ok: true,
+          at: '2026-12-01T09:00:00.000Z',
+          error: null,
+          explanation: null,
+        }),
+      });
+      renderPage();
+      const telegram = await screen.findByRole('listitem', { name: 'Telegram' });
+      expect(within(telegram).getByText(/Last test:/)).toBeInTheDocument();
+      expect(within(telegram).getByText('sent')).toBeInTheDocument();
+    });
+
+    it('shows a failed test with its plain cause', async () => {
+      mockApi(withTelegram, {
+        delivery: withTest({
+          ok: false,
+          at: '2026-12-01T09:00:00.000Z',
+          error: 'Telegram refused the message (HTTP 400: Bad Request: chat not found)',
+          explanation: CHAT_NOT_FOUND,
+        }),
+      });
+      renderPage();
+      const telegram = await screen.findByRole('listitem', { name: 'Telegram' });
+      expect(within(telegram).getByText('failed')).toBeInTheDocument();
+      expect(within(telegram).getByText('Chat not found')).toBeInTheDocument();
+    });
+  });
+
+  describe('Check now', () => {
+    const check = (body: unknown) =>
+      server.use(http.post('*/api/settings/alerts/telegram/check', () => ok(body)));
+
+    it('names the bot Telegram confirms', async () => {
+      const user = userEvent.setup();
+      mockApi({ ...withTelegram, telegramBotUsername: null });
+      check({ ok: true, username: 'acme_bot', error: null, explanation: null });
+      renderPage();
+      expect(await screen.findByText(/Not checked with Telegram/)).toBeInTheDocument();
+      await user.click(screen.getByRole('button', { name: 'Check now' }));
+      expect(await screen.findByText('Bot: @acme_bot')).toBeInTheDocument();
+    });
+
+    it('says why when Telegram rejects the token, and keeps the known bot', async () => {
+      const user = userEvent.setup();
+      mockApi(withTelegram);
+      check({
+        ok: false,
+        username: null,
+        error: 'Telegram refused the request (HTTP 401: Unauthorized)',
+        explanation: {
+          cause: 'Telegram rejected the bot token',
+          hint: 'The token is wrong or was revoked. Copy the current token from @BotFather and replace it.',
+        },
+      });
+      renderPage();
+      await user.click(await screen.findByRole('button', { name: 'Check now' }));
+      expect(await screen.findByText('Telegram rejected the bot token')).toBeInTheDocument();
+      expect(screen.getByText('Bot: @acme_bot')).toBeInTheDocument();
+    });
+
+    it('is not offered while a new token is being typed', async () => {
+      mockApi(defaults);
+      renderPage();
+      await screen.findByLabelText('Bot token');
+      expect(screen.queryByRole('button', { name: 'Check now' })).toBeNull();
+    });
   });
 
   describe('saved bot', () => {

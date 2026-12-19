@@ -47,6 +47,7 @@ export enum AuditAction {
   ALERT_SETTINGS_CHANGED = 'alert.settings.changed',
   ALERT_NOTIFICATION_TEST = 'alert.settings.notification_test',
   ALERT_TELEGRAM_CHAT_LOOKUP = 'alert.settings.telegram_chat_lookup',
+  ALERT_TELEGRAM_TOKEN_CHECK = 'alert.settings.telegram_token_check',
 }
 
 export enum AuditTargetType {

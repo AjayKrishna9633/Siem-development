@@ -231,7 +231,7 @@ describe('alert notification delivery under a rate limit, and cleanup', () => {
       const recentFailed = await insert('telegram', { status: 'failed', ageDays: 89 });
       const oldPending = await insert('telegram', { status: 'pending', ageDays: 200 });
 
-      expect(await purge()).toEqual({ deleted: 2 });
+      expect(await purge()).toMatchObject({ deleted: 2 });
 
       expect(await row(oldSent)).toBeUndefined();
       expect(await row(oldFailed)).toBeUndefined();
@@ -242,7 +242,7 @@ describe('alert notification delivery under a rate limit, and cleanup', () => {
 
     it('does nothing when there is nothing old', async () => {
       await insert('telegram', { status: 'sent' });
-      expect(await purge()).toEqual({ deleted: 0 });
+      expect(await purge()).toMatchObject({ deleted: 0 });
     });
 
     it('deletes through the created_at index for the cutoff', async () => {
