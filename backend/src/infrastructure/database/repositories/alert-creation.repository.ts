@@ -14,19 +14,9 @@ import {
   EVENT_TIME_TEXT,
   OPEN_ALERT_SQL,
 } from '../queries/alert-creation.query.ts';
+import type { ICandidateRow } from '../rows/alert-candidate.row.ts';
 
 export const ALERT_CURSOR_SOURCE = 'wazuh-events';
-
-interface ICandidateRow {
-  id: string;
-  event_time: string;
-  rule_id: string;
-  rule_level: number;
-  rule_description: string | null;
-  agent_id: string;
-  agent_name: string | null;
-  mitre_ids: string[];
-}
 
 const toCandidate = (r: ICandidateRow): IAlertCandidateEvent => ({
   id: r.id,
