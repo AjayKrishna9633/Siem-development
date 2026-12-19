@@ -9,6 +9,7 @@ import type {
   IAlertNote,
   IAlertPatch,
   IAlertSummary,
+  ILifecycleNotice,
 } from '../../types/use-case/alert.types.ts';
 
 export interface INewAlertNote {
@@ -34,12 +35,14 @@ export interface IAlertRepository {
     limit: number,
   ): Promise<IAlertEventLink[]>;
   findHistory(alertId: string, limit: number): Promise<IAlertHistoryEntry[]>;
-  // Applies the patch only at this version and writes the audit row in the same transaction.
+  // Applies the patch only at this version and writes the audit row, and queues the notice,
+  // in the same transaction. A change that doesn't apply queues nothing.
   update(
     id: string,
     expectedVersion: number,
     patch: IAlertPatch,
     audit: (after: IAlert) => IAuditRecord,
+    notice?: ILifecycleNotice,
   ): Promise<IAlert | null>;
   // guard runs with the alert locked and throws to refuse; null if the alert is missing.
   addNote(

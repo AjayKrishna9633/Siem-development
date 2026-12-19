@@ -17,6 +17,7 @@ import type {
   IAlertNote,
   IAlertPatch,
   IAlertSummary,
+  ILifecycleNotice,
 } from '../../../application/types/use-case/alert.types.ts';
 import { AlertSeverity } from '../../../domain/enums/AlertSeverity.ts';
 import type { AlertSource } from '../../../domain/enums/AlertSource.ts';
@@ -83,6 +84,12 @@ const findAlert = async (db: DataSource | EntityManager, id: string): Promise<IA
   );
   return row ? toAlert(row) : null;
 };
+
+// One row per channel for something that happened to an alert. $1 alert, $2 channels, $3 event,
+// $4 who did it. It doesn't touch notified_at, which only the cooldown on new alerts reads.
+export const QUEUE_LIFECYCLE_NOTICE_SQL = `
+  INSERT INTO alert_notifications (alert_id, channel, event, context)
+  SELECT $1, unnest($2::text[]), $3, $4::jsonb`;
 
 @injectable()
 export class PostgresAlertRepository implements IAlertRepository {
@@ -173,6 +180,7 @@ export class PostgresAlertRepository implements IAlertRepository {
     expectedVersion: number,
     patch: IAlertPatch,
     audit: (after: IAlert) => IAuditRecord,
+    notice?: ILifecycleNotice,
   ): Promise<IAlert | null> {
     const sets: string[] = [];
     const params: unknown[] = [id, expectedVersion];
@@ -199,6 +207,14 @@ export class PostgresAlertRepository implements IAlertRepository {
       const after = await findAlert(manager, id);
       if (!after) return null;
       await insertAuditRecord(manager, audit(after));
+      if (notice && notice.channels.length > 0) {
+        await manager.query(QUEUE_LIFECYCLE_NOTICE_SQL, [
+          id,
+          [...notice.channels],
+          notice.event,
+          JSON.stringify(notice.context),
+        ]);
+      }
       return after;
     });
   }

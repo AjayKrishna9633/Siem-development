@@ -1,6 +1,7 @@
 import { injectable, inject } from 'inversify';
 import TYPES from '../../../domain/constants/types.ts';
 import type { IAlertRepository } from '../../interfaces/repositories/alert.repository.interface.ts';
+import type { IAlertSettingsRepository } from '../../interfaces/repositories/alert-settings.repository.interface.ts';
 import type { IUserRepository } from '../../interfaces/repositories/user.repository.interface.ts';
 import type { IAuditService } from '../../interfaces/services/audit.service.interface.ts';
 import type { IAlert, IAlertNote } from '../../types/use-case/alert.types.ts';
@@ -28,6 +29,8 @@ import {
   canTransition,
   isClosedStatus,
 } from '../../../domain/policies/alert-transitions.policy.ts';
+import { statusChangeEvent } from '../../../domain/policies/alert-notification.policy.ts';
+import { planLifecycleNotice } from './alert-lifecycle-notice.ts';
 import type { AuditMetadata } from '../../../domain/types/audit.types.ts';
 import { assertPermission } from '../shared/access.ts';
 import {
@@ -57,6 +60,8 @@ const auditFor = (
 export class ChangeAlertStatusUseCase implements IChangeAlertStatusUseCase {
   constructor(
     @inject(TYPES.AlertRepository) private readonly _alerts: IAlertRepository,
+    @inject(TYPES.AlertSettingsRepository) private readonly _settings: IAlertSettingsRepository,
+    @inject(TYPES.UserRepository) private readonly _users: IUserRepository,
     @inject(TYPES.AuditService) private readonly _audit: IAuditService,
   ) {}
 
@@ -71,6 +76,13 @@ export class ChangeAlertStatusUseCase implements IChangeAlertStatusUseCase {
         ErrorMessage.ALERT_TRANSITION_NOT_ALLOWED,
       );
     }
+    const notice = await planLifecycleNotice(
+      { settings: this._settings, users: this._users },
+      statusChangeEvent(alert.status, input.status),
+      alert,
+      input.actor,
+      { status: input.status },
+    );
     const saved = await this._alerts.update(
       alert.id,
       input.version,
@@ -81,6 +93,7 @@ export class ChangeAlertStatusUseCase implements IChangeAlertStatusUseCase {
           after: { status: after.status },
           version: after.version,
         }),
+      notice,
     );
     if (!saved) throw alertChangedElsewhere();
     return saved;
@@ -92,6 +105,7 @@ export class AssignAlertUseCase implements IAssignAlertUseCase {
   constructor(
     @inject(TYPES.AlertRepository) private readonly _alerts: IAlertRepository,
     @inject(TYPES.UserRepository) private readonly _users: IUserRepository,
+    @inject(TYPES.AlertSettingsRepository) private readonly _settings: IAlertSettingsRepository,
     @inject(TYPES.AuditService) private readonly _audit: IAuditService,
   ) {}
 
@@ -115,6 +129,14 @@ export class AssignAlertUseCase implements IAssignAlertUseCase {
       assigneeName = user.displayName;
     }
 
+    // Taking someone off an alert isn't announced.
+    const notice = await planLifecycleNotice(
+      { settings: this._settings, users: this._users },
+      input.assigneeId === null ? null : 'assigned',
+      alert,
+      input.actor,
+      { assigneeName },
+    );
     const saved = await this._alerts.update(
       alert.id,
       input.version,
@@ -128,6 +150,7 @@ export class AssignAlertUseCase implements IAssignAlertUseCase {
           after: { assigneeId: input.assigneeId, assigneeName },
           version: after.version,
         }),
+      notice,
     );
     if (!saved) throw alertChangedElsewhere();
     return saved;
@@ -139,6 +162,8 @@ export class AssignAlertUseCase implements IAssignAlertUseCase {
 export class EscalateAlertUseCase implements IEscalateAlertUseCase {
   constructor(
     @inject(TYPES.AlertRepository) private readonly _alerts: IAlertRepository,
+    @inject(TYPES.AlertSettingsRepository) private readonly _settings: IAlertSettingsRepository,
+    @inject(TYPES.UserRepository) private readonly _users: IUserRepository,
     @inject(TYPES.AuditService) private readonly _audit: IAuditService,
   ) {}
 
@@ -156,13 +181,24 @@ export class EscalateAlertUseCase implements IEscalateAlertUseCase {
     if (isClosedStatus(alert.status)) {
       throw new AppError(AppErrorCode.ALERT_NOT_OPEN, ErrorMessage.ALERT_NOT_OPEN);
     }
-    const saved = await this._alerts.update(alert.id, input.version, { escalated: true }, (after) =>
-      auditFor(this._audit, AuditAction.ALERT_ESCALATED, after, {
-        before: { escalated: false },
-        after: { escalated: true },
-        status: after.status,
-        version: after.version,
-      }),
+    const notice = await planLifecycleNotice(
+      { settings: this._settings, users: this._users },
+      'escalated',
+      alert,
+      input.actor,
+    );
+    const saved = await this._alerts.update(
+      alert.id,
+      input.version,
+      { escalated: true },
+      (after) =>
+        auditFor(this._audit, AuditAction.ALERT_ESCALATED, after, {
+          before: { escalated: false },
+          after: { escalated: true },
+          status: after.status,
+          version: after.version,
+        }),
+      notice,
     );
     if (!saved) throw alertChangedElsewhere();
     return saved;

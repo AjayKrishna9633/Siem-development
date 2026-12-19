@@ -160,6 +160,8 @@ export class TestAlertNotificationUseCase implements ITestAlertNotificationUseCa
     const baseUrl = (await this._system.get()).baseUrl;
     const notice = {
       alertId: 'test',
+      event: 'created' as const,
+      context: null,
       severity: AlertSeverity.HIGH,
       ruleId: 'test',
       ruleLevel: 12,

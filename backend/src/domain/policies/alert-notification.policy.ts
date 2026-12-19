@@ -1,5 +1,12 @@
 import { AlertSeverity } from '../enums/AlertSeverity.ts';
-import type { AlertChannel, AlertChannelHealth, IAlertSettings } from '../types/alert.types.ts';
+import { isClosedStatus } from './alert-transitions.policy.ts';
+import type { AlertStatus } from '../enums/AlertStatus.ts';
+import type {
+  AlertChannel,
+  AlertChannelHealth,
+  AlertLifecycleEvent,
+  IAlertSettings,
+} from '../types/alert.types.ts';
 
 const SEVERITY_ORDER: readonly AlertSeverity[] = [
   AlertSeverity.LOW,
@@ -26,6 +33,25 @@ export const nextAttemptAt = (attempts: number, now: Date): Date | null => {
   const minutes = NOTIFY_RETRY_MINUTES[attempts - 1];
   return minutes === undefined ? null : new Date(now.getTime() + minutes * 60_000);
 };
+
+// Moving into a closed status closes the alert; leaving one reopens it. Open to open is routine.
+export const statusChangeEvent = (
+  from: AlertStatus,
+  to: AlertStatus,
+): AlertLifecycleEvent | null => {
+  if (isClosedStatus(from) === isClosedStatus(to)) return null;
+  return isClosedStatus(to) ? 'closed' : 'reopened';
+};
+
+// Escalating is a deliberate human act, so it is announced whatever the severity.
+// The other events follow "Notify from", so a quiet alert stays quiet.
+export const isLifecycleNotified = (
+  event: AlertLifecycleEvent,
+  severity: AlertSeverity,
+  settings: IAlertSettings,
+): boolean =>
+  settings.notifyEvents.includes(event) &&
+  (event === 'escalated' || isNotifiedSeverity(severity, settings.notifyMinSeverity));
 
 export const enabledChannels = (settings: IAlertSettings): AlertChannel[] => {
   const channels: AlertChannel[] = [];

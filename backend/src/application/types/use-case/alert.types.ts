@@ -2,6 +2,8 @@ import type { AlertSeverity } from '../../../domain/enums/AlertSeverity.ts';
 import type { AlertSource } from '../../../domain/enums/AlertSource.ts';
 import type { AlertStatus } from '../../../domain/enums/AlertStatus.ts';
 import type { AuditMetadata } from '../../../domain/types/audit.types.ts';
+import type { AlertChannel, AlertLifecycleEvent } from '../../../domain/types/alert.types.ts';
+import type { IAlertNoticeContext } from './alert-settings.types.ts';
 import type { ISecurityEvent } from './event.types.ts';
 
 export interface IAlertCreationResult {
@@ -117,6 +119,13 @@ export interface IAlertAssignee {
   name: string;
   role: string;
   canWorkEscalated: boolean;
+}
+
+// A notification to queue with a change, in the same transaction.
+export interface ILifecycleNotice {
+  event: AlertLifecycleEvent;
+  channels: readonly AlertChannel[];
+  context: IAlertNoticeContext;
 }
 
 export interface IAlertPatch {

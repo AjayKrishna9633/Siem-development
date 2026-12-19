@@ -1,6 +1,8 @@
 import type {
   AlertChannel,
   AlertChannelHealth,
+  AlertLifecycleEvent,
+  AlertNotificationEvent,
   IDeliveryErrorExplanation,
 } from '../../../domain/types/alert.types.ts';
 import type { AlertSeverity } from '../../../domain/enums/AlertSeverity.ts';
@@ -11,6 +13,7 @@ export interface IAlertSettingsUpdate {
   groupWindowMinutes: number;
   notifyCooldownMinutes: number;
   notifyMinSeverity: AlertSeverity;
+  notifyEvents: AlertLifecycleEvent[];
   emailEnabled: boolean;
   emailRecipients: string[];
   telegramEnabled: boolean;
@@ -34,9 +37,19 @@ export interface IAlertChannelTestResult {
   explanation: IDeliveryErrorExplanation | null;
 }
 
+// Who did it, for a notice about something that happened after creation.
+export interface IAlertNoticeContext {
+  actorName: string | null;
+  assigneeName: string | null;
+  // The status the alert was moved to.
+  status: string | null;
+}
+
 // What a notification says about its alert.
 export interface IAlertNotice {
   alertId: string;
+  event: AlertNotificationEvent;
+  context: IAlertNoticeContext | null;
   severity: AlertSeverity;
   ruleId: string;
   ruleLevel: number;
