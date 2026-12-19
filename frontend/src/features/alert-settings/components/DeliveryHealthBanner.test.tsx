@@ -16,6 +16,7 @@ const channel = (patch: Partial<IAlertChannelDelivery>): IAlertChannelDelivery =
   lastFailedAt: null,
   lastError: null,
   explanation: null,
+  lastTest: null,
   ...patch,
 });
 
@@ -42,7 +43,7 @@ describe('DeliveryHealthBanner', () => {
     respond([channel({ health: 'failing' }), channel({ channel: 'email', health: 'off' })]);
     renderBanner();
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Telegram alert notifications are not being delivered.',
+      'Telegram alert notifications are not being delivered. Send a test notification once it is fixed.',
     );
     expect(screen.getByRole('link', { name: 'Open alert settings' })).toHaveAttribute(
       'href',

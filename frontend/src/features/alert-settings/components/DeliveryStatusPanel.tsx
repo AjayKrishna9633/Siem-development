@@ -6,7 +6,12 @@ import { StatusBadge } from '@/components/ui/Badge.tsx';
 import { Table, THead, Th, Tr, Td } from '@/components/ui/Table.tsx';
 import { TableStatusRow } from '@/components/common/TableStatusRow.tsx';
 import { RelativeTime } from '@/components/common/RelativeTime.tsx';
-import { CHANNEL_LABELS, HEALTH_LABELS, HEALTH_TONES } from '../constants/delivery.ts';
+import {
+  CHANNEL_LABELS,
+  HEALTH_LABELS,
+  HEALTH_TONES,
+  LAST_TEST_LABEL,
+} from '../constants/delivery.ts';
 import { DeliveryErrorText } from './DeliveryErrorText.tsx';
 import type { IAlertChannelDelivery, IAlertDeliveryStatus } from '../types/alertSettings.types.ts';
 
@@ -43,6 +48,21 @@ const ChannelCard: React.FC<{ delivery: IAlertChannelDelivery }> = ({ delivery }
         {delivery.lastSentAt ? <RelativeTime value={delivery.lastSentAt} /> : 'Never'}
       </Stat>
     </dl>
+    {delivery.lastTest && (
+      <div className="text-xs text-muted">
+        <span>{LAST_TEST_LABEL}: </span>
+        <span className={delivery.lastTest.ok ? 'text-success' : 'text-high'}>
+          {delivery.lastTest.ok ? 'sent' : 'failed'}
+        </span>{' '}
+        <RelativeTime value={delivery.lastTest.at} />
+        {!delivery.lastTest.ok && (
+          <DeliveryErrorText
+            error={delivery.lastTest.error}
+            explanation={delivery.lastTest.explanation}
+          />
+        )}
+      </div>
+    )}
     {delivery.health === 'failing' && (
       <DeliveryErrorText error={delivery.lastError} explanation={delivery.explanation} />
     )}
