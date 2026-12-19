@@ -13,3 +13,22 @@ export interface IDueRow {
   mitre_ids: string[];
   first_seen: string;
 }
+
+export interface IDeliveryTotalsRow {
+  channel: string;
+  sent: string;
+  failed: string;
+  retrying: string;
+  last_sent_at: Date | null;
+  last_failed_at: Date | null;
+  last_error: string | null;
+}
+
+export interface IFailureRow {
+  id: string;
+  alert_id: string;
+  channel: string;
+  attempts: number;
+  failed_at: Date;
+  last_error: string | null;
+}

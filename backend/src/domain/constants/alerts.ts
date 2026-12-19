@@ -39,6 +39,12 @@ export const ALERT_NOTIFY = {
   TELEGRAM_MAX_LENGTH: 4096,
 } as const;
 
+// Delivery status looks back this far, and lists at most this many failures.
+export const ALERT_DELIVERY = {
+  WINDOW_HOURS: 24,
+  FAILURE_LIMIT: 20,
+} as const;
+
 export const OPEN_ALERT_STATUSES: readonly AlertStatus[] = [
   AlertStatus.NEW,
   AlertStatus.ACKNOWLEDGED,

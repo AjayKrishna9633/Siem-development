@@ -1,11 +1,17 @@
 import { injectable, inject } from 'inversify';
 import type { DataSource } from 'typeorm';
 import TYPES from '../../../domain/constants/types.ts';
-import type { IAlertNotificationRepository } from '../../../application/interfaces/repositories/alert-notification.repository.interface.ts';
-import type { IDueAlertNotification } from '../../../application/types/use-case/alert-settings.types.ts';
+import type {
+  IAlertNotificationRepository,
+  IChannelDeliveryTotals,
+} from '../../../application/interfaces/repositories/alert-notification.repository.interface.ts';
+import type {
+  IAlertDeliveryFailure,
+  IDueAlertNotification,
+} from '../../../application/types/use-case/alert-settings.types.ts';
 import type { AlertSeverity } from '../../../domain/enums/AlertSeverity.ts';
 import type { AlertChannel } from '../../../domain/types/alert.types.ts';
-import type { IDueRow } from '../rows/alert-notification.row.ts';
+import type { IDeliveryTotalsRow, IDueRow, IFailureRow } from '../rows/alert-notification.row.ts';
 
 // IDX_alert_notifications_due. $1 batch size, $2 lease minutes.
 export const CLAIM_DUE_NOTIFICATIONS_SQL = `
@@ -21,6 +27,31 @@ export const CLAIM_DUE_NOTIFICATIONS_SQL = `
 RETURNING n.id, n.channel, n.attempts, a.id AS alert_id, a.severity, a.rule_id, a.rule_level,
           a.rule_description, a.agent_id, a.agent_name, a.count, a.mitre_ids,
           to_char(a.first_seen AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS first_seen`;
+
+// IDX_alert_notifications_created. $1 the start of the window.
+// Retrying means a failed attempt is recorded and the row is still pending.
+export const DELIVERY_TOTALS_SQL = `
+  SELECT n.channel,
+         count(*) FILTER (WHERE n.status = 'sent') AS sent,
+         count(*) FILTER (WHERE n.status = 'failed') AS failed,
+         count(*) FILTER (WHERE n.status = 'pending' AND n.last_error IS NOT NULL) AS retrying,
+         max(n.sent_at) AS last_sent_at,
+         max(COALESCE(n.failed_at, n.created_at)) FILTER (WHERE n.status = 'failed')
+           AS last_failed_at,
+         (SELECT f.last_error FROM alert_notifications f
+           WHERE f.channel = n.channel AND f.status = 'failed' AND f.created_at >= $1
+           ORDER BY COALESCE(f.failed_at, f.created_at) DESC LIMIT 1) AS last_error
+    FROM alert_notifications n
+   WHERE n.created_at >= $1
+   GROUP BY n.channel`;
+
+// IDX_alert_notifications_failed. $1 the start of the window, $2 how many.
+export const RECENT_FAILURES_SQL = `
+  SELECT id, alert_id, channel, attempts, COALESCE(failed_at, created_at) AS failed_at, last_error
+    FROM alert_notifications
+   WHERE status = 'failed' AND created_at >= $1
+   ORDER BY COALESCE(failed_at, created_at) DESC
+   LIMIT $2`;
 
 @injectable()
 export class PostgresAlertNotificationRepository implements IAlertNotificationRepository {
@@ -68,8 +99,33 @@ export class PostgresAlertNotificationRepository implements IAlertNotificationRe
 
   async markFailed(id: string, error: string): Promise<void> {
     await this._db.query(
-      `UPDATE alert_notifications SET status = 'failed', last_error = $2 WHERE id = $1`,
+      `UPDATE alert_notifications SET status = 'failed', last_error = $2, failed_at = now() WHERE id = $1`,
       [id, error],
     );
+  }
+
+  async deliveryTotals(since: Date): Promise<IChannelDeliveryTotals[]> {
+    const rows = await this._db.query<IDeliveryTotalsRow[]>(DELIVERY_TOTALS_SQL, [since]);
+    return rows.map((r) => ({
+      channel: r.channel as AlertChannel,
+      sent: Number(r.sent),
+      failed: Number(r.failed),
+      retrying: Number(r.retrying),
+      lastSentAt: r.last_sent_at,
+      lastFailedAt: r.last_failed_at,
+      lastError: r.last_error,
+    }));
+  }
+
+  async recentFailures(since: Date, limit: number): Promise<IAlertDeliveryFailure[]> {
+    const rows = await this._db.query<IFailureRow[]>(RECENT_FAILURES_SQL, [since, limit]);
+    return rows.map((r) => ({
+      id: r.id,
+      alertId: r.alert_id,
+      channel: r.channel as AlertChannel,
+      attempts: r.attempts,
+      failedAt: r.failed_at.toISOString(),
+      error: r.last_error,
+    }));
   }
 }

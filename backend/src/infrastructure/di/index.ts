@@ -142,6 +142,7 @@ import {
   TestAlertNotificationUseCase,
   UpdateAlertSettingsUseCase,
 } from '../../application/use-cases/alert-settings/alert-settings.usecases.ts';
+import { GetAlertDeliveryStatusUseCase } from '../../application/use-cases/alert-settings/get-alert-delivery-status.usecase.ts';
 import { AlertSettingsController } from '../../presentation/controllers/alert-settings.controller.ts';
 import { SystemClock } from '../services/system-clock.ts';
 import { PostgresEventPartitionRepository } from '../database/repositories/event-partition.repository.ts';
@@ -405,6 +406,7 @@ container.bind(TYPES.AlertNotificationJob).to(AlertNotificationJob).inSingletonS
 container.bind(TYPES.GetAlertSettingsUseCase).to(GetAlertSettingsUseCase);
 container.bind(TYPES.UpdateAlertSettingsUseCase).to(UpdateAlertSettingsUseCase);
 container.bind(TYPES.TestAlertNotificationUseCase).to(TestAlertNotificationUseCase);
+container.bind(TYPES.GetAlertDeliveryStatusUseCase).to(GetAlertDeliveryStatusUseCase);
 container.bind(TYPES.AlertSettingsController).to(AlertSettingsController);
 
 // Agent events: daily partitions of security_events, kept for EVENTS_RETENTION_DAYS.
