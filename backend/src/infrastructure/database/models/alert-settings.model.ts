@@ -22,6 +22,10 @@ export const ALERT_SETTINGS_ROW_ID = 1;
   'CHK_alert_settings_notify_severity',
   `"notify_min_severity" IN ('low', 'medium', 'high', 'critical')`,
 )
+@Check(
+  'CHK_alert_settings_notify_events',
+  `"notify_events" <@ ARRAY['escalated', 'assigned', 'reopened', 'closed']::text[]`,
+)
 export class AlertSettingsModel {
   @PrimaryColumn({ type: 'smallint', default: ALERT_SETTINGS_ROW_ID })
   id!: number;
@@ -37,6 +41,14 @@ export class AlertSettingsModel {
 
   @Column({ type: 'varchar', length: 8, name: 'notify_min_severity', default: 'high' })
   notifyMinSeverity!: string;
+
+  @Column({
+    type: 'text',
+    name: 'notify_events',
+    array: true,
+    default: () => "'{escalated,reopened}'",
+  })
+  notifyEvents!: string[];
 
   @Column({ type: 'boolean', name: 'email_enabled', default: false })
   emailEnabled!: boolean;

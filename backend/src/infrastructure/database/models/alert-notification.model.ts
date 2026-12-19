@@ -12,9 +12,14 @@ import { AlertModel } from './alert.model.ts';
 // The outbox: written with the alert, delivered by the notification job.
 @Entity({ name: 'alert_notifications' })
 @Check('CHK_alert_notifications_channel', `"channel" IN ('email', 'telegram')`)
+@Check(
+  'CHK_alert_notifications_event',
+  `"event" IN ('created', 'escalated', 'assigned', 'reopened', 'closed')`,
+)
 @Check('CHK_alert_notifications_status', `"status" IN ('pending', 'sent', 'failed')`)
 @Index('IDX_alert_notifications_due', ['nextAttemptAt'], { where: `"status" = 'pending'` })
 @Index('IDX_alert_notifications_created', ['createdAt'])
+@Index('IDX_alert_notifications_failed', ['createdAt'], { where: `"status" = 'failed'` })
 export class AlertNotificationModel {
   @PrimaryGeneratedColumn('uuid')
   id!: string;
@@ -28,6 +33,14 @@ export class AlertNotificationModel {
 
   @Column({ type: 'varchar', length: 16 })
   channel!: string;
+
+  // What this announces: the alert being created, or what happened to it since.
+  @Column({ type: 'varchar', length: 16, default: 'created' })
+  event!: string;
+
+  // Who did it and what changed, copied when queued so a later rename doesn't rewrite it.
+  @Column({ type: 'jsonb', nullable: true })
+  context!: Record<string, string | null> | null;
 
   @Column({ type: 'varchar', length: 16, default: 'pending' })
   status!: string;

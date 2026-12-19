@@ -35,6 +35,7 @@ import { CreateFimSettings1794960000000 } from './migrations/1794960000000-Creat
 import { CreateAlerts1795046400000 } from './migrations/1795046400000-CreateAlerts.ts';
 import { AddAlertNotifySeverity1795132800000 } from './migrations/1795132800000-AddAlertNotifySeverity.ts';
 import { AddAlertNotificationFailedAt1795218000000 } from './migrations/1795218000000-AddAlertNotificationFailedAt.ts';
+import { AddAlertLifecycleNotifications1795304400000 } from './migrations/1795304400000-AddAlertLifecycleNotifications.ts';
 
 export const AppDataSource = new DataSource({
   type: 'postgres',
@@ -79,5 +80,6 @@ export const AppDataSource = new DataSource({
     CreateAlerts1795046400000,
     AddAlertNotifySeverity1795132800000,
     AddAlertNotificationFailedAt1795218000000,
+    AddAlertLifecycleNotifications1795304400000,
   ],
 });
