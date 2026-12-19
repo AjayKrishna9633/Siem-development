@@ -509,6 +509,8 @@ New alerts in SIEMple can be sent to Telegram from **Settings → Alerts**. This
 
 The server's own error text is kept under **Technical detail**, for anything the panel doesn't recognise.
 
+**Updates to an alert.** New alerts are always sent. In Settings → Alerts, **Also notify when an alert is** adds messages for an alert being escalated to Tier 2, reopened, assigned or closed. Escalated and reopened are on by default. Escalation is sent at any severity; the others follow **Notify from**. Each message names who did it, for example "HIGH alert escalated to Tier 2 by Alice", and goes to the same chat and recipients as new alerts. Escalating doesn't change an alert's severity.
+
 ### The alerts
 
 | Alert                             | Severity | Fires when                                                                                |

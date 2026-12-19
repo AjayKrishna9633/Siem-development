@@ -1,10 +1,13 @@
 import type { Severity } from '@/lib/severity.ts';
 
+export type AlertLifecycleEvent = 'escalated' | 'assigned' | 'reopened' | 'closed';
+
 export interface IAlertSettings {
   minLevel: number;
   groupWindowMinutes: number;
   notifyCooldownMinutes: number;
   notifyMinSeverity: Severity;
+  notifyEvents: AlertLifecycleEvent[];
   emailEnabled: boolean;
   emailRecipients: string[];
   telegramEnabled: boolean;
@@ -22,6 +25,7 @@ export interface IAlertSettingsInput {
   groupWindowMinutes: number;
   notifyCooldownMinutes: number;
   notifyMinSeverity: Severity;
+  notifyEvents: AlertLifecycleEvent[];
   emailEnabled: boolean;
   emailRecipients: string[];
   telegramEnabled: boolean;

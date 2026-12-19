@@ -24,6 +24,8 @@ const TOKEN = '123456789:AAHdqTcvCH1vGWJxfSeofSAs0K5PALDsawQ';
 
 const notice: IAlertNotice = {
   alertId: 'a1',
+  event: 'created',
+  context: null,
   severity: AlertSeverity.CRITICAL,
   ruleId: '5712',
   ruleLevel: 15,
@@ -41,6 +43,7 @@ const settings: IAlertSettings = {
   groupWindowMinutes: 15,
   notifyCooldownMinutes: 30,
   notifyMinSeverity: AlertSeverity.HIGH,
+  notifyEvents: ['escalated', 'reopened'],
   emailEnabled: true,
   emailRecipients: ['a@example.com', 'b@example.com'],
   telegramEnabled: true,

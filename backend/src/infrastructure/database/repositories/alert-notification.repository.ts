@@ -6,11 +6,12 @@ import type {
   IChannelDeliveryTotals,
 } from '../../../application/interfaces/repositories/alert-notification.repository.interface.ts';
 import type {
+  IAlertNoticeContext,
   IRecordedDeliveryFailure,
   IDueAlertNotification,
 } from '../../../application/types/use-case/alert-settings.types.ts';
 import type { AlertSeverity } from '../../../domain/enums/AlertSeverity.ts';
-import type { AlertChannel } from '../../../domain/types/alert.types.ts';
+import type { AlertChannel, AlertNotificationEvent } from '../../../domain/types/alert.types.ts';
 import type { IDeliveryTotalsRow, IDueRow, IFailureRow } from '../rows/alert-notification.row.ts';
 
 // IDX_alert_notifications_due. $1 batch size, $2 lease minutes.
@@ -24,7 +25,7 @@ export const CLAIM_DUE_NOTIFICATIONS_SQL = `
                    LIMIT $1
                      FOR UPDATE SKIP LOCKED)
      AND a.id = n.alert_id
-RETURNING n.id, n.channel, n.attempts, a.id AS alert_id, a.severity, a.rule_id, a.rule_level,
+RETURNING n.id, n.channel, n.attempts, n.event, n.context, a.id AS alert_id, a.severity, a.rule_id, a.rule_level,
           a.rule_description, a.agent_id, a.agent_name, a.count, a.mitre_ids,
           to_char(a.first_seen AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS first_seen`;
 
@@ -45,13 +46,22 @@ export const DELIVERY_TOTALS_SQL = `
    WHERE n.created_at >= $1
    GROUP BY n.channel`;
 
-// IDX_alert_notifications_failed. $1 the start of the window, $2 how many.
+// IDX_alert_notifications_failed (created_at, failed rows only). $1 the start of the window, $2 how many.
 export const RECENT_FAILURES_SQL = `
   SELECT id, alert_id, channel, attempts, COALESCE(failed_at, created_at) AS failed_at, last_error
     FROM alert_notifications
    WHERE status = 'failed' AND created_at >= $1
    ORDER BY COALESCE(failed_at, created_at) DESC
    LIMIT $2`;
+
+const toNoticeContext = (raw: IDueRow['context']): IAlertNoticeContext | null =>
+  raw
+    ? {
+        actorName: raw.actorName ?? null,
+        assigneeName: raw.assigneeName ?? null,
+        status: raw.status ?? null,
+      }
+    : null;
 
 @injectable()
 export class PostgresAlertNotificationRepository implements IAlertNotificationRepository {
@@ -69,6 +79,8 @@ export class PostgresAlertNotificationRepository implements IAlertNotificationRe
       attempts: r.attempts,
       notice: {
         alertId: r.alert_id,
+        event: r.event as AlertNotificationEvent,
+        context: toNoticeContext(r.context),
         severity: r.severity as AlertSeverity,
         ruleId: r.rule_id,
         ruleLevel: r.rule_level,

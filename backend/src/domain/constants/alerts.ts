@@ -8,6 +8,12 @@ export const ALERT_DEFAULTS = {
   NOTIFY_MIN_SEVERITY: AlertSeverity.HIGH,
 } as const;
 
+// What can be announced after an alert exists. Creation is always announced.
+export const ALERT_LIFECYCLE_EVENTS = ['escalated', 'assigned', 'reopened', 'closed'] as const;
+
+// A human escalating is deliberate, and reopening means it wasn't over.
+export const DEFAULT_NOTIFY_EVENTS = ['escalated', 'reopened'] as const;
+
 export const ALERT_LIMITS = {
   // Ingest stores Wazuh alerts from level 3.
   MIN_LEVEL_FLOOR: 3,
@@ -55,3 +61,12 @@ export const CLOSED_ALERT_STATUSES: readonly AlertStatus[] = [
   AlertStatus.RESOLVED,
   AlertStatus.FALSE_POSITIVE,
 ];
+
+// How a notice names what happened. 'closed' follows the status the alert was moved to.
+export const LIFECYCLE_PHRASES = {
+  escalated: 'escalated to Tier 2',
+  reopened: 'reopened',
+  closed: 'closed',
+  closedResolved: 'resolved',
+  closedFalsePositive: 'closed as a false positive',
+} as const;

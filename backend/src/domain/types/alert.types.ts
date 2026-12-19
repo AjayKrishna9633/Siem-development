@@ -1,12 +1,20 @@
 import type { AlertSeverity } from '../enums/AlertSeverity.ts';
 
+import type { ALERT_LIFECYCLE_EVENTS } from '../constants/alerts.ts';
+
 export type AlertChannel = 'email' | 'telegram';
+
+export type AlertLifecycleEvent = (typeof ALERT_LIFECYCLE_EVENTS)[number];
+
+// What a notification announces.
+export type AlertNotificationEvent = 'created' | AlertLifecycleEvent;
 
 export interface IAlertSettings {
   minLevel: number;
   groupWindowMinutes: number;
   notifyCooldownMinutes: number;
   notifyMinSeverity: AlertSeverity;
+  notifyEvents: AlertLifecycleEvent[];
   emailEnabled: boolean;
   emailRecipients: string[];
   telegramEnabled: boolean;

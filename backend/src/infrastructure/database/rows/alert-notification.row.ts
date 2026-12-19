@@ -2,6 +2,8 @@ export interface IDueRow {
   id: string;
   channel: string;
   attempts: number;
+  event: string;
+  context: Record<string, string | null> | null;
   alert_id: string;
   severity: string;
   rule_id: string;
