@@ -37,6 +37,8 @@ x-api-env: &api-env
   INGEST_DB_PASSWORD: ${INGEST_DB_PASSWORD:?Set INGEST_DB_PASSWORD in .env}
   # Days of agent events to keep; the API drops older days once an hour.
   EVENTS_RETENTION_DAYS: ${EVENTS_RETENTION_DAYS:-90}
+  # Days of sent and failed alert notifications to keep; the API removes older ones once a day.
+  ALERT_NOTIFICATION_RETENTION_DAYS: ${ALERT_NOTIFICATION_RETENTION_DAYS:-90}
 
 services:
   postgres:
