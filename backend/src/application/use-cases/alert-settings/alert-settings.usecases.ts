@@ -5,7 +5,10 @@ import type { ISystemSettingsRepository } from '../../interfaces/repositories/sy
 import type { ISecretCipher } from '../../interfaces/services/secret-cipher.service.interface.ts';
 import type { IEmailService } from '../../interfaces/services/email.service.interface.ts';
 import type { IAuditService } from '../../interfaces/services/audit.service.interface.ts';
-import type { IAlertNotifier } from '../../interfaces/services/alert-notifier.interface.ts';
+import type {
+  IAlertNotifier,
+  ITelegramClient,
+} from '../../interfaces/services/alert-notifier.interface.ts';
 import type { IActor } from '../../types/use-case/actor.types.ts';
 import type {
   IAlertChannelTestResult,
@@ -23,6 +26,7 @@ import { Permission } from '../../../domain/enums/Permission.ts';
 import { AlertSeverity } from '../../../domain/enums/AlertSeverity.ts';
 import { AuditAction, AuditTargetType } from '../../../domain/enums/AuditAction.ts';
 import { AuditOutcome } from '../../../domain/enums/AuditOutcome.ts';
+import { isTokenRejection } from '../../../domain/errors/TelegramError.ts';
 import { AppError } from '../../../domain/errors/AppError.ts';
 import { AppErrorCode } from '../../../domain/enums/AppErrorCode.ts';
 import { ErrorMessage } from '../../../domain/enums/ErrorMessage.ts';
@@ -64,6 +68,7 @@ export class UpdateAlertSettingsUseCase implements IUpdateAlertSettingsUseCase {
     @inject(TYPES.SecretCipher) private readonly _cipher: ISecretCipher,
     @inject(TYPES.EmailService) private readonly _email: IEmailService,
     @inject(TYPES.AuditService) private readonly _audit: IAuditService,
+    @inject(TYPES.TelegramClient) private readonly _telegram: ITelegramClient,
   ) {}
 
   async execute(input: IUpdateAlertSettingsInput): Promise<IAlertSettingsView> {
@@ -76,6 +81,7 @@ export class UpdateAlertSettingsUseCase implements IUpdateAlertSettingsUseCase {
     if (before.version !== input.version) throw changedElsewhere();
 
     const token = this._token(input.telegramToken, before);
+    const botUsername = token ? await this._botFor(input.telegramToken) : null;
     const tokenSet = token === undefined ? before.telegramTokenSet : token !== null;
     if (update.emailEnabled && update.emailRecipients.length === 0) {
       throw new AppError(AppErrorCode.VALIDATION_ERROR, ErrorMessage.ALERT_EMAIL_NEEDS_RECIPIENTS);
@@ -94,6 +100,7 @@ export class UpdateAlertSettingsUseCase implements IUpdateAlertSettingsUseCase {
     const saved = await this._settings.save(
       update,
       token,
+      botUsername,
       input.version,
       input.actor.userId,
       (after) =>
@@ -106,12 +113,30 @@ export class UpdateAlertSettingsUseCase implements IUpdateAlertSettingsUseCase {
             before: pickAlertSettings(before, changed),
             after: pickAlertSettings(after, changed),
             ...(tokenChange && { telegramBot: tokenChange }),
+            ...(botUsername && { telegramBotUsername: botUsername }),
             version: after.version,
           },
         }),
     );
     if (!saved) throw changedElsewhere();
     return toAlertSettingsView(saved, this._cipher.available, emailConfigured);
+  }
+
+  // Asks Telegram whose token this is. A token Telegram refuses isn't saved; if Telegram can't be
+  // reached the token is saved unchecked, since its outage shouldn't block the settings.
+  private async _botFor(raw: string | undefined): Promise<string | null> {
+    if (!raw) return null;
+    try {
+      return (await this._telegram.getMe(raw)).username;
+    } catch (err) {
+      if (isTokenRejection(err)) {
+        throw new AppError(
+          AppErrorCode.TELEGRAM_TOKEN_REJECTED,
+          ErrorMessage.TELEGRAM_TOKEN_REJECTED,
+        );
+      }
+      return null;
+    }
   }
 
   // Undefined keeps the stored token; '' clears it.

@@ -62,6 +62,7 @@ const statusByCode: Record<AppErrorCode, number> = {
   [AppErrorCode.ALERT_NOTE_LIMIT]: HttpStatusCode.CONFLICT,
   [AppErrorCode.ALERT_SETTINGS_CHANGED_ELSEWHERE]: HttpStatusCode.CONFLICT,
   [AppErrorCode.ALERT_CHANNEL_NOT_CONFIGURED]: HttpStatusCode.CONFLICT,
+  [AppErrorCode.TELEGRAM_TOKEN_REJECTED]: HttpStatusCode.BAD_REQUEST,
 };
 
 const PG_INVALID_TEXT_REPRESENTATION = '22P02';

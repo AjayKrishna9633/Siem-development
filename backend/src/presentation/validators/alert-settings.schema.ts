@@ -1,5 +1,9 @@
 import { z } from 'zod';
-import { ALERT_LIFECYCLE_EVENTS, ALERT_LIMITS } from '../../domain/constants/alerts.ts';
+import {
+  ALERT_LIFECYCLE_EVENTS,
+  ALERT_LIMITS,
+  TELEGRAM_TOKEN_FORMAT,
+} from '../../domain/constants/alerts.ts';
 import { AlertSeverity } from '../../domain/enums/AlertSeverity.ts';
 import { emailField } from './common.schema.ts';
 
@@ -23,7 +27,7 @@ const chatId = z
 const botToken = z
   .string()
   .trim()
-  .refine((v) => v === '' || /^\d{5,15}:[A-Za-z0-9_-]{30,64}$/.test(v), {
+  .refine((v) => v === '' || TELEGRAM_TOKEN_FORMAT.test(v), {
     message: 'Paste the token exactly as @BotFather gave it, e.g. 123456789:AA...',
   });
 
@@ -52,4 +56,16 @@ export const updateAlertSettingsSchema = z.strictObject({
   telegramChatId: z.preprocess((v) => (v === '' ? null : v), chatId.nullable()),
   telegramToken: botToken.optional(),
   version: z.number('version is required').int().min(0),
+});
+
+// The token typed in the form, not yet saved. Leave it out to use the stored one.
+export const findTelegramChatsSchema = z.strictObject({
+  telegramToken: z
+    .string()
+    .trim()
+    .regex(
+      TELEGRAM_TOKEN_FORMAT,
+      'Paste the token exactly as @BotFather gave it, e.g. 123456789:AA...',
+    )
+    .optional(),
 });

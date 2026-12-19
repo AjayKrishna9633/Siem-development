@@ -44,6 +44,7 @@ export const toAlertSettingsView = (
   telegramEnabled: s.telegramEnabled,
   telegramChatId: s.telegramChatId,
   telegramTokenSet: s.telegramTokenSet,
+  telegramBotUsername: s.telegramBotUsername,
   version: s.version,
   updatedAt: s.updatedAt.toISOString(),
   encryptionAvailable,

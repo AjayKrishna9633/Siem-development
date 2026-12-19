@@ -20,6 +20,8 @@ export interface IAlertSettings {
   telegramEnabled: boolean;
   telegramChatId: string | null;
   telegramTokenSet: boolean;
+  // Which bot the token belongs to, when Telegram confirmed it.
+  telegramBotUsername: string | null;
   version: number;
   updatedBy: string | null;
   updatedAt: Date;

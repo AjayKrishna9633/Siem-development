@@ -22,6 +22,7 @@ export const toAlertSettings = (row: AlertSettingsModel): IAlertSettings => ({
   telegramEnabled: row.telegramEnabled,
   telegramChatId: row.telegramChatId,
   telegramTokenSet: row.telegramTokenCiphertext !== null,
+  telegramBotUsername: row.telegramBotUsername,
   version: row.version,
   updatedBy: row.updatedBy,
   updatedAt: row.updatedAt,
@@ -73,6 +74,7 @@ export class TypeOrmAlertSettingsRepository implements IAlertSettingsRepository 
   async save(
     update: IAlertSettingsUpdate,
     token: IEncryptedSecret | null | undefined,
+    botUsername: string | null,
     expectedVersion: number,
     updatedBy: string,
     audit: (after: IAlertSettings) => IAuditRecord,
@@ -98,9 +100,11 @@ export class TypeOrmAlertSettingsRepository implements IAlertSettingsRepository 
         token?.iv ?? null,
         token?.authTag ?? null,
         token?.keyVersion ?? null,
+        botUsername,
       );
       tokenSql = `, telegram_token_ciphertext = $13, telegram_token_iv = $14,
-                    telegram_token_auth_tag = $15, telegram_token_key_version = $16`;
+                    telegram_token_auth_tag = $15, telegram_token_key_version = $16,
+                    telegram_bot_username = $17`;
     }
 
     return this._db.transaction(async (manager) => {

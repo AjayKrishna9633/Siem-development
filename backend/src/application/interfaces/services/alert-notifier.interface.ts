@@ -11,6 +11,24 @@ export interface IAlertNotifier {
   ): Promise<void>;
 }
 
+export type TelegramChatType = 'private' | 'group' | 'supergroup' | 'channel';
+
+// A chat the bot has seen, as Telegram describes it.
+export interface ITelegramChat {
+  id: string;
+  type: TelegramChatType;
+  title: string;
+}
+
+export interface ITelegramBot {
+  username: string | null;
+}
+
+// Every method throws a TelegramError whose message is safe to store: it never holds the token.
 export interface ITelegramClient {
   sendMessage(token: string, chatId: string, text: string): Promise<void>;
+  // Proves the token is accepted, and names the bot.
+  getMe(token: string): Promise<ITelegramBot>;
+  // The chats that recently wrote to the bot. Doesn't mark anything as read.
+  getUpdates(token: string): Promise<ITelegramChat[]>;
 }

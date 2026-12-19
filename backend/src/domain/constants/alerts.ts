@@ -33,6 +33,9 @@ export const ALERT_LIMITS = {
   MAX_HISTORY_ENTRIES: 200,
 } as const;
 
+// What @BotFather hands out: bot id, a colon, then the secret.
+export const TELEGRAM_TOKEN_FORMAT = /^\d{5,15}:[A-Za-z0-9_-]{30,64}$/;
+
 // Bound into the ciphertext as AAD, so it can't be decrypted as any other field.
 export const TELEGRAM_TOKEN_AAD = 'alert-settings:telegram-token';
 
@@ -49,6 +52,11 @@ export const ALERT_NOTIFY = {
 export const ALERT_DELIVERY = {
   WINDOW_HOURS: 24,
   FAILURE_LIMIT: 20,
+} as const;
+
+// The chat lookup lists at most this many chats.
+export const TELEGRAM_LOOKUP = {
+  MAX_CHATS: 20,
 } as const;
 
 export const OPEN_ALERT_STATUSES: readonly AlertStatus[] = [
