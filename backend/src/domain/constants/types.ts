@@ -77,6 +77,7 @@ const TYPES = {
   UpdateAlertSettingsUseCase: Symbol.for('UpdateAlertSettingsUseCase'),
   TestAlertNotificationUseCase: Symbol.for('TestAlertNotificationUseCase'),
   GetAlertDeliveryStatusUseCase: Symbol.for('GetAlertDeliveryStatusUseCase'),
+  FindTelegramChatsUseCase: Symbol.for('FindTelegramChatsUseCase'),
   AlertSettingsController: Symbol.for('AlertSettingsController'),
   Clock: Symbol.for('Clock'),
   EventPartitionRepository: Symbol.for('EventPartitionRepository'),

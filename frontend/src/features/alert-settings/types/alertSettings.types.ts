@@ -14,6 +14,8 @@ export interface IAlertSettings {
   telegramChatId: string | null;
   // Write-only: the API says whether one is stored, never what it is.
   telegramTokenSet: boolean;
+  // Which bot the token belongs to, when Telegram confirmed it when it was saved.
+  telegramBotUsername: string | null;
   version: number;
   updatedAt: string;
   encryptionAvailable: boolean;
@@ -78,4 +80,18 @@ export interface IAlertDeliveryStatus {
   windowHours: number;
   channels: IAlertChannelDelivery[];
   failures: IAlertDeliveryFailure[];
+}
+export type TelegramChatType = 'private' | 'group' | 'supergroup' | 'channel';
+
+export interface ITelegramChat {
+  id: string;
+  type: TelegramChatType;
+  title: string;
+}
+
+// An answer from Telegram that says no is still an answer, with the reason.
+export interface ITelegramChatLookup {
+  chats: ITelegramChat[];
+  error: string | null;
+  explanation: IDeliveryErrorExplanation | null;
 }

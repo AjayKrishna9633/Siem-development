@@ -48,6 +48,7 @@ const BACKEND_ACTIONS = [
   'alert.note.added',
   'alert.settings.changed',
   'alert.settings.notification_test',
+  'alert.settings.telegram_chat_lookup',
 ];
 
 describe('actionLabel', () => {

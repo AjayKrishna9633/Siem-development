@@ -5,6 +5,7 @@ import type {
   IAlertDeliveryResult,
   IAlertSettingsUpdate,
   IAlertSettingsView,
+  ITelegramChatLookup,
 } from '../../types/use-case/alert-settings.types.ts';
 
 export interface IUpdateAlertSettingsInput {
@@ -25,6 +26,11 @@ export interface IUpdateAlertSettingsUseCase {
 
 export interface ITestAlertNotificationUseCase {
   execute(input: { actor: IActor }): Promise<IAlertChannelTestResult[]>;
+}
+
+export interface IFindTelegramChatsUseCase {
+  // The typed token when given, otherwise the stored one.
+  execute(input: { actor: IActor; telegramToken?: string }): Promise<ITelegramChatLookup>;
 }
 
 export interface IGetAlertDeliveryStatusUseCase {

@@ -16,6 +16,7 @@ const explainTelegram = (raw: string): IDeliveryErrorExplanation | null => {
   const description = (refused[2] ?? '').toLowerCase();
 
   // The wording isn't a stable contract, so match key phrases first and the status after.
+  if (includes(description, 'webhook')) return DELIVERY_ERROR_TEXT.WEBHOOK_ACTIVE;
   if (includes(description, 'upgraded to a supergroup')) return DELIVERY_ERROR_TEXT.GROUP_UPGRADED;
   if (includes(description, 'chat not found')) return DELIVERY_ERROR_TEXT.CHAT_NOT_FOUND;
   if (includes(description, 'blocked by the user', 'not a member', 'was kicked')) {

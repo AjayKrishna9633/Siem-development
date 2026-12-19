@@ -46,6 +46,7 @@ export enum AuditAction {
   ALERT_NOTE_ADDED = 'alert.note.added',
   ALERT_SETTINGS_CHANGED = 'alert.settings.changed',
   ALERT_NOTIFICATION_TEST = 'alert.settings.notification_test',
+  ALERT_TELEGRAM_CHAT_LOOKUP = 'alert.settings.telegram_chat_lookup',
 }
 
 export enum AuditTargetType {

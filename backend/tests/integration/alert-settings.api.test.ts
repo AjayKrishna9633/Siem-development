@@ -33,6 +33,12 @@ class FakeTelegram {
     if (this.failWith) throw new Error(this.failWith);
     this.sent.push({ token, chatId, text });
   }
+  async getMe(): Promise<{ username: string | null }> {
+    return { username: 'acme_bot' };
+  }
+  async getUpdates(): Promise<never[]> {
+    return [];
+  }
 }
 const telegram = new FakeTelegram();
 // Bound before the app is imported, so DI keeps it instead of the real client.

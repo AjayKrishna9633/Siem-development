@@ -5,6 +5,7 @@ import type {
   AlertNotificationEvent,
   IDeliveryErrorExplanation,
 } from '../../../domain/types/alert.types.ts';
+import type { ITelegramChat } from '../../interfaces/services/alert-notifier.interface.ts';
 import type { AlertSeverity } from '../../../domain/enums/AlertSeverity.ts';
 
 // What an administrator can change; the token travels separately and is never read back.
@@ -22,12 +23,20 @@ export interface IAlertSettingsUpdate {
 
 export interface IAlertSettingsView extends IAlertSettingsUpdate {
   telegramTokenSet: boolean;
+  telegramBotUsername: string | null;
   version: number;
   updatedAt: string;
   // False when SETTINGS_ENCRYPTION_KEY is missing, so a token can't be stored.
   encryptionAvailable: boolean;
   // False when SMTP isn't set up, so email notifications can't go out.
   emailConfigured: boolean;
+}
+
+// What a lookup of the bot's chats found. An answer from Telegram that says no is still an answer.
+export interface ITelegramChatLookup {
+  chats: ITelegramChat[];
+  error: string | null;
+  explanation: IDeliveryErrorExplanation | null;
 }
 
 export interface IAlertChannelTestResult {

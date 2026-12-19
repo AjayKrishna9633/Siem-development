@@ -6,8 +6,12 @@ import { ApiResponse } from '../http/helpers/implementation/apiResponse.ts';
 import { HttpStatusCode } from '../../domain/enums/HttpStatusCode.ts';
 import { SuccessMessage } from '../../domain/enums/SuccessMessage.ts';
 import { actorFrom } from '../http/actor.ts';
-import { updateAlertSettingsSchema } from '../validators/alert-settings.schema.ts';
+import {
+  findTelegramChatsSchema,
+  updateAlertSettingsSchema,
+} from '../validators/alert-settings.schema.ts';
 import type {
+  IFindTelegramChatsUseCase,
   IGetAlertDeliveryStatusUseCase,
   IGetAlertSettingsUseCase,
   ITestAlertNotificationUseCase,
@@ -23,6 +27,7 @@ export class AlertSettingsController {
     private readonly _test: ITestAlertNotificationUseCase,
     @inject(TYPES.GetAlertDeliveryStatusUseCase)
     private readonly _delivery: IGetAlertDeliveryStatusUseCase,
+    @inject(TYPES.FindTelegramChatsUseCase) private readonly _chats: IFindTelegramChatsUseCase,
   ) {}
 
   get = catchAsync(async (req: Request, res: Response): Promise<void> => {
@@ -65,5 +70,13 @@ export class AlertSettingsController {
       .json(
         new ApiResponse(HttpStatusCode.OK, status, SuccessMessage.ALERT_DELIVERY_STATUS_FETCHED),
       );
+  });
+
+  telegramChats = catchAsync(async (req: Request, res: Response): Promise<void> => {
+    const { telegramToken } = findTelegramChatsSchema.parse(req.body ?? {});
+    const lookup = await this._chats.execute({ actor: actorFrom(req), telegramToken });
+    res
+      .status(HttpStatusCode.OK)
+      .json(new ApiResponse(HttpStatusCode.OK, lookup, SuccessMessage.TELEGRAM_CHATS_LOOKED_UP));
   });
 }

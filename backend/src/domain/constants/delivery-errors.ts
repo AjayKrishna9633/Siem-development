@@ -28,6 +28,10 @@ export const DELIVERY_ERROR_TEXT = {
     cause: 'Telegram had a problem',
     hint: 'This is on Telegram’s side. Later notifications will go through once it recovers.',
   },
+  WEBHOOK_ACTIVE: {
+    cause: 'This bot has a webhook set',
+    hint: 'Telegram only lets one reader at a time. Enter the chat id by hand, or remove the webhook from the bot.',
+  },
   UNREACHABLE: {
     cause: "SIEMple can't reach Telegram",
     hint: 'Check that the server can connect to api.telegram.org (DNS, firewall or proxy).',

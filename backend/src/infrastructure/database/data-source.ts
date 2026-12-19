@@ -36,6 +36,7 @@ import { CreateAlerts1795046400000 } from './migrations/1795046400000-CreateAler
 import { AddAlertNotifySeverity1795132800000 } from './migrations/1795132800000-AddAlertNotifySeverity.ts';
 import { AddAlertNotificationFailedAt1795218000000 } from './migrations/1795218000000-AddAlertNotificationFailedAt.ts';
 import { AddAlertLifecycleNotifications1795304400000 } from './migrations/1795304400000-AddAlertLifecycleNotifications.ts';
+import { AddAlertTelegramBotUsername1795390800000 } from './migrations/1795390800000-AddAlertTelegramBotUsername.ts';
 
 export const AppDataSource = new DataSource({
   type: 'postgres',
@@ -81,5 +82,6 @@ export const AppDataSource = new DataSource({
     AddAlertNotifySeverity1795132800000,
     AddAlertNotificationFailedAt1795218000000,
     AddAlertLifecycleNotifications1795304400000,
+    AddAlertTelegramBotUsername1795390800000,
   ],
 });

@@ -493,19 +493,20 @@ Each message shows whether the alert is firing or resolved, its severity, what h
 New alerts in SIEMple can be sent to Telegram from **Settings → Alerts**. This is separate from the uptime alerts above: it is set in the app, it is sent by the SIEMple server, and nothing in `.env` is needed except `SETTINGS_ENCRYPTION_KEY`, which encrypts the token. Saving it here does not set up the Grafana alerts.
 
 1. **Create a bot** as in step 1 above, and keep the token.
-2. **Find the chat ID** ([Finding a Telegram chat ID](#finding-a-telegram-chat-id)). The same steps are in the app, under **How to set up Telegram** in the Telegram section.
-3. **Fill in the form.** Paste the token into **Bot token**, enter the **Chat id**, turn on **Send new alerts to Telegram** and save. The token is stored encrypted and never shown again.
+2. **Let the bot see the chat.** Send the bot a message, or add it to the group and post there. For a channel, add the bot as an administrator.
+3. **Fill in the form.** Paste the token into **Bot token**. Press **Find chat ID**, and pick your chat from the list: it fills the **Chat id** field. (If the list is empty, or you'd rather do it by hand, see [Finding a Telegram chat ID](#finding-a-telegram-chat-id).) Turn on **Send new alerts to Telegram** and save. SIEMple asks Telegram whether the token is valid when you save it, and refuses one Telegram rejects. The token is stored encrypted and never shown again; the saved bot's name is shown instead. If Telegram can't be reached at that moment the token is saved anyway and shows as not checked.
 4. **Test it.** Use **Send test notification** at the bottom of the page. If it fails, the result names the cause and what to do, and the **Delivery** panel keeps showing it.
 
-| The panel says                         | What to do                                                                      |
-| -------------------------------------- | ------------------------------------------------------------------------------- |
-| Chat not found                         | Check the ID, send the bot a message first, or add it to the group              |
-| The bot was blocked or removed         | Unblock the bot, or add it back to the group or channel                         |
-| The bot can't post in this chat        | Allow the bot to send messages in the group, or make it a channel administrator |
-| The group was upgraded to a supergroup | Find the new ID, which starts with `-100`                                       |
-| Telegram rejected the bot token        | Copy the current token from @BotFather and replace it                           |
-| Telegram is rate-limiting this bot     | Nothing to do; it recovers by itself                                            |
-| SIEMple can't reach Telegram           | The server needs to connect to `api.telegram.org`: check DNS, firewall or proxy |
+| The panel says                         | What to do                                                                                      |
+| -------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| Chat not found                         | Check the ID, send the bot a message first, or add it to the group                              |
+| The bot was blocked or removed         | Unblock the bot, or add it back to the group or channel                                         |
+| This bot has a webhook set             | The chat lookup can't read the bot's messages: enter the chat id by hand, or remove the webhook |
+| The bot can't post in this chat        | Allow the bot to send messages in the group, or make it a channel administrator                 |
+| The group was upgraded to a supergroup | Find the new ID, which starts with `-100`                                                       |
+| Telegram rejected the bot token        | Copy the current token from @BotFather and replace it                                           |
+| Telegram is rate-limiting this bot     | Nothing to do; it recovers by itself                                                            |
+| SIEMple can't reach Telegram           | The server needs to connect to `api.telegram.org`: check DNS, firewall or proxy                 |
 
 The server's own error text is kept under **Technical detail**, for anything the panel doesn't recognise.
 
