@@ -34,6 +34,11 @@ const withTelegram: IAlertSettings = {
   version: 3,
 };
 
+const CHAT_NOT_FOUND = {
+  cause: 'Chat not found',
+  hint: "Telegram can't find this chat id. Check the id, send the bot a message first, or add it to the group.",
+};
+
 const quietDelivery: IAlertDeliveryStatus = {
   windowHours: 24,
   channels: [
@@ -46,6 +51,7 @@ const quietDelivery: IAlertDeliveryStatus = {
       lastSentAt: null,
       lastFailedAt: null,
       lastError: null,
+      explanation: null,
     },
     {
       channel: 'telegram',
@@ -56,6 +62,7 @@ const quietDelivery: IAlertDeliveryStatus = {
       lastSentAt: null,
       lastFailedAt: null,
       lastError: null,
+      explanation: null,
     },
   ],
   failures: [],
@@ -74,6 +81,7 @@ const failingDelivery: IAlertDeliveryStatus = {
       lastSentAt: '2026-12-01T08:00:00.000Z',
       lastFailedAt: '2026-12-01T09:00:00.000Z',
       lastError: 'Telegram refused the message (HTTP 400: Bad Request: chat not found)',
+      explanation: CHAT_NOT_FOUND,
     },
   ],
   failures: [
@@ -84,6 +92,7 @@ const failingDelivery: IAlertDeliveryStatus = {
       attempts: 4,
       failedAt: '2026-12-01T09:00:00.000Z',
       error: 'Telegram refused the message (HTTP 400: Bad Request: chat not found)',
+      explanation: CHAT_NOT_FOUND,
     },
   ],
 };
@@ -126,8 +135,13 @@ const mockApi = (
       log.tests += 1;
       return ok({
         results: [
-          { channel: 'email', ok: true, error: null },
-          { channel: 'telegram', ok: false, error: 'Telegram rejected the chat id.' },
+          { channel: 'email', ok: true, error: null, explanation: null },
+          {
+            channel: 'telegram',
+            ok: false,
+            error: 'Telegram refused the message (HTTP 400: Bad Request: chat not found)',
+            explanation: CHAT_NOT_FOUND,
+          },
         ],
       });
     }),
@@ -246,7 +260,8 @@ describe('AlertSettingsPage', () => {
     expect(log.tests).toBe(1);
     expect(within(results).getByText('Email: sent')).toBeInTheDocument();
     expect(within(results).getByText('Telegram: failed')).toBeInTheDocument();
-    expect(within(results).getByText('Telegram rejected the chat id.')).toBeInTheDocument();
+    expect(within(results).getByText('Chat not found')).toBeInTheDocument();
+    expect(within(results).getByText(/send the bot a message first/)).toBeInTheDocument();
   });
 
   it('shows a failing channel with its reason and a link to the alert', async () => {
@@ -254,7 +269,9 @@ describe('AlertSettingsPage', () => {
     renderPage();
     const telegram = await screen.findByRole('listitem', { name: 'Telegram' });
     expect(within(telegram).getByText('Not delivering')).toBeInTheDocument();
-    expect(within(telegram).getByText(/chat not found/)).toBeInTheDocument();
+    expect(within(telegram).getByText('Chat not found')).toBeInTheDocument();
+    expect(within(telegram).getByText(/send the bot a message first/)).toBeInTheDocument();
+    expect(within(telegram).getByText(/Technical detail: .*chat not found/)).toBeInTheDocument();
     const table = screen.getByRole('table', { name: 'Recent failed notifications' });
     expect(within(table).getByRole('link', { name: 'Open alert' })).toHaveAttribute(
       'href',
@@ -285,5 +302,45 @@ describe('AlertSettingsPage', () => {
     renderPage();
     await user.click(await screen.findByRole('button', { name: 'Try again' }));
     expect(await screen.findByText('No failed notifications.')).toBeInTheDocument();
+  });
+
+  it('keeps the raw error when the cause is not recognised', async () => {
+    const unknown = {
+      ...failingDelivery,
+      channels: [
+        quietDelivery.channels[0]!,
+        { ...failingDelivery.channels[1]!, explanation: null, lastError: 'Something odd happened' },
+      ],
+    };
+    mockApi(withTelegram, { delivery: unknown });
+    renderPage();
+    const telegram = await screen.findByRole('listitem', { name: 'Telegram' });
+    expect(within(telegram).getByText('Something odd happened')).toBeInTheDocument();
+    expect(within(telegram).queryByText(/Technical detail/)).toBeNull();
+  });
+
+  describe('Telegram guide', () => {
+    it('is collapsed until opened, and explains the chat id formats', async () => {
+      const user = userEvent.setup();
+      mockApi(defaults);
+      renderPage();
+      const summary = await screen.findByText('How to set up Telegram');
+      const guide = summary.closest('details')!;
+      expect(guide).not.toHaveAttribute('open');
+
+      await user.click(summary);
+      expect(guide).toHaveAttribute('open');
+      expect(within(guide).getByText(/@BotFather and send \/newbot/)).toBeInTheDocument();
+      const formats = within(guide).getByRole('list', { name: 'Chat id formats' });
+      expect(within(formats).getByText('-1001234567890')).toBeInTheDocument();
+      expect(within(formats).getByText('@channelname')).toBeInTheDocument();
+      expect(within(guide).getByText(/Do not share it/)).toBeInTheDocument();
+    });
+
+    it('says uptime alerts are set up separately', async () => {
+      mockApi(defaults);
+      renderPage();
+      expect(await screen.findByText(/Saving here does not set them up/)).toBeInTheDocument();
+    });
   });
 });

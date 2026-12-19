@@ -19,3 +19,9 @@ export interface IAlertSettings {
 
 // Whether a channel's messages are reaching people.
 export type AlertChannelHealth = 'off' | 'no_data' | 'working' | 'degraded' | 'failing';
+
+// A plain reading of a delivery error: what went wrong and what to do.
+export interface IDeliveryErrorExplanation {
+  cause: string;
+  hint: string;
+}

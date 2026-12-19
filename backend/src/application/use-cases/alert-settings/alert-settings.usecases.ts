@@ -27,6 +27,7 @@ import { AppError } from '../../../domain/errors/AppError.ts';
 import { AppErrorCode } from '../../../domain/enums/AppErrorCode.ts';
 import { ErrorMessage } from '../../../domain/enums/ErrorMessage.ts';
 import { TELEGRAM_TOKEN_AAD } from '../../../domain/constants/alerts.ts';
+import { explainDeliveryError } from '../../../domain/policies/alert-delivery-error.policy.ts';
 import { enabledChannels } from '../../../domain/policies/alert-notification.policy.ts';
 import { assertPermission } from '../shared/access.ts';
 import { errorText } from '../alerts/alert-notice.ts';
@@ -175,9 +176,15 @@ export class TestAlertNotificationUseCase implements ITestAlertNotificationUseCa
     for (const channel of channels) {
       try {
         await this._notifier.send(channel, notice, settings, true);
-        results.push({ channel, ok: true, error: null });
+        results.push({ channel, ok: true, error: null, explanation: null });
       } catch (err) {
-        results.push({ channel, ok: false, error: errorText(err) });
+        const error = errorText(err);
+        results.push({
+          channel,
+          ok: false,
+          error,
+          explanation: explainDeliveryError(channel, error),
+        });
       }
     }
 
@@ -186,7 +193,7 @@ export class TestAlertNotificationUseCase implements ITestAlertNotificationUseCa
       outcome: results.every((r) => r.ok) ? AuditOutcome.SUCCESS : AuditOutcome.FAILURE,
       targetType: AuditTargetType.ALERT_SETTINGS,
       targetLabel: SETTINGS_LABEL,
-      metadata: { results: results.map((r) => ({ ...r })) },
+      metadata: { results: results.map(({ channel, ok, error }) => ({ channel, ok, error })) },
     });
     return results;
   }

@@ -1,4 +1,8 @@
-import type { AlertChannel, AlertChannelHealth } from '../../../domain/types/alert.types.ts';
+import type {
+  AlertChannel,
+  AlertChannelHealth,
+  IDeliveryErrorExplanation,
+} from '../../../domain/types/alert.types.ts';
 import type { AlertSeverity } from '../../../domain/enums/AlertSeverity.ts';
 
 // What an administrator can change; the token travels separately and is never read back.
@@ -27,6 +31,7 @@ export interface IAlertChannelTestResult {
   channel: AlertChannel;
   ok: boolean;
   error: string | null;
+  explanation: IDeliveryErrorExplanation | null;
 }
 
 // What a notification says about its alert.
@@ -70,15 +75,21 @@ export interface IAlertChannelDelivery {
   lastSentAt: string | null;
   lastFailedAt: string | null;
   lastError: string | null;
+  explanation: IDeliveryErrorExplanation | null;
 }
 
-export interface IAlertDeliveryFailure {
+// As the outbox recorded it.
+export interface IRecordedDeliveryFailure {
   id: string;
   alertId: string;
   channel: AlertChannel;
   attempts: number;
   failedAt: string;
   error: string | null;
+}
+
+export interface IAlertDeliveryFailure extends IRecordedDeliveryFailure {
+  explanation: IDeliveryErrorExplanation | null;
 }
 
 export interface IAlertDeliveryStatus {

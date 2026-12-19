@@ -15,6 +15,7 @@ import {
   channelHealth,
   enabledChannels,
 } from '../../../domain/policies/alert-notification.policy.ts';
+import { explainDeliveryError } from '../../../domain/policies/alert-delivery-error.policy.ts';
 import { assertPermission } from '../shared/access.ts';
 
 const CHANNELS: readonly AlertChannel[] = ['email', 'telegram'];
@@ -57,8 +58,16 @@ export class GetAlertDeliveryStatusUseCase implements IGetAlertDeliveryStatusUse
         lastSentAt: facts.lastSentAt?.toISOString() ?? null,
         lastFailedAt: facts.lastFailedAt?.toISOString() ?? null,
         lastError: t?.lastError ?? null,
+        explanation: explainDeliveryError(channel, t?.lastError ?? null),
       };
     });
-    return { windowHours: ALERT_DELIVERY.WINDOW_HOURS, channels, failures };
+    return {
+      windowHours: ALERT_DELIVERY.WINDOW_HOURS,
+      channels,
+      failures: failures.map((f) => ({
+        ...f,
+        explanation: explainDeliveryError(f.channel, f.error),
+      })),
+    };
   }
 }

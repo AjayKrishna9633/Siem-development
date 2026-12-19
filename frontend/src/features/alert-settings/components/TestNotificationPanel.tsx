@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/Button.tsx';
 import { StatusBadge } from '@/components/ui/Badge.tsx';
 import { apiErrorMessage } from '@/lib/errors.ts';
 import { alertSettingsService } from '../api/alertSettingsApi.ts';
+import { DeliveryErrorText } from './DeliveryErrorText.tsx';
 import { CHANNEL_LABELS } from '../constants/delivery.ts';
 import type { IChannelTestResult } from '../types/alertSettings.types.ts';
 
@@ -43,7 +44,7 @@ export const TestNotificationPanel: React.FC = () => {
               <StatusBadge tone={r.ok ? 'success' : 'danger'} dot>
                 {CHANNEL_LABELS[r.channel]}: {r.ok ? 'sent' : 'failed'}
               </StatusBadge>
-              {r.error && <span className="text-xs text-high">{r.error}</span>}
+              {!r.ok && <DeliveryErrorText error={r.error} explanation={r.explanation} />}
             </li>
           ))}
         </ul>

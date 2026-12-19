@@ -26,3 +26,5 @@ export const HEALTH_TONES: Record<
 
 export const DELIVERY_LOAD_ERROR = 'Failed to load the delivery status.';
 export const SETTINGS_ALERTS_PATH = '/settings/alerts';
+export const NO_REASON_RECORDED = 'No reason recorded.';
+export const TECHNICAL_DETAIL_LABEL = 'Technical detail';

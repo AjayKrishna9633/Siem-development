@@ -7,6 +7,7 @@ import { Table, THead, Th, Tr, Td } from '@/components/ui/Table.tsx';
 import { TableStatusRow } from '@/components/common/TableStatusRow.tsx';
 import { RelativeTime } from '@/components/common/RelativeTime.tsx';
 import { CHANNEL_LABELS, HEALTH_LABELS, HEALTH_TONES } from '../constants/delivery.ts';
+import { DeliveryErrorText } from './DeliveryErrorText.tsx';
 import type { IAlertChannelDelivery, IAlertDeliveryStatus } from '../types/alertSettings.types.ts';
 
 interface IDeliveryStatusPanelProps {
@@ -42,8 +43,8 @@ const ChannelCard: React.FC<{ delivery: IAlertChannelDelivery }> = ({ delivery }
         {delivery.lastSentAt ? <RelativeTime value={delivery.lastSentAt} /> : 'Never'}
       </Stat>
     </dl>
-    {delivery.health === 'failing' && delivery.lastError && (
-      <p className="break-words text-xs text-high">Last error: {delivery.lastError}</p>
+    {delivery.health === 'failing' && (
+      <DeliveryErrorText error={delivery.lastError} explanation={delivery.explanation} />
     )}
   </li>
 );
@@ -113,8 +114,8 @@ export const DeliveryStatusPanel: React.FC<IDeliveryStatusPanelProps> = ({
                       <RelativeTime value={f.failedAt} />
                     </Td>
                     <Td>{f.attempts}</Td>
-                    <Td className="max-w-[24rem] break-words text-xs text-high">
-                      {f.error ?? 'No reason recorded.'}
+                    <Td className="max-w-[24rem]">
+                      <DeliveryErrorText error={f.error} explanation={f.explanation} />
                     </Td>
                     <Td>
                       <Link
