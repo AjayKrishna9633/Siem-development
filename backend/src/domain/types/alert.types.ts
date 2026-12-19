@@ -15,6 +15,7 @@ export interface IAlertSettings {
   notifyCooldownMinutes: number;
   notifyMinSeverity: AlertSeverity;
   notifyEvents: AlertLifecycleEvent[];
+  notifyChannelFailures: boolean;
   emailEnabled: boolean;
   emailRecipients: string[];
   telegramEnabled: boolean;

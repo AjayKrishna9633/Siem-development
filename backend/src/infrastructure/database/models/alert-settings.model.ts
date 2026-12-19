@@ -50,6 +50,10 @@ export class AlertSettingsModel {
   })
   notifyEvents!: string[];
 
+  // Tell the recipients, through the other channel, when a channel stops delivering.
+  @Column({ type: 'boolean', name: 'notify_channel_failures', default: true })
+  notifyChannelFailures!: boolean;
+
   @Column({ type: 'boolean', name: 'email_enabled', default: false })
   emailEnabled!: boolean;
 

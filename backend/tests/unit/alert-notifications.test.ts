@@ -44,6 +44,7 @@ const settings: IAlertSettings = {
   notifyCooldownMinutes: 30,
   notifyMinSeverity: AlertSeverity.HIGH,
   notifyEvents: ['escalated', 'reopened'],
+  notifyChannelFailures: true,
   emailEnabled: true,
   emailRecipients: ['a@example.com', 'b@example.com'],
   telegramEnabled: true,

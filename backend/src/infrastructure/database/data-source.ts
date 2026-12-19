@@ -14,6 +14,7 @@ import { AlertNoteModel } from './models/alert-note.model.ts';
 import { AlertSettingsModel } from './models/alert-settings.model.ts';
 import { AlertNotificationModel } from './models/alert-notification.model.ts';
 import { AlertChannelCheckModel } from './models/alert-channel-check.model.ts';
+import { AlertChannelStateModel } from './models/alert-channel-state.model.ts';
 import { Baseline1793404800000 } from './migrations/1793404800000-Baseline.ts';
 import { RemoveTenancy1793491200000 } from './migrations/1793491200000-RemoveTenancy.ts';
 import { CreateAuditLogs1793577600000 } from './migrations/1793577600000-CreateAuditLogs.ts';
@@ -39,6 +40,7 @@ import { AddAlertNotificationFailedAt1795218000000 } from './migrations/17952180
 import { AddAlertLifecycleNotifications1795304400000 } from './migrations/1795304400000-AddAlertLifecycleNotifications.ts';
 import { AddAlertTelegramBotUsername1795390800000 } from './migrations/1795390800000-AddAlertTelegramBotUsername.ts';
 import { CreateAlertChannelChecks1795477200000 } from './migrations/1795477200000-CreateAlertChannelChecks.ts';
+import { CreateAlertChannelState1795563600000 } from './migrations/1795563600000-CreateAlertChannelState.ts';
 
 export const AppDataSource = new DataSource({
   type: 'postgres',
@@ -60,6 +62,7 @@ export const AppDataSource = new DataSource({
     AlertSettingsModel,
     AlertNotificationModel,
     AlertChannelCheckModel,
+    AlertChannelStateModel,
   ],
   migrations: [
     Baseline1793404800000,
@@ -87,5 +90,6 @@ export const AppDataSource = new DataSource({
     AddAlertLifecycleNotifications1795304400000,
     AddAlertTelegramBotUsername1795390800000,
     CreateAlertChannelChecks1795477200000,
+    CreateAlertChannelState1795563600000,
   ],
 });

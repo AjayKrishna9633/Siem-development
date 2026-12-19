@@ -9,6 +9,7 @@ import {
   alertCreationJob,
   alertNotificationJob,
   alertNotificationCleanupJob,
+  channelHealthMonitorJob,
   eventPartitionJob,
   collectionBaselineJob,
   redisClient,
@@ -53,6 +54,8 @@ const server = app.listen(env.PORT, (err?: Error) => {
   alertNotificationJob.start();
   // Removes sent and failed alert notifications older than ALERT_NOTIFICATION_RETENTION_DAYS.
   alertNotificationCleanupJob.start();
+  // Tells the recipients, through the other channel, when a channel stops delivering.
+  channelHealthMonitorJob.start();
   // Creates the coming days' event partitions and drops those past EVENTS_RETENTION_DAYS.
   eventPartitionJob.start();
   // Keeps SIEMple's agent baseline (log collection and file watching) in the 'default' agent group's agent.conf.
@@ -76,6 +79,7 @@ const shutdown = async (signal: NodeJS.Signals) => {
   alertCreationJob.stop();
   alertNotificationJob.stop();
   alertNotificationCleanupJob.stop();
+  channelHealthMonitorJob.stop();
   eventPartitionJob.stop();
   collectionBaselineJob.stop();
   try {

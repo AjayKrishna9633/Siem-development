@@ -3,6 +3,7 @@ import type {
   IAlertChannelTestResult,
   IAlertDeliveryStatus,
   IAlertNotificationPurgeResult,
+  IChannelMonitorResult,
   IAlertDeliveryResult,
   IAlertSettingsUpdate,
   IAlertSettingsView,
@@ -38,6 +39,10 @@ export interface IFindTelegramChatsUseCase {
 export interface ICheckTelegramTokenUseCase {
   // Asks Telegram about the saved token and remembers which bot it is.
   execute(input: { actor: IActor }): Promise<ITelegramTokenCheck>;
+}
+
+export interface IMonitorChannelHealthUseCase {
+  execute(): Promise<IChannelMonitorResult>;
 }
 
 export interface IGetAlertDeliveryStatusUseCase {

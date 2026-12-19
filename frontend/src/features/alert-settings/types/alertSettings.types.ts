@@ -8,6 +8,7 @@ export interface IAlertSettings {
   notifyCooldownMinutes: number;
   notifyMinSeverity: Severity;
   notifyEvents: AlertLifecycleEvent[];
+  notifyChannelFailures: boolean;
   emailEnabled: boolean;
   emailRecipients: string[];
   telegramEnabled: boolean;
@@ -28,6 +29,7 @@ export interface IAlertSettingsInput {
   notifyCooldownMinutes: number;
   notifyMinSeverity: Severity;
   notifyEvents: AlertLifecycleEvent[];
+  notifyChannelFailures: boolean;
   emailEnabled: boolean;
   emailRecipients: string[];
   telegramEnabled: boolean;

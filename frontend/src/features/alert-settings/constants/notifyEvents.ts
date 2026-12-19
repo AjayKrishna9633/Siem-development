@@ -10,3 +10,7 @@ export const NOTIFY_EVENT_OPTIONS: { value: AlertLifecycleEvent; label: string }
   { value: 'assigned', label: 'Assigned to someone' },
   { value: 'closed', label: 'Resolved or marked false positive' },
 ];
+
+export const NOTIFY_CHANNEL_FAILURES_LABEL = 'Tell the recipients when a channel stops delivering';
+export const NOTIFY_CHANNEL_FAILURES_HINT =
+  'Sent once through the other channel, with the cause and what to do, and again when it recovers. Needs both email and Telegram turned on.';

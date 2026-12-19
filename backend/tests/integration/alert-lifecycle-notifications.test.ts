@@ -53,6 +53,7 @@ describe('alert lifecycle notifications', () => {
         notifyCooldownMinutes: 30,
         notifyMinSeverity: 'high',
         notifyEvents: ['escalated', 'reopened'],
+        notifyChannelFailures: true,
         emailEnabled: false,
         emailRecipients: [],
         telegramEnabled: true,
