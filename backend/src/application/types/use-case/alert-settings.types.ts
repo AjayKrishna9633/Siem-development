@@ -76,6 +76,7 @@ export interface IDueAlertNotification {
   channel: AlertChannel;
   // Including this attempt.
   attempts: number;
+  createdAt: Date;
   notice: Omit<IAlertNotice, 'url'>;
 }
 
@@ -118,4 +119,13 @@ export interface IAlertDeliveryStatus {
   windowHours: number;
   channels: IAlertChannelDelivery[];
   failures: IAlertDeliveryFailure[];
+}
+
+// How many days of sent and failed notifications to keep (ALERT_NOTIFICATION_RETENTION_DAYS).
+export interface IAlertNotificationRetentionConfig {
+  retentionDays: number;
+}
+
+export interface IAlertNotificationPurgeResult {
+  deleted: number;
 }

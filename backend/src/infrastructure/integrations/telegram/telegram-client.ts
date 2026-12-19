@@ -77,7 +77,12 @@ export class FetchTelegramClient implements ITelegramClient {
       );
     }
 
-    let payload: { ok?: unknown; result?: unknown; description?: unknown } = {};
+    let payload: {
+      ok?: unknown;
+      result?: unknown;
+      description?: unknown;
+      parameters?: { retry_after?: unknown };
+    } = {};
     try {
       payload = (await res.json()) as typeof payload;
     } catch {
@@ -87,9 +92,11 @@ export class FetchTelegramClient implements ITelegramClient {
 
     const description = typeof payload.description === 'string' ? payload.description : '';
     const message = `Telegram refused ${what} (HTTP ${res.status}${description ? `: ${description}` : ''})`;
+    const wait = payload.parameters?.retry_after;
     throw new TelegramError(
       scrubTelegramToken(message, token).slice(0, ALERT_NOTIFY.ERROR_MAX),
       res.status,
+      typeof wait === 'number' && Number.isInteger(wait) && wait > 0 ? wait : null,
     );
   }
 }

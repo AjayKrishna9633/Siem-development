@@ -25,7 +25,7 @@ export const CLAIM_DUE_NOTIFICATIONS_SQL = `
                    LIMIT $1
                      FOR UPDATE SKIP LOCKED)
      AND a.id = n.alert_id
-RETURNING n.id, n.channel, n.attempts, n.event, n.context, a.id AS alert_id, a.severity, a.rule_id, a.rule_level,
+RETURNING n.id, n.channel, n.attempts, n.created_at, n.event, n.context, a.id AS alert_id, a.severity, a.rule_id, a.rule_level,
           a.rule_description, a.agent_id, a.agent_name, a.count, a.mitre_ids,
           to_char(a.first_seen AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS first_seen`;
 
@@ -63,6 +63,16 @@ const toNoticeContext = (raw: IDueRow['context']): IAlertNoticeContext | null =>
       }
     : null;
 
+// IDX_alert_notifications_created. $1 the cutoff, $2 how many. Pending rows are still being tried.
+export const DELETE_SETTLED_SQL = `
+  WITH gone AS (
+    DELETE FROM alert_notifications
+     WHERE id IN (SELECT id FROM alert_notifications
+                   WHERE status IN ('sent', 'failed') AND created_at < $1
+                   LIMIT $2)
+    RETURNING 1)
+  SELECT count(*)::int AS n FROM gone`;
+
 @injectable()
 export class PostgresAlertNotificationRepository implements IAlertNotificationRepository {
   constructor(@inject(TYPES.DataSource) private readonly _db: DataSource) {}
@@ -77,6 +87,7 @@ export class PostgresAlertNotificationRepository implements IAlertNotificationRe
       id: r.id,
       channel: r.channel as AlertChannel,
       attempts: r.attempts,
+      createdAt: r.created_at,
       notice: {
         alertId: r.alert_id,
         event: r.event as AlertNotificationEvent,
@@ -107,6 +118,21 @@ export class PostgresAlertNotificationRepository implements IAlertNotificationRe
       `UPDATE alert_notifications SET next_attempt_at = $2, last_error = $3 WHERE id = $1`,
       [id, nextAttemptAt, error],
     );
+  }
+
+  async defer(id: string, nextAttemptAt: Date, error: string | null): Promise<void> {
+    await this._db.query(
+      `UPDATE alert_notifications
+          SET next_attempt_at = $2, attempts = GREATEST(attempts - 1, 0),
+              last_error = COALESCE($3, last_error)
+        WHERE id = $1 AND status = 'pending'`,
+      [id, nextAttemptAt, error],
+    );
+  }
+
+  async deleteSettledBefore(cutoff: Date, limit: number): Promise<number> {
+    const [row] = await this._db.query<{ n: number }[]>(DELETE_SETTLED_SQL, [cutoff, limit]);
+    return row?.n ?? 0;
   }
 
   async markFailed(id: string, error: string): Promise<void> {

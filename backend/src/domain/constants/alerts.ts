@@ -46,6 +46,19 @@ export const ALERT_NOTIFY = {
   ERROR_MAX: 500,
   TELEGRAM_TIMEOUT_MS: 10_000,
   TELEGRAM_MAX_LENGTH: 4096,
+  // Telegram said to slow down: wait what it asked (this long if it didn't), plus a margin,
+  // never longer than the cap. The attempt isn't used up, but a notification this old is dropped.
+  RATE_LIMIT_DEFAULT_WAIT_SECONDS: 60,
+  RATE_LIMIT_MARGIN_SECONDS: 1,
+  RATE_LIMIT_MAX_WAIT_MINUTES: 15,
+  RATE_LIMIT_GIVE_UP_MINUTES: 60,
+} as const;
+
+// Old notifications are removed once a day, this many rows per statement.
+export const ALERT_NOTIFICATION_PURGE = {
+  BATCH_SIZE: 5000,
+  // A safety stop: one run never loops longer than this.
+  MAX_BATCHES: 1000,
 } as const;
 
 // Delivery status looks back this far, and lists at most this many failures.
