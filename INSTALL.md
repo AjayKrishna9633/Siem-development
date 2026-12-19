@@ -450,10 +450,29 @@ Only channels whose settings are filled in are set up. **Alert email needs `SMTP
 
 For the dead man's switch, create a check at healthchecks.io with a period of 1 minute and a grace time of a few minutes, and use its ping URL.
 
-### Telegram alerts
+### Finding a Telegram chat ID
+
+Both Telegram setups below ask for a chat ID: the alerts SIEMple raises in the app, and the uptime alerts sent by Grafana. They are separate setups, so each needs its own entry, but the ID is found the same way.
+
+1. Send your bot a message (a bot can't message you first), or add it to a group and post there. For a channel, add the bot as an administrator.
+2. Open `https://api.telegram.org/bot<token>/getUpdates`, with `<token>` replaced by your bot's token, and copy the number after `"chat":{"id":`. If the result is empty, send the bot another message and reload.
+3. That address contains your token, so don't share it. If it leaks, send `/revoke` to @BotFather and use the new token.
+
+| Chat                    | The ID looks like |
+| ----------------------- | ----------------- |
+| Your own chat           | `123456789`       |
+| A group                 | `-123456789`      |
+| A supergroup or channel | `-1001234567890`  |
+| A public channel        | `@channelname`    |
+
+A group that is upgraded to a supergroup gets a new ID that starts with `-100`. If notifications start failing after that, find the ID again.
+
+### Telegram alerts (uptime)
+
+This is for the uptime alerts Grafana sends when SIEMple itself is unhealthy. It is set on the server. The alerts SIEMple raises about your agents are set up in the app instead: see [Telegram alerts in the app](#telegram-alerts-in-the-app). Setting up one does not set up the other.
 
 1. **Create a bot.** In Telegram, send `/newbot` to [@BotFather](https://t.me/BotFather), pick a name and a username ending in `bot`, and keep the token it replies with. Treat it like a password.
-2. **Find the chat ID.** Send your bot a message (a bot can't message you first), or add it to a group and post there. Then open `https://api.telegram.org/bot<token>/getUpdates` and copy `"chat":{"id": …}`. Your own chat's ID is a positive number; a group's starts with `-`.
+2. **Find the chat ID.** Follow [Finding a Telegram chat ID](#finding-a-telegram-chat-id).
 3. **Set it on the server.** Use the installer (`--telegram-chat <id>`; it asks for the token rather than taking it as an option, so it doesn't end up in your shell history, and unattended installs can set `SIEMPLE_TELEGRAM_TOKEN`), or put both in `/opt/siemple/.env` by hand and run `sudo docker compose up -d grafana`:
 
    ```bash
@@ -468,6 +487,27 @@ For the dead man's switch, create a check at healthchecks.io with a period of 1 
 Each message shows whether the alert is firing or resolved, its severity, what happened and which service, with links to the rule in Grafana and to silence it.
 
 **Rotating the token:** send `/revoke` to @BotFather and pick the bot (the old token stops working at once), put the new token in `TELEGRAM_BOT_TOKEN` in `.env`, and run `sudo docker compose up -d grafana`. The chat ID stays the same.
+
+### Telegram alerts in the app
+
+New alerts in SIEMple can be sent to Telegram from **Settings → Alerts**. This is separate from the uptime alerts above: it is set in the app, it is sent by the SIEMple server, and nothing in `.env` is needed except `SETTINGS_ENCRYPTION_KEY`, which encrypts the token. Saving it here does not set up the Grafana alerts.
+
+1. **Create a bot** as in step 1 above, and keep the token.
+2. **Find the chat ID** ([Finding a Telegram chat ID](#finding-a-telegram-chat-id)). The same steps are in the app, under **How to set up Telegram** in the Telegram section.
+3. **Fill in the form.** Paste the token into **Bot token**, enter the **Chat id**, turn on **Send new alerts to Telegram** and save. The token is stored encrypted and never shown again.
+4. **Test it.** Use **Send test notification** at the bottom of the page. If it fails, the result names the cause and what to do, and the **Delivery** panel keeps showing it.
+
+| The panel says                         | What to do                                                                      |
+| -------------------------------------- | ------------------------------------------------------------------------------- |
+| Chat not found                         | Check the ID, send the bot a message first, or add it to the group              |
+| The bot was blocked or removed         | Unblock the bot, or add it back to the group or channel                         |
+| The bot can't post in this chat        | Allow the bot to send messages in the group, or make it a channel administrator |
+| The group was upgraded to a supergroup | Find the new ID, which starts with `-100`                                       |
+| Telegram rejected the bot token        | Copy the current token from @BotFather and replace it                           |
+| Telegram is rate-limiting this bot     | Nothing to do; it recovers by itself                                            |
+| SIEMple can't reach Telegram           | The server needs to connect to `api.telegram.org`: check DNS, firewall or proxy |
+
+The server's own error text is kept under **Technical detail**, for anything the panel doesn't recognise.
 
 ### The alerts
 
@@ -651,7 +691,7 @@ Settings you're most likely to change:
 | `GRAFANA_COOKIE_SECURE`                                                          | `true` with HTTPS, so Grafana's sign-in cookie is only sent over HTTPS                                                                                                                                                                       |
 | `COMPOSE_PROFILES`                                                               | Optional parts, separated by commas: `https` (Caddy) and `monitoring` (see [Monitoring and alerts](#monitoring-and-alerts))                                                                                                                  |
 | `ALERT_EMAIL_TO`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`, `HC_PING_URL`        | Where monitoring alerts go; only channels that are filled in are set up                                                                                                                                                                      |
-| `SIEMPLE_ALERT_TEST`                                                             | `1` adds an alert that always fires, to check that alerts reach your channels ([Telegram alerts](#telegram-alerts)); remove it afterwards                                                                                                    |
+| `SIEMPLE_ALERT_TEST`                                                             | `1` adds an alert that always fires, to check that alerts reach your channels ([Telegram alerts](#telegram-alerts-uptime)); remove it afterwards                                                                                             |
 | `HOST_METRICS_TARGET`                                                            | Where Prometheus reads host metrics: the bundled `node-exporter:9100` by default; `host.docker.internal:9182` for windows_exporter on Docker Desktop                                                                                         |
 | `PROMETHEUS_RETENTION`                                                           | How long Prometheus keeps its data: `15d` by default                                                                                                                                                                                         |
 
