@@ -17,6 +17,8 @@ import type {
 import { MAX_RECIPIENTS, parseRecipients, recipientProblem } from '../utils/recipients.ts';
 import { NOTIFY_SEVERITY_OPTIONS } from '../constants/notifySeverity.ts';
 import {
+  NOTIFY_CHANNEL_FAILURES_HINT,
+  NOTIFY_CHANNEL_FAILURES_LABEL,
   NOTIFY_EVENT_OPTIONS,
   NOTIFY_EVENTS_HINT,
   NOTIFY_EVENTS_LABEL,
@@ -55,6 +57,9 @@ export const AlertSettingsForm: React.FC<IAlertSettingsFormProps> = ({
   const [cooldown, setCooldown] = useState(String(settings.notifyCooldownMinutes));
   const [notifyFrom, setNotifyFrom] = useState<Severity>(settings.notifyMinSeverity);
   const [notifyEvents, setNotifyEvents] = useState<AlertLifecycleEvent[]>(settings.notifyEvents);
+  const [notifyChannelFailures, setNotifyChannelFailures] = useState(
+    settings.notifyChannelFailures,
+  );
   const [emailEnabled, setEmailEnabled] = useState(settings.emailEnabled);
   const [recipients, setRecipients] = useState(settings.emailRecipients.join('\n'));
   const [telegramEnabled, setTelegramEnabled] = useState(settings.telegramEnabled);
@@ -89,6 +94,7 @@ export const AlertSettingsForm: React.FC<IAlertSettingsFormProps> = ({
       notifyCooldownMinutes: numberOrNaN(cooldown),
       notifyMinSeverity: notifyFrom,
       notifyEvents,
+      notifyChannelFailures,
       emailEnabled,
       emailRecipients: parsedRecipients,
       telegramEnabled,
@@ -203,6 +209,14 @@ export const AlertSettingsForm: React.FC<IAlertSettingsFormProps> = ({
           </div>
           <p className="text-xs text-subtle">{NOTIFY_EVENTS_HINT}</p>
         </fieldset>
+        <div className="space-y-1">
+          <Toggle
+            checked={notifyChannelFailures}
+            onChange={setNotifyChannelFailures}
+            label={<span className="text-sm text-ink">{NOTIFY_CHANNEL_FAILURES_LABEL}</span>}
+          />
+          <p className="text-xs text-subtle">{NOTIFY_CHANNEL_FAILURES_HINT}</p>
+        </div>
       </FormSection>
 
       <FormSection title="Email">

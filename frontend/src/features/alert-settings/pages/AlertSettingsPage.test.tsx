@@ -20,6 +20,7 @@ const defaults: IAlertSettings = {
   notifyCooldownMinutes: 30,
   notifyMinSeverity: 'high',
   notifyEvents: ['escalated', 'reopened'],
+  notifyChannelFailures: true,
   emailEnabled: false,
   emailRecipients: [],
   telegramEnabled: false,
@@ -212,6 +213,20 @@ describe('AlertSettingsPage', () => {
 
     await waitFor(() => expect(log.saved).toHaveLength(1));
     expect(log.saved[0]).toMatchObject({ notifyEvents: ['escalated', 'assigned'] });
+  });
+
+  it('can turn off the notice that a channel stopped delivering', async () => {
+    const user = userEvent.setup();
+    const log = mockApi(defaults);
+    renderPage();
+    const toggle = await screen.findByRole('switch', {
+      name: /tell the recipients when a channel stops delivering/i,
+    });
+    expect(toggle).toBeChecked();
+    await user.click(toggle);
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(log.saved).toHaveLength(1));
+    expect(log.saved[0]).toMatchObject({ notifyChannelFailures: false });
   });
 
   it('blocks saving an invalid recipient', async () => {
