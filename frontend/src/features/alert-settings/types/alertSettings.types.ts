@@ -31,10 +31,17 @@ export interface IAlertSettingsInput {
   version: number;
 }
 
+// What went wrong, in plain words, and what to do about it.
+export interface IDeliveryErrorExplanation {
+  cause: string;
+  hint: string;
+}
+
 export interface IChannelTestResult {
   channel: AlertChannel;
   ok: boolean;
   error: string | null;
+  explanation: IDeliveryErrorExplanation | null;
 }
 
 export type AlertChannel = 'email' | 'telegram';
@@ -50,6 +57,7 @@ export interface IAlertChannelDelivery {
   lastSentAt: string | null;
   lastFailedAt: string | null;
   lastError: string | null;
+  explanation: IDeliveryErrorExplanation | null;
 }
 
 export interface IAlertDeliveryFailure {
@@ -59,6 +67,7 @@ export interface IAlertDeliveryFailure {
   attempts: number;
   failedAt: string;
   error: string | null;
+  explanation: IDeliveryErrorExplanation | null;
 }
 
 export interface IAlertDeliveryStatus {
