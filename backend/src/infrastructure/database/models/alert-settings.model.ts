@@ -75,6 +75,10 @@ export class AlertSettingsModel {
   @Column({ type: 'smallint', name: 'telegram_token_key_version', nullable: true })
   telegramTokenKeyVersion!: number | null;
 
+  // Learned from Telegram when the token was saved; null if unchecked.
+  @Column({ type: 'varchar', length: 64, name: 'telegram_bot_username', nullable: true })
+  telegramBotUsername!: string | null;
+
   @Column({ type: 'integer', default: 0 })
   version!: number;
 
