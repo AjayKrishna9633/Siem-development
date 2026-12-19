@@ -15,6 +15,7 @@ export interface IAlertSettingsUpdate {
   notifyCooldownMinutes: number;
   notifyMinSeverity: AlertSeverity;
   notifyEvents: AlertLifecycleEvent[];
+  notifyChannelFailures: boolean;
   emailEnabled: boolean;
   emailRecipients: string[];
   telegramEnabled: boolean;
@@ -52,6 +53,20 @@ export interface IAlertNoticeContext {
   assigneeName: string | null;
   // The status the alert was moved to.
   status: string | null;
+}
+
+// A notice about a channel, not about an alert.
+export interface IChannelNotice {
+  kind: 'failing' | 'recovered';
+  channel: AlertChannel;
+  explanation: IDeliveryErrorExplanation | null;
+  url: string | null;
+}
+
+export interface IChannelMonitorResult {
+  opened: number;
+  closed: number;
+  noticesSent: number;
 }
 
 // What a notification says about its alert.

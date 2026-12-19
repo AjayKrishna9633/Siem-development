@@ -64,6 +64,7 @@ const settings = (version: number, extra: Record<string, unknown> = {}) => ({
   notifyCooldownMinutes: 30,
   notifyMinSeverity: 'high',
   notifyEvents: ['escalated', 'reopened'],
+  notifyChannelFailures: true,
   emailEnabled: false,
   emailRecipients: [],
   telegramEnabled: false,

@@ -45,6 +45,7 @@ export const updateAlertSettingsSchema = z.strictObject({
       z.enum(ALERT_LIFECYCLE_EVENTS, 'notifyEvents lists escalated, assigned, reopened or closed'),
     )
     .transform((events) => [...new Set(events)]),
+  notifyChannelFailures: z.boolean('notifyChannelFailures is true or false'),
   emailEnabled: z.boolean('emailEnabled is true or false'),
   emailRecipients: z
     .array(emailField)
