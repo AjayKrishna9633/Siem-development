@@ -1,0 +1,28 @@
+import type { AlertChannel, AlertChannelHealth } from '../types/alertSettings.types.ts';
+
+export const CHANNEL_LABELS: Record<AlertChannel, string> = {
+  email: 'Email',
+  telegram: 'Telegram',
+};
+
+export const HEALTH_LABELS: Record<AlertChannelHealth, string> = {
+  off: 'Off',
+  no_data: 'No data yet',
+  working: 'Working',
+  degraded: 'Recovered from failures',
+  failing: 'Not delivering',
+};
+
+export const HEALTH_TONES: Record<
+  AlertChannelHealth,
+  'neutral' | 'info' | 'success' | 'warning' | 'danger'
+> = {
+  off: 'neutral',
+  no_data: 'info',
+  working: 'success',
+  degraded: 'warning',
+  failing: 'danger',
+};
+
+export const DELIVERY_LOAD_ERROR = 'Failed to load the delivery status.';
+export const SETTINGS_ALERTS_PATH = '/settings/alerts';

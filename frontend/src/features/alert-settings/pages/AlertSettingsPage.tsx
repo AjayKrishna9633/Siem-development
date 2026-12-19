@@ -5,14 +5,18 @@ import { Panel, PanelHeader } from '@/components/ui/Panel.tsx';
 import { LocalTime } from '@/components/common/LocalTime.tsx';
 import { SettingsTabs } from '@/components/common/SettingsTabs.tsx';
 import { useRemote } from '@/hooks/useRemote.ts';
+import { DELIVERY_LOAD_ERROR } from '../constants/delivery.ts';
 import { alertSettingsService } from '../api/alertSettingsApi.ts';
 import { AlertSettingsForm } from '../components/AlertSettingsForm.tsx';
+import { DeliveryStatusPanel } from '../components/DeliveryStatusPanel.tsx';
 import { TestNotificationPanel } from '../components/TestNotificationPanel.tsx';
 import type { IAlertSettings } from '../types/alertSettings.types.ts';
 
 export const AlertSettingsPage: React.FC = () => {
   const fetchSettings = useCallback(() => alertSettingsService.get(), []);
   const { data, loading, error } = useRemote(fetchSettings, 'Failed to load the alert settings.');
+  const fetchDelivery = useCallback(() => alertSettingsService.delivery(), []);
+  const delivery = useRemote(fetchDelivery, DELIVERY_LOAD_ERROR);
   const [saved, setSaved] = useState<IAlertSettings | null>(null);
   const settings = saved ?? data;
 
@@ -72,6 +76,17 @@ export const AlertSettingsPage: React.FC = () => {
                 settings={settings}
                 onSaved={setSaved}
                 onReload={reload}
+              />
+            </div>
+          </Panel>
+          <Panel>
+            <PanelHeader title="Delivery" />
+            <div className="p-5">
+              <DeliveryStatusPanel
+                status={delivery.data}
+                loading={delivery.loading}
+                error={delivery.error}
+                onRefresh={delivery.reload}
               />
             </div>
           </Panel>

@@ -32,7 +32,37 @@ export interface IAlertSettingsInput {
 }
 
 export interface IChannelTestResult {
-  channel: 'email' | 'telegram';
+  channel: AlertChannel;
   ok: boolean;
   error: string | null;
+}
+
+export type AlertChannel = 'email' | 'telegram';
+
+export type AlertChannelHealth = 'off' | 'no_data' | 'working' | 'degraded' | 'failing';
+
+export interface IAlertChannelDelivery {
+  channel: AlertChannel;
+  health: AlertChannelHealth;
+  sent: number;
+  failed: number;
+  retrying: number;
+  lastSentAt: string | null;
+  lastFailedAt: string | null;
+  lastError: string | null;
+}
+
+export interface IAlertDeliveryFailure {
+  id: string;
+  alertId: string;
+  channel: AlertChannel;
+  attempts: number;
+  failedAt: string;
+  error: string | null;
+}
+
+export interface IAlertDeliveryStatus {
+  windowHours: number;
+  channels: IAlertChannelDelivery[];
+  failures: IAlertDeliveryFailure[];
 }

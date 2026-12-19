@@ -6,7 +6,7 @@ import { http, HttpResponse } from 'msw';
 import { Toaster } from 'sonner';
 import { server } from '@/test/server.ts';
 import { AlertSettingsPage } from './AlertSettingsPage.tsx';
-import type { IAlertSettings } from '../types/alertSettings.types.ts';
+import type { IAlertDeliveryStatus, IAlertSettings } from '../types/alertSettings.types.ts';
 
 const ok = <T,>(data: T) => HttpResponse.json({ statusCode: 200, message: 'ok', data });
 
@@ -34,16 +34,74 @@ const withTelegram: IAlertSettings = {
   version: 3,
 };
 
+const quietDelivery: IAlertDeliveryStatus = {
+  windowHours: 24,
+  channels: [
+    {
+      channel: 'email',
+      health: 'off',
+      sent: 0,
+      failed: 0,
+      retrying: 0,
+      lastSentAt: null,
+      lastFailedAt: null,
+      lastError: null,
+    },
+    {
+      channel: 'telegram',
+      health: 'no_data',
+      sent: 0,
+      failed: 0,
+      retrying: 0,
+      lastSentAt: null,
+      lastFailedAt: null,
+      lastError: null,
+    },
+  ],
+  failures: [],
+};
+
+const failingDelivery: IAlertDeliveryStatus = {
+  windowHours: 24,
+  channels: [
+    quietDelivery.channels[0]!,
+    {
+      channel: 'telegram',
+      health: 'failing',
+      sent: 2,
+      failed: 1,
+      retrying: 0,
+      lastSentAt: '2026-12-01T08:00:00.000Z',
+      lastFailedAt: '2026-12-01T09:00:00.000Z',
+      lastError: 'Telegram refused the message (HTTP 400: Bad Request: chat not found)',
+    },
+  ],
+  failures: [
+    {
+      id: 'n1',
+      alertId: '5b1f5a52-8a7e-4c1e-9d2a-0f6b3c4d5e6f',
+      channel: 'telegram',
+      attempts: 4,
+      failedAt: '2026-12-01T09:00:00.000Z',
+      error: 'Telegram refused the message (HTTP 400: Bad Request: chat not found)',
+    },
+  ],
+};
+
 interface IApiLog {
   saved: Record<string, unknown>[];
   tests: number;
 }
 
-const mockApi = (initial: IAlertSettings, opts: { stale?: boolean } = {}): IApiLog => {
+const mockApi = (
+  initial: IAlertSettings,
+  opts: { stale?: boolean; delivery?: IAlertDeliveryStatus } = {},
+): IApiLog => {
   const log: IApiLog = { saved: [], tests: 0 };
   let current = initial;
   server.use(
     http.get('*/api/settings/alerts', () => ok(current)),
+    http.get('*/api/settings/alerts/delivery', () => ok(opts.delivery ?? quietDelivery)),
     http.put('*/api/settings/alerts', async ({ request }) => {
       const body = (await request.json()) as Record<string, unknown>;
       log.saved.push(body);
@@ -189,5 +247,43 @@ describe('AlertSettingsPage', () => {
     expect(within(results).getByText('Email: sent')).toBeInTheDocument();
     expect(within(results).getByText('Telegram: failed')).toBeInTheDocument();
     expect(within(results).getByText('Telegram rejected the chat id.')).toBeInTheDocument();
+  });
+
+  it('shows a failing channel with its reason and a link to the alert', async () => {
+    mockApi(withTelegram, { delivery: failingDelivery });
+    renderPage();
+    const telegram = await screen.findByRole('listitem', { name: 'Telegram' });
+    expect(within(telegram).getByText('Not delivering')).toBeInTheDocument();
+    expect(within(telegram).getByText(/chat not found/)).toBeInTheDocument();
+    const table = screen.getByRole('table', { name: 'Recent failed notifications' });
+    expect(within(table).getByRole('link', { name: 'Open alert' })).toHaveAttribute(
+      'href',
+      '/alerts?alert=5b1f5a52-8a7e-4c1e-9d2a-0f6b3c4d5e6f',
+    );
+  });
+
+  it('says so when nothing has failed', async () => {
+    mockApi(withTelegram);
+    renderPage();
+    expect(await screen.findByText('No failed notifications.')).toBeInTheDocument();
+    const telegram = screen.getByRole('listitem', { name: 'Telegram' });
+    expect(within(telegram).getByText('No data yet')).toBeInTheDocument();
+  });
+
+  it('shows an error and loads again on Try again', async () => {
+    const user = userEvent.setup();
+    mockApi(withTelegram);
+    let calls = 0;
+    server.use(
+      http.get('*/api/settings/alerts/delivery', () => {
+        calls += 1;
+        return calls === 1
+          ? HttpResponse.json({ statusCode: 500, message: 'down' }, { status: 500 })
+          : ok(quietDelivery);
+      }),
+    );
+    renderPage();
+    await user.click(await screen.findByRole('button', { name: 'Try again' }));
+    expect(await screen.findByText('No failed notifications.')).toBeInTheDocument();
   });
 });
