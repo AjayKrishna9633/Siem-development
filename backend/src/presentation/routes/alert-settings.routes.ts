@@ -30,5 +30,10 @@ export function alertSettingsRoutes(
     createUserRateLimiter(10, 15 * 60, ErrorMessage.TOO_MANY_TELEGRAM_CHAT_LOOKUPS),
     controller.telegramChats,
   );
+  router.post(
+    '/telegram/check',
+    createUserRateLimiter(10, 15 * 60, ErrorMessage.TOO_MANY_TELEGRAM_TOKEN_CHECKS),
+    controller.telegramCheck,
+  );
   return router;
 }

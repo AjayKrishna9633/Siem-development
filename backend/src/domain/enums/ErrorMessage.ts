@@ -101,6 +101,7 @@ export enum ErrorMessage {
   TELEGRAM_TOKEN_REJECTED = 'Telegram rejected this bot token. Copy it again from @BotFather, or create a new one with /token',
   TELEGRAM_TOKEN_REQUIRED = 'Enter the bot token first, or save one, so SIEMple can ask Telegram which chats the bot has seen',
   TELEGRAM_TOKEN_UNREADABLE = 'The stored Telegram token cannot be decrypted with the current SETTINGS_ENCRYPTION_KEY. Enter the token again',
+  TOO_MANY_TELEGRAM_TOKEN_CHECKS = 'Too many token checks. Wait 15 minutes and try again',
   TOO_MANY_TELEGRAM_CHAT_LOOKUPS = 'Too many chat lookups. Wait 15 minutes and try again',
   ALERT_CHANNEL_NOT_CONFIGURED = 'No notification channel is turned on. Turn on email or Telegram and save first',
   ALERT_EMAIL_NEEDS_RECIPIENTS = 'Add at least one email recipient, or turn email notifications off',
