@@ -1,5 +1,5 @@
 import type {
-  IAlertDeliveryFailure,
+  IRecordedDeliveryFailure,
   IDueAlertNotification,
 } from '../../types/use-case/alert-settings.types.ts';
 import type { AlertChannel } from '../../../domain/types/alert.types.ts';
@@ -22,5 +22,5 @@ export interface IAlertNotificationRepository {
   markRetry(id: string, nextAttemptAt: Date, error: string): Promise<void>;
   markFailed(id: string, error: string): Promise<void>;
   deliveryTotals(since: Date): Promise<IChannelDeliveryTotals[]>;
-  recentFailures(since: Date, limit: number): Promise<IAlertDeliveryFailure[]>;
+  recentFailures(since: Date, limit: number): Promise<IRecordedDeliveryFailure[]>;
 }

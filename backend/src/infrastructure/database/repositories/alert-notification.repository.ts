@@ -6,7 +6,7 @@ import type {
   IChannelDeliveryTotals,
 } from '../../../application/interfaces/repositories/alert-notification.repository.interface.ts';
 import type {
-  IAlertDeliveryFailure,
+  IRecordedDeliveryFailure,
   IDueAlertNotification,
 } from '../../../application/types/use-case/alert-settings.types.ts';
 import type { AlertSeverity } from '../../../domain/enums/AlertSeverity.ts';
@@ -117,7 +117,7 @@ export class PostgresAlertNotificationRepository implements IAlertNotificationRe
     }));
   }
 
-  async recentFailures(since: Date, limit: number): Promise<IAlertDeliveryFailure[]> {
+  async recentFailures(since: Date, limit: number): Promise<IRecordedDeliveryFailure[]> {
     const rows = await this._db.query<IFailureRow[]>(RECENT_FAILURES_SQL, [since, limit]);
     return rows.map((r) => ({
       id: r.id,

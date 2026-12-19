@@ -324,8 +324,13 @@ describe('alert settings API', () => {
       const res = await request(app).post(`${URL}/test`).set(as(editor)).expect(200);
       // No SMTP server in tests, so email fails; Telegram goes through the fake.
       expect(res.body.data.results).toEqual([
-        { channel: 'email', ok: false, error: expect.stringMatching(/could not be delivered/) },
-        { channel: 'telegram', ok: true, error: null },
+        {
+          channel: 'email',
+          ok: false,
+          error: expect.stringMatching(/could not be delivered/),
+          explanation: null,
+        },
+        { channel: 'telegram', ok: true, error: null, explanation: null },
       ]);
       expect(telegram.sent).toEqual([
         {
@@ -341,6 +346,16 @@ describe('alert settings API', () => {
       );
       expect(audit?.outcome).toBe('failure');
       expect(JSON.stringify(audit)).not.toContain(TOKEN);
+
+      // A refused chat comes back with a plain cause and what to do.
+      telegram.failWith =
+        'Telegram refused the message (HTTP 403: Forbidden: bot was kicked from the group chat)';
+      const failed = await request(app).post(`${URL}/test`).set(as(editor)).expect(200);
+      expect(failed.body.data.results[1]).toMatchObject({
+        channel: 'telegram',
+        ok: false,
+        explanation: { cause: 'The bot was blocked or removed' },
+      });
     });
 
     it('limits tests to 5 per 15 minutes per admin', async () => {
@@ -499,6 +514,7 @@ describe('alert settings API', () => {
         failed: 1,
         retrying: 0,
         lastError: expect.stringMatching(/chat not found/),
+        explanation: expect.objectContaining({ cause: 'Chat not found' }),
       });
       expect(res.body.data.failures).toEqual([
         expect.objectContaining({
@@ -507,6 +523,7 @@ describe('alert settings API', () => {
           channel: 'telegram',
           attempts: 4,
           error: expect.stringMatching(/chat not found/),
+          explanation: expect.objectContaining({ cause: 'Chat not found' }),
         }),
       ]);
       expect(res.body.data.failures[0].failedAt).toBeTruthy();
