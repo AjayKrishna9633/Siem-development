@@ -445,4 +445,109 @@ describe('alert settings API', () => {
       }
     });
   });
+
+  describe('delivery status', () => {
+    const DELIVERY = `${URL}/delivery`;
+    const channelOf = (body: { data: { channels: { channel: string }[] } }, channel: string) =>
+      body.data.channels.find((c) => c.channel === channel);
+
+    const enableTelegram = async () => {
+      await request(app)
+        .put(URL)
+        .set(as(editor))
+        .send(
+          settings(await currentVersion(editor), {
+            telegramEnabled: true,
+            telegramChatId: '-1001234567890',
+            telegramToken: TOKEN,
+          }),
+        )
+        .expect(200);
+    };
+
+    const giveUp = async (id: string) => {
+      for (let i = 0; i < 4; i += 1) {
+        await deliver();
+        await makeDue(id);
+      }
+    };
+
+    beforeEach(async () => {
+      await AppDataSource.query('DELETE FROM alert_notifications');
+    });
+
+    it('is for administrators only, and says a channel is off or has no data yet', async () => {
+      await request(app).get(DELIVERY).set(as(t2)).expect(403);
+      await request(app).get(DELIVERY).expect(401);
+      await enableTelegram();
+      const body = (await request(app).get(DELIVERY).set(as(editor)).expect(200)).body;
+      expect(channelOf(body, 'telegram')).toMatchObject({ health: 'no_data', sent: 0, failed: 0 });
+      expect(channelOf(body, 'email')).toMatchObject({ health: 'off' });
+      expect(body.data.failures).toEqual([]);
+    });
+
+    it('reports a channel that gave up as failing, with the reason and the alert', async () => {
+      await enableTelegram();
+      telegram.failWith = 'Telegram refused the message (HTTP 400: Bad Request: chat not found)';
+      const { alertId, id } = await insertAlertWithNotification('telegram');
+      await giveUp(id);
+
+      const res = await request(app).get(DELIVERY).set(as(editor)).expect(200);
+      expect(channelOf(res.body, 'telegram')).toMatchObject({
+        health: 'failing',
+        sent: 0,
+        failed: 1,
+        retrying: 0,
+        lastError: expect.stringMatching(/chat not found/),
+      });
+      expect(res.body.data.failures).toEqual([
+        expect.objectContaining({
+          id,
+          alertId,
+          channel: 'telegram',
+          attempts: 4,
+          error: expect.stringMatching(/chat not found/),
+        }),
+      ]);
+      expect(res.body.data.failures[0].failedAt).toBeTruthy();
+      expect(JSON.stringify(res.body)).not.toContain(TOKEN);
+    });
+
+    it('follows a channel from retrying to working to degraded, within the window', async () => {
+      await enableTelegram();
+      telegram.failWith = 'Telegram timed out';
+      await insertAlertWithNotification('telegram');
+      await deliver();
+      let res = await request(app).get(DELIVERY).set(as(editor)).expect(200);
+      expect(channelOf(res.body, 'telegram')).toMatchObject({ failed: 0, retrying: 1 });
+
+      await AppDataSource.query('DELETE FROM alert_notifications');
+      telegram.failWith = null;
+      await insertAlertWithNotification('telegram');
+      await deliver();
+      res = await request(app).get(DELIVERY).set(as(editor)).expect(200);
+      expect(channelOf(res.body, 'telegram')).toMatchObject({ health: 'working', sent: 1 });
+
+      // A failure from an hour ago, before that send, makes it degraded.
+      const old = await insertAlertWithNotification('telegram');
+      await AppDataSource.query(
+        `UPDATE alert_notifications
+            SET status = 'failed', last_error = 'earlier error',
+                failed_at = now() - interval '1 hour'
+          WHERE id = $1`,
+        [old.id],
+      );
+      res = await request(app).get(DELIVERY).set(as(editor)).expect(200);
+      expect(channelOf(res.body, 'telegram')).toMatchObject({ health: 'degraded', failed: 1 });
+
+      // Three days old is outside the window.
+      await AppDataSource.query(
+        `UPDATE alert_notifications SET created_at = now() - interval '3 days' WHERE id = $1`,
+        [old.id],
+      );
+      res = await request(app).get(DELIVERY).set(as(editor)).expect(200);
+      expect(channelOf(res.body, 'telegram')).toMatchObject({ health: 'working', failed: 0 });
+      expect(res.body.data.failures).toEqual([]);
+    });
+  });
 });

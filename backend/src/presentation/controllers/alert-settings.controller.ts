@@ -8,6 +8,7 @@ import { SuccessMessage } from '../../domain/enums/SuccessMessage.ts';
 import { actorFrom } from '../http/actor.ts';
 import { updateAlertSettingsSchema } from '../validators/alert-settings.schema.ts';
 import type {
+  IGetAlertDeliveryStatusUseCase,
   IGetAlertSettingsUseCase,
   ITestAlertNotificationUseCase,
   IUpdateAlertSettingsUseCase,
@@ -20,6 +21,8 @@ export class AlertSettingsController {
     @inject(TYPES.UpdateAlertSettingsUseCase) private readonly _update: IUpdateAlertSettingsUseCase,
     @inject(TYPES.TestAlertNotificationUseCase)
     private readonly _test: ITestAlertNotificationUseCase,
+    @inject(TYPES.GetAlertDeliveryStatusUseCase)
+    private readonly _delivery: IGetAlertDeliveryStatusUseCase,
   ) {}
 
   get = catchAsync(async (req: Request, res: Response): Promise<void> => {
@@ -52,6 +55,15 @@ export class AlertSettingsController {
           { results },
           SuccessMessage.ALERT_NOTIFICATION_TEST_FINISHED,
         ),
+      );
+  });
+
+  delivery = catchAsync(async (req: Request, res: Response): Promise<void> => {
+    const status = await this._delivery.execute({ actor: actorFrom(req) });
+    res
+      .status(HttpStatusCode.OK)
+      .json(
+        new ApiResponse(HttpStatusCode.OK, status, SuccessMessage.ALERT_DELIVERY_STATUS_FETCHED),
       );
   });
 }

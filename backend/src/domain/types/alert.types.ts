@@ -16,3 +16,6 @@ export interface IAlertSettings {
   updatedBy: string | null;
   updatedAt: Date;
 }
+
+// Whether a channel's messages are reaching people.
+export type AlertChannelHealth = 'off' | 'no_data' | 'working' | 'degraded' | 'failing';

@@ -837,6 +837,8 @@ sudo /opt/siemple/install.sh uninstall --purge   # also delete the database, log
 
 **Emails aren't sent.** Open Settings → Email and send a test email; the result names the cause. See [When the test email fails](#when-the-test-email-fails).
 
+**Alerts don't arrive by email or Telegram.** Open Settings → Alerts and look at the Delivery panel. It shows, for each channel, how many notifications were sent, failed or are being retried in the last 24 hours, the last error, and the alerts that were missed. An administrator also sees a warning on the Alerts page while a channel is not delivering. The usual causes are a wrong chat id (Telegram says "chat not found"), a revoked bot token, or a server that can't reach `api.telegram.org` or the mail server. After fixing it, **Send test notification** confirms the channel; a missed alert isn't re-sent.
+
 **The installer says SIEMple didn't become healthy.** It shows the recent logs of the services that failed. The application log usually names the problem:
 
 ```bash

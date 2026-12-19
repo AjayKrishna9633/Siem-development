@@ -4,12 +4,8 @@ import { Button } from '@/components/ui/Button.tsx';
 import { StatusBadge } from '@/components/ui/Badge.tsx';
 import { apiErrorMessage } from '@/lib/errors.ts';
 import { alertSettingsService } from '../api/alertSettingsApi.ts';
+import { CHANNEL_LABELS } from '../constants/delivery.ts';
 import type { IChannelTestResult } from '../types/alertSettings.types.ts';
-
-const CHANNEL_LABELS: Record<IChannelTestResult['channel'], string> = {
-  email: 'Email',
-  telegram: 'Telegram',
-};
 
 // Sends to the saved settings, so save first.
 export const TestNotificationPanel: React.FC = () => {

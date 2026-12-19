@@ -6,6 +6,8 @@ import { Button } from '@/components/ui/Button.tsx';
 import { CursorPager } from '@/components/common/CursorPager.tsx';
 import { useRemote } from '@/hooks/useRemote.ts';
 import { agentsService } from '@/features/agents';
+import { DeliveryHealthBanner } from '@/features/alert-settings';
+import { can, useAuthStore } from '@/features/auth';
 import { isAlertId } from '../api/alertsApi.ts';
 import { AlertKpis } from '../components/AlertKpis.tsx';
 import { AlertFilters, type IAgentOption } from '../components/AlertFilters.tsx';
@@ -18,6 +20,7 @@ import type { IAlert, IAlertFilters } from '../types/alert.types.ts';
 const OPEN_ALERT_PARAM = 'alert';
 
 export const AlertsPage: React.FC = () => {
+  const user = useAuthStore((s) => s.user);
   const [searchParams, setSearchParams] = useSearchParams();
   const filters = useMemo(() => filtersFromParams(searchParams), [searchParams]);
   const rawAlertId = searchParams.get(OPEN_ALERT_PARAM);
@@ -68,6 +71,8 @@ export const AlertsPage: React.FC = () => {
         title="Alerts"
         description="Events at or above the alert threshold, grouped by rule and agent. Triage, assign and close them here."
       />
+
+      {can(user, 'settings.manage') && <DeliveryHealthBanner />}
 
       <AlertKpis summary={kpis.summary} loading={kpis.loading} />
 

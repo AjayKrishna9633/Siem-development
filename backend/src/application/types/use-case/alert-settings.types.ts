@@ -1,4 +1,4 @@
-import type { AlertChannel } from '../../../domain/types/alert.types.ts';
+import type { AlertChannel, AlertChannelHealth } from '../../../domain/types/alert.types.ts';
 import type { AlertSeverity } from '../../../domain/enums/AlertSeverity.ts';
 
 // What an administrator can change; the token travels separately and is never read back.
@@ -57,4 +57,32 @@ export interface IAlertDeliveryResult {
   sent: number;
   retrying: number;
   failed: number;
+}
+
+// Counts are for the window; times are ISO strings.
+export interface IAlertChannelDelivery {
+  channel: AlertChannel;
+  health: AlertChannelHealth;
+  sent: number;
+  failed: number;
+  // Still being retried.
+  retrying: number;
+  lastSentAt: string | null;
+  lastFailedAt: string | null;
+  lastError: string | null;
+}
+
+export interface IAlertDeliveryFailure {
+  id: string;
+  alertId: string;
+  channel: AlertChannel;
+  attempts: number;
+  failedAt: string;
+  error: string | null;
+}
+
+export interface IAlertDeliveryStatus {
+  windowHours: number;
+  channels: IAlertChannelDelivery[];
+  failures: IAlertDeliveryFailure[];
 }

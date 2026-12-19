@@ -14,6 +14,7 @@ import { AlertModel } from './alert.model.ts';
 @Check('CHK_alert_notifications_channel', `"channel" IN ('email', 'telegram')`)
 @Check('CHK_alert_notifications_status', `"status" IN ('pending', 'sent', 'failed')`)
 @Index('IDX_alert_notifications_due', ['nextAttemptAt'], { where: `"status" = 'pending'` })
+@Index('IDX_alert_notifications_created', ['createdAt'])
 export class AlertNotificationModel {
   @PrimaryGeneratedColumn('uuid')
   id!: string;
@@ -46,4 +47,8 @@ export class AlertNotificationModel {
 
   @Column({ type: 'timestamptz', name: 'sent_at', nullable: true })
   sentAt!: Date | null;
+
+  // When delivery gave up; null for rows that failed before this was recorded.
+  @Column({ type: 'timestamptz', name: 'failed_at', nullable: true })
+  failedAt!: Date | null;
 }

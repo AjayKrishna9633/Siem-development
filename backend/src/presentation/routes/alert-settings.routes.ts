@@ -13,6 +13,7 @@ export function alertSettingsRoutes(
   router.use(authMiddleware, authorize(Permission.SETTINGS_MANAGE));
 
   router.get('/', controller.get);
+  router.get('/delivery', controller.delivery);
   router.put(
     '/',
     createUserRateLimiter(10, 60, ErrorMessage.TOO_MANY_ALERT_SETTINGS_SAVES),

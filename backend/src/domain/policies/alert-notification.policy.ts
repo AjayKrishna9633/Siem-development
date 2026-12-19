@@ -1,5 +1,5 @@
 import { AlertSeverity } from '../enums/AlertSeverity.ts';
-import type { AlertChannel, IAlertSettings } from '../types/alert.types.ts';
+import type { AlertChannel, AlertChannelHealth, IAlertSettings } from '../types/alert.types.ts';
 
 const SEVERITY_ORDER: readonly AlertSeverity[] = [
   AlertSeverity.LOW,
@@ -34,4 +34,24 @@ export const enabledChannels = (settings: IAlertSettings): AlertChannel[] => {
     channels.push('telegram');
   }
   return channels;
+};
+
+export interface IChannelDeliveryFacts {
+  enabled: boolean;
+  sent: number;
+  failed: number;
+  lastSentAt: Date | null;
+  lastFailedAt: Date | null;
+}
+
+// Failing: the latest finished attempt failed and nothing has gone out since.
+// Degraded: some failed in the window, but the latest send worked.
+export const channelHealth = (facts: IChannelDeliveryFacts): AlertChannelHealth => {
+  if (!facts.enabled) return 'off';
+  const { lastSentAt, lastFailedAt } = facts;
+  if (lastFailedAt && (!lastSentAt || lastFailedAt.getTime() > lastSentAt.getTime())) {
+    return 'failing';
+  }
+  if (facts.failed > 0) return 'degraded';
+  return facts.sent > 0 ? 'working' : 'no_data';
 };
