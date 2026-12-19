@@ -15,6 +15,7 @@ const defaults: IAlertSettings = {
   groupWindowMinutes: 15,
   notifyCooldownMinutes: 30,
   notifyMinSeverity: 'high',
+  notifyEvents: ['escalated', 'reopened'],
   emailEnabled: false,
   emailRecipients: [],
   telegramEnabled: false,
@@ -185,6 +186,23 @@ describe('AlertSettingsPage', () => {
       version: 0,
     });
     expect(log.saved[0]).not.toHaveProperty('telegramToken');
+  });
+
+  it('chooses which updates to an alert are announced', async () => {
+    const user = userEvent.setup();
+    const log = mockApi(defaults);
+    renderPage();
+    const escalated = await screen.findByRole('checkbox', { name: 'Escalated to Tier 2' });
+    expect(escalated).toBeChecked();
+    expect(screen.getByRole('checkbox', { name: 'Reopened' })).toBeChecked();
+    expect(screen.getByRole('checkbox', { name: 'Assigned to someone' })).not.toBeChecked();
+
+    await user.click(screen.getByRole('checkbox', { name: 'Reopened' }));
+    await user.click(screen.getByRole('checkbox', { name: 'Assigned to someone' }));
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+
+    await waitFor(() => expect(log.saved).toHaveLength(1));
+    expect(log.saved[0]).toMatchObject({ notifyEvents: ['escalated', 'assigned'] });
   });
 
   it('blocks saving an invalid recipient', async () => {

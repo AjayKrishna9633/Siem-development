@@ -2,16 +2,25 @@ import React, { useState } from 'react';
 import axios from 'axios';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/Button.tsx';
-import { Field, Input, Select, Toggle } from '@/components/ui/Form.tsx';
+import { Checkbox, Field, Input, Select, Toggle } from '@/components/ui/Form.tsx';
 import { PasswordInput } from '@/components/ui/PasswordInput.tsx';
 import { FormSection } from '@/components/common/FormSection.tsx';
 import { apiErrorMessage } from '@/lib/errors.ts';
 import { levelToSeverity, type Severity } from '@/lib/severity.ts';
 import { cn } from '@/lib/cn.ts';
 import { alertSettingsService } from '../api/alertSettingsApi.ts';
-import type { IAlertSettings, IAlertSettingsInput } from '../types/alertSettings.types.ts';
+import type {
+  AlertLifecycleEvent,
+  IAlertSettings,
+  IAlertSettingsInput,
+} from '../types/alertSettings.types.ts';
 import { MAX_RECIPIENTS, parseRecipients, recipientProblem } from '../utils/recipients.ts';
 import { NOTIFY_SEVERITY_OPTIONS } from '../constants/notifySeverity.ts';
+import {
+  NOTIFY_EVENT_OPTIONS,
+  NOTIFY_EVENTS_HINT,
+  NOTIFY_EVENTS_LABEL,
+} from '../constants/notifyEvents.ts';
 import { TELEGRAM_CHAT_ID_HINT } from '../constants/telegramGuide.ts';
 import { TelegramSetupGuide } from './TelegramSetupGuide.tsx';
 
@@ -43,6 +52,7 @@ export const AlertSettingsForm: React.FC<IAlertSettingsFormProps> = ({
   const [windowMinutes, setWindowMinutes] = useState(String(settings.groupWindowMinutes));
   const [cooldown, setCooldown] = useState(String(settings.notifyCooldownMinutes));
   const [notifyFrom, setNotifyFrom] = useState<Severity>(settings.notifyMinSeverity);
+  const [notifyEvents, setNotifyEvents] = useState<AlertLifecycleEvent[]>(settings.notifyEvents);
   const [emailEnabled, setEmailEnabled] = useState(settings.emailEnabled);
   const [recipients, setRecipients] = useState(settings.emailRecipients.join('\n'));
   const [telegramEnabled, setTelegramEnabled] = useState(settings.telegramEnabled);
@@ -76,6 +86,7 @@ export const AlertSettingsForm: React.FC<IAlertSettingsFormProps> = ({
       groupWindowMinutes: numberOrNaN(windowMinutes),
       notifyCooldownMinutes: numberOrNaN(cooldown),
       notifyMinSeverity: notifyFrom,
+      notifyEvents,
       emailEnabled,
       emailRecipients: parsedRecipients,
       telegramEnabled,
@@ -172,6 +183,24 @@ export const AlertSettingsForm: React.FC<IAlertSettingsFormProps> = ({
             />
           </Field>
         </div>
+        <fieldset className="space-y-2">
+          <legend className="text-sm text-ink">{NOTIFY_EVENTS_LABEL}</legend>
+          <div className="flex flex-wrap gap-x-6 gap-y-2">
+            {NOTIFY_EVENT_OPTIONS.map((o) => (
+              <Checkbox
+                key={o.value}
+                checked={notifyEvents.includes(o.value)}
+                onChange={(on) =>
+                  setNotifyEvents((current) =>
+                    on ? [...current, o.value] : current.filter((e) => e !== o.value),
+                  )
+                }
+                label={o.label}
+              />
+            ))}
+          </div>
+          <p className="text-xs text-subtle">{NOTIFY_EVENTS_HINT}</p>
+        </fieldset>
       </FormSection>
 
       <FormSection title="Email">
