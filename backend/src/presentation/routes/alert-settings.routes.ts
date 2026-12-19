@@ -24,5 +24,11 @@ export function alertSettingsRoutes(
     createUserRateLimiter(5, 15 * 60, ErrorMessage.TOO_MANY_ALERT_NOTIFICATION_TESTS),
     controller.test,
   );
+  // POST because the token typed in the form travels in the body, not the URL.
+  router.post(
+    '/telegram/chats',
+    createUserRateLimiter(10, 15 * 60, ErrorMessage.TOO_MANY_TELEGRAM_CHAT_LOOKUPS),
+    controller.telegramChats,
+  );
   return router;
 }
