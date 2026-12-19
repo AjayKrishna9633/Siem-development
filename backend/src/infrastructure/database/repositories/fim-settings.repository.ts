@@ -5,13 +5,7 @@ import type { IFimSettingsRepository } from '../../../application/interfaces/rep
 import type { FimExtras, IFimSettings } from '../../../domain/types/fim-settings.types.ts';
 import { FIM_SETTINGS_ROW_ID, FimSettingsModel } from '../models/fim-settings.model.ts';
 import { toFimSettings } from '../mappers/fim-settings.mapper.ts';
-
-interface IFimSettingsRow {
-  extras: unknown;
-  version: number;
-  updated_by: string | null;
-  updated_at: Date;
-}
+import type { IFimSettingsRow } from '../rows/fim-settings.row.ts';
 
 @injectable()
 export class TypeOrmFimSettingsRepository implements IFimSettingsRepository {

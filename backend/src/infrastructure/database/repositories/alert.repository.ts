@@ -23,7 +23,8 @@ import type { AlertSource } from '../../../domain/enums/AlertSource.ts';
 import type { AlertStatus } from '../../../domain/enums/AlertStatus.ts';
 import type { AuditMetadata } from '../../../domain/types/audit.types.ts';
 import { insertAuditRecord } from './audit-log.repository.ts';
-import { type IEventRow, toEvent } from './security-event.repository.ts';
+import { toEvent } from './security-event.repository.ts';
+import type { ISecurityEventRow } from '../rows/security-event.row.ts';
 import {
   ALERT_COLUMNS,
   ALERT_FROM,
@@ -33,44 +34,7 @@ import {
   alertEventsSql,
   buildAlertPageQuery,
 } from '../queries/alert.query.ts';
-
-interface IAlertRow {
-  id: string;
-  source: string;
-  rule_id: string;
-  rule_ref: string | null;
-  rule_level: number;
-  rule_description: string | null;
-  severity: string;
-  agent_id: string | null;
-  agent_name: string | null;
-  mitre_ids: string[];
-  count: number;
-  first_seen: string;
-  last_seen: string;
-  last_event_id: string;
-  last_event_time: string;
-  status: string;
-  assignee_id: string | null;
-  assignee_name: string | null;
-  escalated: boolean;
-  notified_at: string | null;
-  version: number;
-  created_at: string;
-  updated_at: string;
-}
-
-interface INoteRow {
-  id: string;
-  author_id: string | null;
-  author_name: string;
-  body: string;
-  created_at: string;
-}
-
-type LinkRow = { link_id: string; link_time: string } & {
-  [K in keyof IEventRow]: IEventRow[K] | null;
-};
+import type { AlertLinkRow, IAlertRow, INoteRow } from '../rows/alert.row.ts';
 
 const toAlert = (r: IAlertRow): IAlert => ({
   id: r.id,
@@ -106,10 +70,10 @@ const toNote = (r: INoteRow): IAlertNote => ({
   createdAt: r.created_at,
 });
 
-const toLink = (r: LinkRow): IAlertEventLink => ({
+const toLink = (r: AlertLinkRow): IAlertEventLink => ({
   eventId: r.link_id,
   eventTime: r.link_time,
-  event: r.id === null ? null : toEvent(r as IEventRow),
+  event: r.id === null ? null : toEvent(r as ISecurityEventRow),
 });
 
 const findAlert = async (db: DataSource | EntityManager, id: string): Promise<IAlert | null> => {
@@ -179,7 +143,7 @@ export class PostgresAlertRepository implements IAlertRepository {
     limit: number,
   ): Promise<IAlertEventLink[]> {
     const params = cursor ? [alertId, cursor.eventTime, cursor.id, limit] : [alertId, limit];
-    const rows = await this._db.query<LinkRow[]>(alertEventsSql(cursor !== null), params);
+    const rows = await this._db.query<AlertLinkRow[]>(alertEventsSql(cursor !== null), params);
     return rows.map(toLink);
   }
 

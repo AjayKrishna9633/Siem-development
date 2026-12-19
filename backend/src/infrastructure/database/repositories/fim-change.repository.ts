@@ -16,6 +16,7 @@ import {
   FOLDER_WALK_PROBE,
   folderPattern,
 } from '../queries/fim-change.query.ts';
+import type { IFimChangeRow } from '../rows/fim-change.row.ts';
 
 // The time as text keeps microseconds for the cursor. ORDER BY names the table's columns: the
 // id and time are selected as text under their own names (see security-event.repository.ts).
@@ -23,19 +24,7 @@ const COLUMNS = `
   id::text AS id, to_char(event_time AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS event_time,
   agent_id, agent_name, rule_id, rule_level, rule_description, mitre_ids, event`;
 
-interface IRow {
-  id: string;
-  event_time: string;
-  agent_id: string;
-  agent_name: string;
-  rule_id: string;
-  rule_level: number;
-  rule_description: string | null;
-  mitre_ids: string[];
-  event: Record<string, unknown>;
-}
-
-const toChange = (row: IRow): IFimChange | null => {
+const toChange = (row: IFimChangeRow): IFimChange | null => {
   const fim = parseFimAlert(row.event);
   if (!fim) return null;
   return {
@@ -67,7 +56,7 @@ export class PostgresFimChangeRepository implements IFimChangeRepository {
       walkFolderByTime: denseFolder,
       useChangeIndex: !filter.path && (!filter.folder || denseFolder),
     });
-    const rows = await this._db.query<IRow[]>(
+    const rows = await this._db.query<IFimChangeRow[]>(
       `SELECT ${COLUMNS}
          FROM security_events
          ${where.sql}
@@ -103,7 +92,7 @@ export class PostgresFimChangeRepository implements IFimChangeRepository {
   }
 
   async findById(id: string): Promise<IFimChangeDetail | null> {
-    const [row] = await this._db.query<IRow[]>(
+    const [row] = await this._db.query<IFimChangeRow[]>(
       `SELECT ${COLUMNS} FROM security_events WHERE id = $1::bigint AND ${FIM_PREDICATE}`,
       [id],
     );

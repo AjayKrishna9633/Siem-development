@@ -5,6 +5,7 @@ import type { IAlertNotificationRepository } from '../../../application/interfac
 import type { IDueAlertNotification } from '../../../application/types/use-case/alert-settings.types.ts';
 import type { AlertSeverity } from '../../../domain/enums/AlertSeverity.ts';
 import type { AlertChannel } from '../../../domain/types/alert.types.ts';
+import type { IDueRow } from '../rows/alert-notification.row.ts';
 
 // IDX_alert_notifications_due. $1 batch size, $2 lease minutes.
 export const CLAIM_DUE_NOTIFICATIONS_SQL = `
@@ -20,22 +21,6 @@ export const CLAIM_DUE_NOTIFICATIONS_SQL = `
 RETURNING n.id, n.channel, n.attempts, a.id AS alert_id, a.severity, a.rule_id, a.rule_level,
           a.rule_description, a.agent_id, a.agent_name, a.count, a.mitre_ids,
           to_char(a.first_seen AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS first_seen`;
-
-interface IDueRow {
-  id: string;
-  channel: string;
-  attempts: number;
-  alert_id: string;
-  severity: string;
-  rule_id: string;
-  rule_level: number;
-  rule_description: string | null;
-  agent_id: string | null;
-  agent_name: string | null;
-  count: number;
-  mitre_ids: string[];
-  first_seen: string;
-}
 
 @injectable()
 export class PostgresAlertNotificationRepository implements IAlertNotificationRepository {

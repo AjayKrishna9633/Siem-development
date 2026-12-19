@@ -10,12 +10,10 @@ import type {
   IAuditLogEntry,
   IAuditLogFilter,
 } from '../../../application/types/use-case/audit.types.ts';
-import type { AuditCategory } from '../../../domain/enums/AuditCategory.ts';
-import type { AuditOutcome } from '../../../domain/enums/AuditOutcome.ts';
-import type { AuditMetadata } from '../../../domain/types/audit.types.ts';
 import { AuditLogModel } from '../models/audit-log.model.ts';
 import { toAuditRow } from '../mappers/audit-record.mapper.ts';
 import { buildAuditWhere } from '../queries/audit-log.query.ts';
+import type { IAuditRow } from '../rows/audit-log.row.ts';
 
 export const insertAuditRecord = async (
   manager: EntityManager,
@@ -31,24 +29,6 @@ const SELECT_COLUMNS = `
   to_char(occurred_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS occurred_at,
   actor_id, actor_username, actor_role, action, category, outcome,
   target_type, target_id, target_label, ip_address, user_agent, request_id, metadata`;
-
-interface IAuditRow {
-  id: string;
-  occurred_at: string;
-  actor_id: string | null;
-  actor_username: string | null;
-  actor_role: string | null;
-  action: string;
-  category: AuditCategory;
-  outcome: AuditOutcome;
-  target_type: string | null;
-  target_id: string | null;
-  target_label: string | null;
-  ip_address: string | null;
-  user_agent: string | null;
-  request_id: string | null;
-  metadata: AuditMetadata;
-}
 
 const toEntry = (row: IAuditRow): IAuditLogEntry => ({
   id: row.id,

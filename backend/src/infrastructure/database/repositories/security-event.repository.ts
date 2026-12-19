@@ -9,6 +9,7 @@ import type {
   ISecurityEventDetail,
 } from '../../../application/types/use-case/event.types.ts';
 import { buildEventWhere } from '../queries/security-event.query.ts';
+import type { ISecurityEventDetailRow, ISecurityEventRow } from '../rows/security-event.row.ts';
 
 // Times read as text: a JS Date would drop microseconds, and the cursor needs them. The id and
 // time are selected as text under their column names, so ORDER BY must name the table's columns
@@ -22,32 +23,7 @@ const LIST_COLUMNS = `
   rule_id, rule_level, rule_description, rule_groups, mitre_ids, mitre_tactics,
   agent_id, agent_name, agent_ip, src_ip, src_user, dst_user, location, decoder`;
 
-export interface IEventRow {
-  id: string;
-  event_time: string;
-  rule_id: string;
-  rule_level: number;
-  rule_description: string | null;
-  rule_groups: string[];
-  mitre_ids: string[];
-  mitre_tactics: string[];
-  agent_id: string;
-  agent_name: string;
-  agent_ip: string | null;
-  src_ip: string | null;
-  src_user: string | null;
-  dst_user: string | null;
-  location: string;
-  decoder: string;
-}
-
-interface IEventDetailRow extends IEventRow {
-  received_at: string;
-  manager_name: string;
-  event: Record<string, unknown>;
-}
-
-export const toEvent = (r: IEventRow): ISecurityEvent => ({
+export const toEvent = (r: ISecurityEventRow): ISecurityEvent => ({
   id: r.id,
   eventTime: r.event_time,
   ruleId: r.rule_id,
@@ -76,7 +52,7 @@ export class PostgresSecurityEventRepository implements ISecurityEventRepository
     limit: number,
   ): Promise<ISecurityEvent[]> {
     const where = buildEventWhere(filter, cursor);
-    const rows = await this._db.query<IEventRow[]>(
+    const rows = await this._db.query<ISecurityEventRow[]>(
       `SELECT ${LIST_COLUMNS}
          FROM security_events
          ${where.sql}
@@ -88,7 +64,7 @@ export class PostgresSecurityEventRepository implements ISecurityEventRepository
   }
 
   async findById(id: string): Promise<ISecurityEventDetail | null> {
-    const [row] = await this._db.query<IEventDetailRow[]>(
+    const [row] = await this._db.query<ISecurityEventDetailRow[]>(
       `SELECT ${LIST_COLUMNS}, ${utcText('received_at')} AS received_at, manager_name, event
          FROM security_events
         WHERE id = $1::bigint`,
