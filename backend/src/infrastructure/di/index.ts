@@ -137,6 +137,9 @@ import { FetchTelegramClient } from '../integrations/telegram/telegram-client.ts
 import { AlertNotifier } from '../services/alert-notifier.service.ts';
 import { DeliverAlertNotificationsUseCase } from '../../application/use-cases/alerts/deliver-alert-notifications.usecase.ts';
 import { AlertNotificationJob } from '../jobs/alert-notification.job.ts';
+import { AlertNotificationCleanupJob } from '../jobs/alert-notification-cleanup.job.ts';
+import { PurgeAlertNotificationsUseCase } from '../../application/use-cases/alerts/purge-alert-notifications.usecase.ts';
+import type { IAlertNotificationRetentionConfig } from '../../application/types/use-case/alert-settings.types.ts';
 import {
   GetAlertSettingsUseCase,
   TestAlertNotificationUseCase,
@@ -404,6 +407,16 @@ if (!container.isBound(TYPES.TelegramClient)) {
 container.bind(TYPES.AlertNotifier).to(AlertNotifier);
 container.bind(TYPES.DeliverAlertNotificationsUseCase).to(DeliverAlertNotificationsUseCase);
 container.bind(TYPES.AlertNotificationJob).to(AlertNotificationJob).inSingletonScope();
+if (!container.isBound(TYPES.AlertNotificationRetentionConfig)) {
+  container
+    .bind<IAlertNotificationRetentionConfig>(TYPES.AlertNotificationRetentionConfig)
+    .toConstantValue({ retentionDays: env.ALERT_NOTIFICATION_RETENTION_DAYS });
+}
+container.bind(TYPES.PurgeAlertNotificationsUseCase).to(PurgeAlertNotificationsUseCase);
+container
+  .bind(TYPES.AlertNotificationCleanupJob)
+  .to(AlertNotificationCleanupJob)
+  .inSingletonScope();
 container.bind(TYPES.GetAlertSettingsUseCase).to(GetAlertSettingsUseCase);
 container.bind(TYPES.UpdateAlertSettingsUseCase).to(UpdateAlertSettingsUseCase);
 container.bind(TYPES.TestAlertNotificationUseCase).to(TestAlertNotificationUseCase);
@@ -482,6 +495,9 @@ export const alertSettingsController = container.get<AlertSettingsController>(
   TYPES.AlertSettingsController,
 );
 export const alertNotificationJob = container.get<AlertNotificationJob>(TYPES.AlertNotificationJob);
+export const alertNotificationCleanupJob = container.get<AlertNotificationCleanupJob>(
+  TYPES.AlertNotificationCleanupJob,
+);
 export const eventPartitionJob = container.get<EventPartitionJob>(TYPES.EventPartitionJob);
 export const collectionBaselineJob = container.get<CollectionBaselineJob>(
   TYPES.CollectionBaselineJob,

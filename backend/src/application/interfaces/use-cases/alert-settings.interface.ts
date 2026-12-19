@@ -2,6 +2,7 @@ import type { IActor } from '../../types/use-case/actor.types.ts';
 import type {
   IAlertChannelTestResult,
   IAlertDeliveryStatus,
+  IAlertNotificationPurgeResult,
   IAlertDeliveryResult,
   IAlertSettingsUpdate,
   IAlertSettingsView,
@@ -39,4 +40,7 @@ export interface IGetAlertDeliveryStatusUseCase {
 
 export interface IDeliverAlertNotificationsUseCase {
   execute(): Promise<IAlertDeliveryResult>;
+}
+export interface IPurgeAlertNotificationsUseCase {
+  execute(): Promise<IAlertNotificationPurgeResult>;
 }
