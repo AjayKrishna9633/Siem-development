@@ -105,6 +105,11 @@ const envSchema = z.object({
       .regex(SERVICE_ROLE_PASSWORD_PATTERN, '24-128 letters, digits, - or _ (openssl rand -hex 24)')
       .optional(),
   ),
+  // Days of sent and failed alert notifications to keep. Older ones are removed once a day.
+  ALERT_NOTIFICATION_RETENTION_DAYS: z.preprocess(
+    (v) => (v === '' ? undefined : v),
+    z.coerce.number().int().min(1).max(3650).default(90),
+  ),
   // Days of agent events to keep. Older days' partitions are dropped once a day.
   EVENTS_RETENTION_DAYS: z.preprocess(
     (v) => (v === '' ? undefined : v),

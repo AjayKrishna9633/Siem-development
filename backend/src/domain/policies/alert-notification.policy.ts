@@ -1,4 +1,5 @@
 import { AlertSeverity } from '../enums/AlertSeverity.ts';
+import { ALERT_NOTIFY } from '../constants/alerts.ts';
 import { isClosedStatus } from './alert-transitions.policy.ts';
 import type { AlertStatus } from '../enums/AlertStatus.ts';
 import type {
@@ -52,6 +53,20 @@ export const isLifecycleNotified = (
 ): boolean =>
   settings.notifyEvents.includes(event) &&
   (event === 'escalated' || isNotifiedSeverity(severity, settings.notifyMinSeverity));
+
+// When to try again after Telegram asked us to slow down.
+export const rateLimitRetryAt = (retryAfterSeconds: number | null, now: Date): Date => {
+  const asked = retryAfterSeconds ?? ALERT_NOTIFY.RATE_LIMIT_DEFAULT_WAIT_SECONDS;
+  const seconds = Math.min(
+    asked + ALERT_NOTIFY.RATE_LIMIT_MARGIN_SECONDS,
+    ALERT_NOTIFY.RATE_LIMIT_MAX_WAIT_MINUTES * 60,
+  );
+  return new Date(now.getTime() + seconds * 1000);
+};
+
+// A notification kept waiting this long is no longer worth sending.
+export const isTooOldToRetry = (createdAt: Date, now: Date): boolean =>
+  now.getTime() - createdAt.getTime() > ALERT_NOTIFY.RATE_LIMIT_GIVE_UP_MINUTES * 60_000;
 
 export const enabledChannels = (settings: IAlertSettings): AlertChannel[] => {
   const channels: AlertChannel[] = [];

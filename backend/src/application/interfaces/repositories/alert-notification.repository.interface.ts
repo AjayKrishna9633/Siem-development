@@ -21,6 +21,11 @@ export interface IAlertNotificationRepository {
   markSent(id: string): Promise<void>;
   markRetry(id: string, nextAttemptAt: Date, error: string): Promise<void>;
   markFailed(id: string, error: string): Promise<void>;
+  // Puts it back for later without using up an attempt: the notification wasn't at fault.
+  // error null leaves what is recorded as it was.
+  defer(id: string, nextAttemptAt: Date, error: string | null): Promise<void>;
+  // Removes sent and failed rows created before the cutoff; pending rows stay. Returns how many.
+  deleteSettledBefore(cutoff: Date, limit: number): Promise<number>;
   deliveryTotals(since: Date): Promise<IChannelDeliveryTotals[]>;
   recentFailures(since: Date, limit: number): Promise<IRecordedDeliveryFailure[]>;
 }

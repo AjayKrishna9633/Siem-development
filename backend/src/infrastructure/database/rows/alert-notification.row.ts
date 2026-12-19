@@ -3,6 +3,7 @@ export interface IDueRow {
   channel: string;
   attempts: number;
   event: string;
+  created_at: Date;
   context: Record<string, string | null> | null;
   alert_id: string;
   severity: string;

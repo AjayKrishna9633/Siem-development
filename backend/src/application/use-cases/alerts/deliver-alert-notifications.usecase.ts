@@ -11,10 +11,16 @@ import type { IAlertDeliveryResult } from '../../types/use-case/alert-settings.t
 import { ALERT_NOTIFY } from '../../../domain/constants/alerts.ts';
 import {
   enabledChannels,
+  isTooOldToRetry,
   nextAttemptAt,
+  rateLimitRetryAt,
 } from '../../../domain/policies/alert-notification.policy.ts';
+import { isRateLimit } from '../../../domain/errors/TelegramError.ts';
 import { alertUrl, errorText } from './alert-notice.ts';
 
+// Reads as a 429 in the delivery status, with its plain cause.
+const RATE_LIMIT_GAVE_UP =
+  'Telegram kept rate-limiting this bot (HTTP 429), so the notification was dropped';
 const CHANNEL_OFF = 'The channel was turned off before this notification was sent';
 
 // Sends what the creation job queued. A failure is retried with backoff, then marked failed;
@@ -43,11 +49,18 @@ export class DeliverAlertNotificationsUseCase implements IDeliverAlertNotificati
 
     const [settings, system] = await Promise.all([this._settings.get(), this._system.get()]);
     const channels = enabledChannels(settings);
+    // Once Telegram says to slow down, the rest of its notifications in this batch wait too.
+    let telegramPausedUntil: Date | null = null;
 
     for (const item of due) {
       if (!channels.includes(item.channel)) {
         await this._outbox.markFailed(item.id, CHANNEL_OFF);
         result.failed += 1;
+        continue;
+      }
+      if (item.channel === 'telegram' && telegramPausedUntil) {
+        await this._outbox.defer(item.id, telegramPausedUntil, null);
+        result.retrying += 1;
         continue;
       }
       try {
@@ -60,6 +73,22 @@ export class DeliverAlertNotificationsUseCase implements IDeliverAlertNotificati
         result.sent += 1;
       } catch (err) {
         const error = errorText(err);
+        if (isRateLimit(err)) {
+          const now = this._clock.now();
+          if (isTooOldToRetry(item.createdAt, now)) {
+            await this._outbox.markFailed(item.id, RATE_LIMIT_GAVE_UP);
+            result.failed += 1;
+          } else {
+            telegramPausedUntil = rateLimitRetryAt(err.retryAfterSeconds, now);
+            await this._outbox.defer(item.id, telegramPausedUntil, error);
+            result.retrying += 1;
+          }
+          this._logger.warn('Telegram is rate-limiting alert notifications', {
+            alertId: item.notice.alertId,
+            retryAfterSeconds: err.retryAfterSeconds,
+          });
+          continue;
+        }
         const retryAt = nextAttemptAt(item.attempts, this._clock.now());
         if (retryAt) {
           await this._outbox.markRetry(item.id, retryAt, error);

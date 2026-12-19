@@ -8,6 +8,7 @@ import {
   pendingAgentSyncJob,
   alertCreationJob,
   alertNotificationJob,
+  alertNotificationCleanupJob,
   eventPartitionJob,
   collectionBaselineJob,
   redisClient,
@@ -50,6 +51,8 @@ const server = app.listen(env.PORT, (err?: Error) => {
   alertCreationJob.start();
   // Sends queued alert notifications by email and Telegram, with retries.
   alertNotificationJob.start();
+  // Removes sent and failed alert notifications older than ALERT_NOTIFICATION_RETENTION_DAYS.
+  alertNotificationCleanupJob.start();
   // Creates the coming days' event partitions and drops those past EVENTS_RETENTION_DAYS.
   eventPartitionJob.start();
   // Keeps SIEMple's agent baseline (log collection and file watching) in the 'default' agent group's agent.conf.
@@ -72,6 +75,7 @@ const shutdown = async (signal: NodeJS.Signals) => {
   pendingAgentSyncJob.stop();
   alertCreationJob.stop();
   alertNotificationJob.stop();
+  alertNotificationCleanupJob.stop();
   eventPartitionJob.stop();
   collectionBaselineJob.stop();
   try {
