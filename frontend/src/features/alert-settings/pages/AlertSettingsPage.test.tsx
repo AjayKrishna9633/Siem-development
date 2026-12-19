@@ -21,6 +21,7 @@ const defaults: IAlertSettings = {
   telegramEnabled: false,
   telegramChatId: null,
   telegramTokenSet: false,
+  telegramBotUsername: null,
   version: 0,
   updatedAt: '2026-12-01T10:00:00.000Z',
   encryptionAvailable: true,
@@ -32,6 +33,7 @@ const withTelegram: IAlertSettings = {
   telegramEnabled: true,
   telegramChatId: '-1001234567890',
   telegramTokenSet: true,
+  telegramBotUsername: 'acme_bot',
   version: 3,
 };
 
@@ -335,6 +337,120 @@ describe('AlertSettingsPage', () => {
     const telegram = await screen.findByRole('listitem', { name: 'Telegram' });
     expect(within(telegram).getByText('Something odd happened')).toBeInTheDocument();
     expect(within(telegram).queryByText(/Technical detail/)).toBeNull();
+  });
+
+  describe('saved bot', () => {
+    it('names the bot Telegram confirmed', async () => {
+      mockApi(withTelegram);
+      renderPage();
+      expect(await screen.findByText('Bot: @acme_bot')).toBeInTheDocument();
+    });
+
+    it('says when the token was never checked', async () => {
+      mockApi({ ...withTelegram, telegramBotUsername: null });
+      renderPage();
+      expect(await screen.findByText(/Not checked with Telegram/)).toBeInTheDocument();
+    });
+  });
+
+  describe('Find chat ID', () => {
+    const chats = {
+      chats: [
+        { id: '-1001234567890', type: 'supergroup', title: 'SOC alerts' },
+        { id: '42', type: 'private', title: 'Ana Silva' },
+      ],
+      error: null,
+      explanation: null,
+    };
+    const answer = (body: unknown, bodies: unknown[] = []) =>
+      server.use(
+        http.post('*/api/settings/alerts/telegram/chats', async ({ request }) => {
+          bodies.push(await request.json());
+          return ok(body);
+        }),
+      );
+
+    it('needs a token to look with', async () => {
+      mockApi(defaults);
+      renderPage();
+      expect(await screen.findByRole('button', { name: 'Find chat ID' })).toBeDisabled();
+    });
+
+    it('looks with the typed token, lists the chats, and fills the field from one', async () => {
+      const user = userEvent.setup();
+      const bodies: unknown[] = [];
+      mockApi(defaults);
+      answer(chats, bodies);
+      renderPage();
+      await user.type(
+        await screen.findByLabelText('Bot token'),
+        '123456789:AAHdqTcvCH1vGWJxfSeofSAs0K5PALDsawQ',
+      );
+      await user.click(screen.getByRole('button', { name: 'Find chat ID' }));
+
+      const list = await screen.findByRole('list', { name: 'Chats the bot has seen' });
+      expect(within(list).getByText('SOC alerts')).toBeInTheDocument();
+      expect(within(list).getByText(/Supergroup · -1001234567890/)).toBeInTheDocument();
+      expect(within(list).getByText(/Private chat · 42/)).toBeInTheDocument();
+      expect(bodies).toEqual([{ telegramToken: '123456789:AAHdqTcvCH1vGWJxfSeofSAs0K5PALDsawQ' }]);
+
+      await user.click(within(list).getByRole('button', { name: 'Use SOC alerts' }));
+      expect(screen.getByPlaceholderText('-1001234567890')).toHaveValue('-1001234567890');
+    });
+
+    it('looks with the saved token when none is typed', async () => {
+      const user = userEvent.setup();
+      const bodies: unknown[] = [];
+      mockApi(withTelegram);
+      answer(chats, bodies);
+      renderPage();
+      await user.click(await screen.findByRole('button', { name: 'Find chat ID' }));
+      await screen.findByRole('list', { name: 'Chats the bot has seen' });
+      expect(bodies).toEqual([{}]);
+    });
+
+    it('says what to do when the bot has seen no chats', async () => {
+      const user = userEvent.setup();
+      mockApi(withTelegram);
+      answer({ chats: [], error: null, explanation: null });
+      renderPage();
+      await user.click(await screen.findByRole('button', { name: 'Find chat ID' }));
+      expect(await screen.findByText(/No chats yet/)).toBeInTheDocument();
+    });
+
+    it("shows Telegram's reason, with a plain cause, when it refuses", async () => {
+      const user = userEvent.setup();
+      mockApi(withTelegram);
+      answer({
+        chats: [],
+        error:
+          "Telegram refused the request (HTTP 409: Conflict: can't use getUpdates method while webhook is active)",
+        explanation: {
+          cause: 'This bot has a webhook set',
+          hint: 'Telegram only lets one reader at a time. Enter the chat id by hand, or remove the webhook from the bot.',
+        },
+      });
+      renderPage();
+      await user.click(await screen.findByRole('button', { name: 'Find chat ID' }));
+      expect(await screen.findByText('This bot has a webhook set')).toBeInTheDocument();
+      expect(screen.getByText(/Enter the chat id by hand/)).toBeInTheDocument();
+    });
+
+    it('shows a failed request in the form', async () => {
+      const user = userEvent.setup();
+      mockApi(withTelegram);
+      server.use(
+        http.post('*/api/settings/alerts/telegram/chats', () =>
+          HttpResponse.json(
+            { statusCode: 400, message: 'Enter the bot token first' },
+            { status: 400 },
+          ),
+        ),
+      );
+      renderPage();
+      await user.click(await screen.findByRole('button', { name: 'Find chat ID' }));
+      expect(await screen.findByText('Enter the bot token first')).toBeInTheDocument();
+    });
   });
 
   describe('Telegram guide', () => {

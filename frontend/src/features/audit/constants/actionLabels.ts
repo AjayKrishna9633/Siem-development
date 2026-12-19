@@ -47,6 +47,7 @@ export const ACTION_LABELS: Readonly<Record<string, string>> = {
   'alert.note.added': 'Added a note to an alert',
   'alert.settings.changed': 'Changed alert settings',
   'alert.settings.notification_test': 'Sent a test alert notification',
+  'alert.settings.telegram_chat_lookup': 'Looked up Telegram chats for the alert settings',
 };
 
 const sentenceCase = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);

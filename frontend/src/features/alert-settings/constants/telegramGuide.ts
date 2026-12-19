@@ -11,7 +11,7 @@ export const TELEGRAM_GUIDE_STEPS: readonly { title: string; body: string }[] = 
   },
   {
     title: 'Find the chat id',
-    body: 'Open https://api.telegram.org/bot<token>/getUpdates in a browser, with <token> replaced by your token, and copy the number after "chat":{"id":. If the result is empty, send the bot another message and reload.',
+    body: 'Press Find chat ID next to the field and pick the chat from the list. If nothing is found, open https://api.telegram.org/bot<token>/getUpdates in a browser, with <token> replaced by your token, and copy the number after "chat":{"id":. If that is empty too, send the bot another message and try again.',
   },
   {
     title: 'Save and test',
