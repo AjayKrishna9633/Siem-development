@@ -81,6 +81,8 @@ const TYPES = {
   TestAlertNotificationUseCase: Symbol.for('TestAlertNotificationUseCase'),
   GetAlertDeliveryStatusUseCase: Symbol.for('GetAlertDeliveryStatusUseCase'),
   FindTelegramChatsUseCase: Symbol.for('FindTelegramChatsUseCase'),
+  CheckTelegramTokenUseCase: Symbol.for('CheckTelegramTokenUseCase'),
+  AlertChannelCheckRepository: Symbol.for('AlertChannelCheckRepository'),
   AlertSettingsController: Symbol.for('AlertSettingsController'),
   Clock: Symbol.for('Clock'),
   EventPartitionRepository: Symbol.for('EventPartitionRepository'),

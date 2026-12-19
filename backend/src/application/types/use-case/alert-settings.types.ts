@@ -87,6 +87,14 @@ export interface IAlertDeliveryResult {
   failed: number;
 }
 
+// The newest test notification to a channel.
+export interface IAlertChannelTest {
+  ok: boolean;
+  at: string;
+  error: string | null;
+  explanation: IDeliveryErrorExplanation | null;
+}
+
 // Counts are for the window; times are ISO strings.
 export interface IAlertChannelDelivery {
   channel: AlertChannel;
@@ -99,6 +107,7 @@ export interface IAlertChannelDelivery {
   lastFailedAt: string | null;
   lastError: string | null;
   explanation: IDeliveryErrorExplanation | null;
+  lastTest: IAlertChannelTest | null;
 }
 
 // As the outbox recorded it.
@@ -128,4 +137,14 @@ export interface IAlertNotificationRetentionConfig {
 
 export interface IAlertNotificationPurgeResult {
   deleted: number;
+  // Old test results, removed with them.
+  checksDeleted: number;
+}
+
+// Whether Telegram accepts the saved token. A refusal is an answer, so it isn't an error.
+export interface ITelegramTokenCheck {
+  ok: boolean;
+  username: string | null;
+  error: string | null;
+  explanation: IDeliveryErrorExplanation | null;
 }

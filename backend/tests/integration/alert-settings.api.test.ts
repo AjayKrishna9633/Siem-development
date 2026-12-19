@@ -496,6 +496,8 @@ describe('alert settings API', () => {
 
     beforeEach(async () => {
       await AppDataSource.query('DELETE FROM alert_notifications');
+      // Earlier tests in this file send test notifications, which count as evidence too.
+      await AppDataSource.query('DELETE FROM alert_channel_checks');
     });
 
     it('is for administrators only, and says a channel is off or has no data yet', async () => {
