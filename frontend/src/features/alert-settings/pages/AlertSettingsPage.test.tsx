@@ -61,6 +61,7 @@ const quietDelivery: IAlertDeliveryStatus = {
       lastError: null,
       explanation: null,
       lastTest: null,
+      resendable: { willSend: 0, open: 0, closed: 0 },
     },
     {
       channel: 'telegram',
@@ -73,6 +74,7 @@ const quietDelivery: IAlertDeliveryStatus = {
       lastError: null,
       explanation: null,
       lastTest: null,
+      resendable: { willSend: 0, open: 0, closed: 0 },
     },
   ],
   failures: [],
@@ -93,6 +95,7 @@ const failingDelivery: IAlertDeliveryStatus = {
       lastError: 'Telegram refused the message (HTTP 400: Bad Request: chat not found)',
       explanation: CHAT_NOT_FOUND,
       lastTest: null,
+      resendable: { willSend: 0, open: 0, closed: 0 },
     },
   ],
   failures: [
@@ -363,6 +366,106 @@ describe('AlertSettingsPage', () => {
     const telegram = await screen.findByRole('listitem', { name: 'Telegram' });
     expect(within(telegram).getByText('Something odd happened')).toBeInTheDocument();
     expect(within(telegram).queryByText(/Technical detail/)).toBeNull();
+  });
+
+  describe('re-sending missed alerts', () => {
+    const missed = (
+      health: 'working' | 'failing' | 'off',
+      resendable = { willSend: 2, open: 2, closed: 1 },
+    ): IAlertDeliveryStatus => ({
+      ...quietDelivery,
+      channels: [quietDelivery.channels[0]!, { ...quietDelivery.channels[1]!, health, resendable }],
+    });
+    const resendHandler = (bodies: unknown[], result = { queued: 2, skippedClosed: 1 }) =>
+      server.use(
+        http.post('*/api/settings/alerts/delivery/resend', async ({ request }) => {
+          bodies.push(await request.json());
+          return ok(result);
+        }),
+      );
+
+    it('offers to re-send, asks first, and says how many were queued', async () => {
+      const user = userEvent.setup();
+      const bodies: unknown[] = [];
+      mockApi(withTelegram, { delivery: missed('working') });
+      resendHandler(bodies);
+      renderPage();
+      await user.click(await screen.findByRole('button', { name: 'Re-send 2 missed alerts' }));
+
+      const dialog = await screen.findByRole('dialog');
+      expect(within(dialog).getByText(/will be sent to Telegram now/)).toBeInTheDocument();
+      expect(
+        within(dialog).getByText(/1 for an alert that is no longer open will be skipped/),
+      ).toBeInTheDocument();
+      expect(bodies).toEqual([]);
+
+      await user.click(within(dialog).getByRole('button', { name: 'Send them now' }));
+      await waitFor(() => expect(bodies).toEqual([{ channel: 'telegram' }]));
+      expect(await screen.findByText('2 missed alerts queued for Telegram.')).toBeInTheDocument();
+    });
+
+    it('does nothing when the question is cancelled', async () => {
+      const user = userEvent.setup();
+      const bodies: unknown[] = [];
+      mockApi(withTelegram, { delivery: missed('working') });
+      resendHandler(bodies);
+      renderPage();
+      await user.click(await screen.findByRole('button', { name: 'Re-send 2 missed alerts' }));
+      await user.click(
+        within(await screen.findByRole('dialog')).getByRole('button', { name: /cancel/i }),
+      );
+      expect(screen.queryByRole('dialog')).toBeNull();
+      expect(bodies).toEqual([]);
+    });
+
+    it('says how many of the missed alerts the newest-first limit covers', async () => {
+      mockApi(withTelegram, {
+        delivery: missed('working', { willSend: 20, open: 35, closed: 0 }),
+      });
+      renderPage();
+      expect(
+        await screen.findByRole('button', { name: 'Re-send the newest 20 of 35 missed alerts' }),
+      ).toBeInTheDocument();
+    });
+
+    it('is held back while the channel is failing, and says to send a test first', async () => {
+      mockApi(withTelegram, { delivery: missed('failing') });
+      renderPage();
+      expect(await screen.findByRole('button', { name: 'Re-send 2 missed alerts' })).toBeDisabled();
+      expect(screen.getByText(/Send a test notification first/)).toBeInTheDocument();
+    });
+
+    it('is not offered when nothing is left to send, or the channel is off', async () => {
+      mockApi(withTelegram, {
+        delivery: missed('working', { willSend: 0, open: 0, closed: 3 }),
+      });
+      renderPage();
+      await screen.findByRole('listitem', { name: 'Telegram' });
+      expect(screen.queryByRole('button', { name: /Re-send/ })).toBeNull();
+    });
+
+    it('shows the reason when the server refuses', async () => {
+      const user = userEvent.setup();
+      mockApi(withTelegram, { delivery: missed('working') });
+      server.use(
+        http.post('*/api/settings/alerts/delivery/resend', () =>
+          HttpResponse.json(
+            {
+              statusCode: 409,
+              message: 'This channel is still failing',
+              code: 'ALERT_CHANNEL_FAILING',
+            },
+            { status: 409 },
+          ),
+        ),
+      );
+      renderPage();
+      await user.click(await screen.findByRole('button', { name: 'Re-send 2 missed alerts' }));
+      await user.click(
+        within(await screen.findByRole('dialog')).getByRole('button', { name: 'Send them now' }),
+      );
+      expect(await screen.findByText('This channel is still failing')).toBeInTheDocument();
+    });
   });
 
   describe('last test', () => {

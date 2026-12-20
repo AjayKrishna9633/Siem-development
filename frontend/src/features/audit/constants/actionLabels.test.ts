@@ -50,6 +50,7 @@ const BACKEND_ACTIONS = [
   'alert.settings.notification_test',
   'alert.settings.telegram_chat_lookup',
   'alert.settings.telegram_token_check',
+  'alert.settings.notifications_resent',
 ];
 
 describe('actionLabel', () => {

@@ -1,9 +1,11 @@
 import { api, INLINE_ERRORS } from '@/services/api.ts';
 import type { IApiResponse } from '@/types/auth.ts';
 import type {
+  AlertChannel,
   IAlertSettings,
   IAlertDeliveryStatus,
   IAlertSettingsInput,
+  IResendResult,
   ITelegramChatLookup,
   ITelegramTokenCheck,
   IChannelTestResult,
@@ -47,6 +49,15 @@ export const alertSettingsService = {
     const res = await api.post<IApiResponse<ITelegramTokenCheck>>(
       '/settings/alerts/telegram/check',
       {},
+      INLINE_ERRORS,
+    );
+    return res.data.data;
+  },
+
+  async resendMissed(channel: AlertChannel): Promise<IResendResult> {
+    const res = await api.post<IApiResponse<IResendResult>>(
+      '/settings/alerts/delivery/resend',
+      { channel },
       INLINE_ERRORS,
     );
     return res.data.data;

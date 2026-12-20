@@ -75,6 +75,8 @@ export interface IAlertChannelDelivery {
   lastError: string | null;
   explanation: IDeliveryErrorExplanation | null;
   lastTest: IAlertChannelTest | null;
+  // Missed new-alert notices that could be re-sent, and how many were skipped as closed.
+  resendable: { willSend: number; open: number; closed: number };
 }
 
 export interface IAlertDeliveryFailure {
@@ -112,4 +114,8 @@ export interface ITelegramTokenCheck {
   username: string | null;
   error: string | null;
   explanation: IDeliveryErrorExplanation | null;
+}
+export interface IResendResult {
+  queued: number;
+  skippedClosed: number;
 }
