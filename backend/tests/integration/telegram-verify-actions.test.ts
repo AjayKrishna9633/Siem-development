@@ -108,6 +108,8 @@ describe('test results and token checks', () => {
         notifyMinSeverity: 'high',
         notifyEvents: ['escalated', 'reopened'],
         notifyChannelFailures: true,
+        notifyDigest: true,
+        digestThreshold: 5,
         emailEnabled: false,
         emailRecipients: [],
         telegramEnabled: true,

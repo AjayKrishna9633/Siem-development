@@ -22,6 +22,7 @@ export interface IDeliveryTotalsRow {
   sent: string;
   failed: string;
   retrying: string;
+  held: string;
   last_sent_at: Date | null;
   last_failed_at: Date | null;
   last_error: string | null;

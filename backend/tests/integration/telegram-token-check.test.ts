@@ -60,6 +60,8 @@ describe('Telegram token check and chat lookup', () => {
         notifyMinSeverity: 'high',
         notifyEvents: ['escalated', 'reopened'],
         notifyChannelFailures: true,
+        notifyDigest: true,
+        digestThreshold: 5,
         emailEnabled: false,
         emailRecipients: [],
         telegramEnabled: false,

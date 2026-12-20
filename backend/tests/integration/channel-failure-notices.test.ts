@@ -98,6 +98,8 @@ describe('telling people when a channel stops delivering', () => {
         notifyMinSeverity: 'high',
         notifyEvents: ['escalated', 'reopened'],
         notifyChannelFailures: true,
+        notifyDigest: true,
+        digestThreshold: 5,
         emailEnabled: true,
         emailRecipients: ['soc@example.com'],
         telegramEnabled: true,

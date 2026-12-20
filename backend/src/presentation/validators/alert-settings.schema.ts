@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import {
+  ALERT_DIGEST,
   ALERT_LIFECYCLE_EVENTS,
   ALERT_LIMITS,
   TELEGRAM_TOKEN_FORMAT,
@@ -46,6 +47,8 @@ export const updateAlertSettingsSchema = z.strictObject({
     )
     .transform((events) => [...new Set(events)]),
   notifyChannelFailures: z.boolean('notifyChannelFailures is true or false'),
+  notifyDigest: z.boolean('notifyDigest is true or false'),
+  digestThreshold: int('digestThreshold', ALERT_DIGEST.MIN_THRESHOLD, ALERT_DIGEST.MAX_THRESHOLD),
   emailEnabled: z.boolean('emailEnabled is true or false'),
   emailRecipients: z
     .array(emailField)

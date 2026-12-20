@@ -54,6 +54,8 @@ describe('alert lifecycle notifications', () => {
         notifyMinSeverity: 'high',
         notifyEvents: ['escalated', 'reopened'],
         notifyChannelFailures: true,
+        notifyDigest: true,
+        digestThreshold: 5,
         emailEnabled: false,
         emailRecipients: [],
         telegramEnabled: true,

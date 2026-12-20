@@ -14,3 +14,10 @@ export const NOTIFY_EVENT_OPTIONS: { value: AlertLifecycleEvent; label: string }
 export const NOTIFY_CHANNEL_FAILURES_LABEL = 'Tell the recipients when a channel stops delivering';
 export const NOTIFY_CHANNEL_FAILURES_HINT =
   'Sent once through the other channel, with the cause and what to do, and again when it recovers. Needs both email and Telegram turned on.';
+
+export const DIGEST_LABEL = 'Group a burst of alerts into one message';
+export const DIGEST_THRESHOLD_LABEL = 'Send this many alerts on their own first';
+export const DIGEST_THRESHOLD_HINT =
+  'Per channel, within 2 minutes. After that the rest are held for 2 minutes and sent as one digest. Critical alerts are always sent on their own.';
+export const DIGEST_THRESHOLD_MIN = 2;
+export const DIGEST_THRESHOLD_MAX = 50;

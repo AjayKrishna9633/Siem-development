@@ -26,6 +26,7 @@ export const ALERT_SETTINGS_ROW_ID = 1;
   'CHK_alert_settings_notify_events',
   `"notify_events" <@ ARRAY['escalated', 'assigned', 'reopened', 'closed']::text[]`,
 )
+@Check('CHK_alert_settings_digest_threshold', '"digest_threshold" BETWEEN 2 AND 50')
 export class AlertSettingsModel {
   @PrimaryColumn({ type: 'smallint', default: ALERT_SETTINGS_ROW_ID })
   id!: number;
@@ -53,6 +54,13 @@ export class AlertSettingsModel {
   // Tell the recipients, through the other channel, when a channel stops delivering.
   @Column({ type: 'boolean', name: 'notify_channel_failures', default: true })
   notifyChannelFailures!: boolean;
+
+  // Fold a burst of new-alert messages into one digest.
+  @Column({ type: 'boolean', name: 'notify_digest', default: true })
+  notifyDigest!: boolean;
+
+  @Column({ type: 'smallint', name: 'digest_threshold', default: 5 })
+  digestThreshold!: number;
 
   @Column({ type: 'boolean', name: 'email_enabled', default: false })
   emailEnabled!: boolean;

@@ -102,6 +102,8 @@ describe('alert notification delivery under a rate limit, and cleanup', () => {
         notifyMinSeverity: 'high',
         notifyEvents: ['escalated', 'reopened'],
         notifyChannelFailures: true,
+        notifyDigest: true,
+        digestThreshold: 5,
         emailEnabled: true,
         emailRecipients: ['soc@example.com'],
         telegramEnabled: true,

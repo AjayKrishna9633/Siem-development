@@ -16,13 +16,15 @@ import type { AlertSeverity } from '../../../domain/enums/AlertSeverity.ts';
 import type { AlertChannel, AlertNotificationEvent } from '../../../domain/types/alert.types.ts';
 import type { IDeliveryTotalsRow, IDueRow, IFailureRow } from '../rows/alert-notification.row.ts';
 
-// IDX_alert_notifications_due. $1 batch size, $2 lease minutes.
+// IDX_alert_notifications_due. $1 batch size, $2 lease minutes, $3 whether to take the ones held
+// for a digest (true) or the rest (false).
 export const CLAIM_DUE_NOTIFICATIONS_SQL = `
   UPDATE alert_notifications n
      SET attempts = n.attempts + 1, next_attempt_at = now() + make_interval(mins => $2)
     FROM alerts a
    WHERE n.id IN (SELECT id FROM alert_notifications
                    WHERE status = 'pending' AND next_attempt_at <= now()
+                     AND (COALESCE(context->>'digest', '') = 'true') = $3
                    ORDER BY next_attempt_at
                    LIMIT $1
                      FOR UPDATE SKIP LOCKED)
@@ -38,6 +40,7 @@ export const DELIVERY_TOTALS_SQL = `
          count(*) FILTER (WHERE n.status = 'sent') AS sent,
          count(*) FILTER (WHERE n.status = 'failed') AS failed,
          count(*) FILTER (WHERE n.status = 'pending' AND n.last_error IS NOT NULL) AS retrying,
+         count(*) FILTER (WHERE n.status = 'pending' AND n.context->>'digest' = 'true') AS held,
          max(n.sent_at) AS last_sent_at,
          max(COALESCE(n.failed_at, n.created_at)) FILTER (WHERE n.status = 'failed')
            AS last_failed_at,
@@ -99,7 +102,7 @@ export const REQUEUE_FAILED_SQL = `
   UPDATE alert_notifications n
      SET status = 'pending', attempts = 0, last_error = NULL, failed_at = NULL,
          next_attempt_at = now() + (p.position - 1) * interval '1 second',
-         context = COALESCE(n.context, '{}'::jsonb) || '{"resent": "true"}'::jsonb
+         context = (COALESCE(n.context, '{}'::jsonb) - 'digest') || '{"resent": "true"}'::jsonb
     FROM picked p
    WHERE n.id = p.id AND n.status = 'failed'
 RETURNING n.id`;
@@ -108,11 +111,16 @@ RETURNING n.id`;
 export class PostgresAlertNotificationRepository implements IAlertNotificationRepository {
   constructor(@inject(TYPES.DataSource) private readonly _db: DataSource) {}
 
-  async claimDue(limit: number, leaseMinutes: number): Promise<IDueAlertNotification[]> {
+  async claimDue(
+    limit: number,
+    leaseMinutes: number,
+    digest = false,
+  ): Promise<IDueAlertNotification[]> {
     // TypeORM answers an UPDATE with [rows, rowCount].
     const [rows] = await this._db.query<[IDueRow[], number]>(CLAIM_DUE_NOTIFICATIONS_SQL, [
       limit,
       leaseMinutes,
+      digest,
     ]);
     return rows.map((r) => ({
       id: r.id,
@@ -141,6 +149,15 @@ export class PostgresAlertNotificationRepository implements IAlertNotificationRe
       `UPDATE alert_notifications SET status = 'sent', sent_at = now(), last_error = NULL
         WHERE id = $1`,
       [id],
+    );
+  }
+
+  async markSentMany(ids: readonly string[]): Promise<void> {
+    if (ids.length === 0) return;
+    await this._db.query(
+      `UPDATE alert_notifications SET status = 'sent', sent_at = now(), last_error = NULL
+        WHERE id = ANY($1::uuid[])`,
+      [[...ids]],
     );
   }
 
@@ -200,6 +217,7 @@ export class PostgresAlertNotificationRepository implements IAlertNotificationRe
       sent: Number(r.sent),
       failed: Number(r.failed),
       retrying: Number(r.retrying),
+      held: Number(r.held),
       lastSentAt: r.last_sent_at,
       lastFailedAt: r.last_failed_at,
       lastError: r.last_error,
