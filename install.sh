@@ -32,7 +32,9 @@ Usage: install.sh <command> [options]
 
 Commands:
   install            Install SIEMple and start it (the default when no command is given)
-      --version X      Release to install, e.g. 1.2.0 (default: the latest release)
+      --version X      Release to install, e.g. 1.2.0 (default: the newest release, release candidates
+                       included)
+      --stable         Only stable releases when choosing the newest one
       --port N         HTTP port (default: 80)
       --url URL        Address people will open, e.g. http://siem.lan (default: http://<this host's IP>)
       --domain NAME    Serve HTTPS at NAME with an automatic Let's Encrypt certificate
@@ -46,8 +48,9 @@ Commands:
       --telegram-chat ID  Post alerts to this Telegram chat; the bot token is asked for, or read
                        from SIEMPLE_TELEGRAM_TOKEN
       --hc-url URL     Dead man's switch: a healthchecks.io ping URL, pinged every minute
-  update            Back up the database, then upgrade to the latest (or --version X) release
-      --version X      Release to move to
+  update            Back up the database, then upgrade to the newest (or --version X) release
+      --version X      Release to move to. Without it, an update never goes to an older version
+      --stable         Only stable releases when choosing the newest one
       --no-backup      Skip the backup taken before updating
   backup             Save a backup to $SIEMPLE_DIR/backups: the database, the settings encryption
                      key (a separate .key file) and the Wazuh manager's agents and keys, plus the
@@ -294,18 +297,76 @@ detect_ip() {
 }
 
 # ── Releases ────────────────────────────────────────────────────────────────
+# Versions compare the way semver does: 1.0.0-rc.2 comes before 1.0.0. sort -V alone puts the
+# release candidate after the release, so the first hyphen becomes a tilde, which sorts first.
+version_key() { printf '%s' "${1#v}" | sed 's/-/~/'; }
+
+# True when version $1 is older than version $2.
+version_lt() {
+  local a b
+  a="$(version_key "$1")" b="$(version_key "$2")"
+  [ "$a" != "$b" ] && [ "$(printf '%s\n%s\n' "$a" "$b" | sort -V | head -n1)" = "$a" ]
+}
+
+# "tag prerelease" per published release, from GitHub's list (newest first by date, not by version).
+list_releases() {
+  curl -fsSL -H 'Accept: application/vnd.github+json' \
+    "https://api.github.com/repos/$REPO/releases?per_page=100" 2>/dev/null |
+    awk '/"tag_name":/ { gsub(/[",]/, "", $2); tag = $2 } /"prerelease":/ { gsub(/[",]/, "", $2); print tag, $2 }'
+}
+
+# The highest version among the "tag prerelease" lines on stdin. $1=1 leaves out pre-releases.
+newest_release() {
+  local stable_only="$1" tag pre best=''
+  while read -r tag pre; do
+    case "$tag" in v[0-9]*.[0-9]*.[0-9]*) ;; *) continue ;; esac
+    if [ "$stable_only" = 1 ] && [ "$pre" = true ]; then continue; fi
+    if [ -z "$best" ] || version_lt "$best" "$tag"; then best="$tag"; fi
+  done
+  printf '%s' "$best"
+}
+
+# $1 a version to use as it is, or empty for the newest release. $2=1 means stable releases only.
 resolve_tag() {
-  local version="$1" url
+  local version="$1" stable_only="${2:-0}" tag url
   if [ -n "$version" ]; then
     printf 'v%s' "${version#v}"
     return
   fi
+  tag="$(list_releases | newest_release "$stable_only")"
+  if [ -n "$tag" ]; then
+    printf '%s' "$tag"
+    return
+  fi
+  # GitHub's list wasn't available (rate limit, no route to the API): fall back to what it calls
+  # the latest release, which is always a stable one.
+  warn "Couldn't read GitHub's list of releases; using its latest stable release instead."
   url="$(curl -fsSLI -o /dev/null -w '%{url_effective}' "https://github.com/$REPO/releases/latest")" \
     || die "Couldn't reach GitHub to find the latest release."
   case "$url" in
     */releases/tag/*) printf '%s' "${url##*/}" ;;
     *) die "No published release found at https://github.com/$REPO/releases" ;;
   esac
+}
+
+# Said when the release was chosen for the user and is a release candidate.
+note_prerelease() {
+  case "${1#v}" in
+    *-*) warn "${1#v} is a pre-release. Use --stable to stay on stable releases only." ;;
+  esac
+}
+
+# An update that would go back to an older version than the one installed was almost certainly not
+# meant. Asking for that version by name is allowed, since it is how a rollback is done.
+refuse_downgrade() {
+  local current="$1" tag="$2" explicit="$3"
+  [ -n "$current" ] || return 0
+  version_lt "${tag#v}" "$current" || return 0
+  if [ -n "$explicit" ]; then
+    warn "Moving from $current down to ${tag#v}, as asked."
+    return 0
+  fi
+  die "The newest release (${tag#v}) is older than the installed $current, so nothing was changed. To go back to it anyway, run update --version ${tag#v}."
 }
 
 download() {
@@ -518,11 +579,12 @@ with_data_volumes() {
 
 # ── Commands ────────────────────────────────────────────────────────────────
 cmd_install() {
-  local version='' port='' url='' domain='' smtp_host='' smtp_port='' smtp_user='' smtp_from=''
+  local version='' stable=0 port='' url='' domain='' smtp_host='' smtp_port='' smtp_user='' smtp_from=''
   local monitoring='' alert_email='' telegram_chat='' hc_url=''
   while [ $# -gt 0 ]; do
     case "$1" in
       --version) version="${2:?--version needs a value}"; shift 2 ;;
+      --stable)  stable=1; shift ;;
       --port)    port="${2:?--port needs a value}"; shift 2 ;;
       --url)     url="${2:?--url needs a value}"; shift 2 ;;
       --domain)  domain="${2:?--domain needs a value}"; shift 2 ;;
@@ -546,7 +608,8 @@ cmd_install() {
 
   check_prerequisites
   local tag
-  tag="$(resolve_tag "$version")"
+  tag="$(resolve_tag "$version" "$stable")"
+  [ -n "$version" ] || note_prerelease "$tag"
   info "Installing SIEMple ${tag} into $SIEMPLE_DIR"
 
   mkdir -p "$SIEMPLE_DIR" 2>/dev/null || die "Can't create $SIEMPLE_DIR. Run with sudo, or set SIEMPLE_DIR=\$HOME/siemple."
@@ -598,10 +661,11 @@ cmd_install() {
 }
 
 cmd_update() {
-  local version='' backup=1
+  local version='' stable=0 backup=1
   while [ $# -gt 0 ]; do
     case "$1" in
       --version)   version="${2:?--version needs a value}"; shift 2 ;;
+      --stable)    stable=1; shift ;;
       --no-backup) backup=0; shift ;;
       *) die "Unknown option for update: $1" ;;
     esac
@@ -609,8 +673,10 @@ cmd_update() {
   check_prerequisites
   require_install
   local tag current
-  tag="$(resolve_tag "$version")"
+  tag="$(resolve_tag "$version" "$stable")"
   current="$(get_env SIEMPLE_VERSION)"
+  refuse_downgrade "$current" "$tag" "$version"
+  [ -n "$version" ] || note_prerelease "$tag"
   info "Updating SIEMple ${current:-?} -> ${tag#v}"
 
   [ "$backup" = 0 ] || cmd_backup --no-logs
@@ -886,4 +952,5 @@ main() {
   esac
 }
 
-main "$@"
+# A test sets SIEMPLE_INSTALL_SOURCED to load the functions without running a command.
+[ -n "${SIEMPLE_INSTALL_SOURCED:-}" ] || main "$@"
