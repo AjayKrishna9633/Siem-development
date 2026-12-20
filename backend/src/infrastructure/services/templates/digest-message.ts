@@ -1,7 +1,7 @@
 import type { IAlertDigest } from '../../../application/types/use-case/alert-settings.types.ts';
 import { MESSAGE_LAYOUT } from '../../../domain/constants/message-layout.ts';
 import type { ISecurityEmailInput } from './security-email.ts';
-import { trimText } from './format.ts';
+import { trimText, withoutFinalStop } from './format.ts';
 
 const headline = (d: IAlertDigest): string =>
   `${d.count} more ${d.count === 1 ? 'alert' : 'alerts'} came in during a burst`;
@@ -9,10 +9,23 @@ const headline = (d: IAlertDigest): string =>
 const severities = (d: IAlertDigest): string =>
   d.bySeverity.map((s) => `${s.count} ${s.severity}`).join(', ');
 
-const ruleLine = (r: IAlertDigest['topRules'][number]): string =>
-  `Rule ${r.ruleId}${r.ruleDescription ? `, ${r.ruleDescription}` : ''}${
-    r.agentName ? `, on ${r.agentName}` : ''
-  }: ${r.count}`;
+type DigestRule = IAlertDigest['topRules'][number];
+
+// Where and how often: "host-805", "host-805 (3 alerts)" or "9 alerts on 9 agents".
+const where = (r: DigestRule): string | null => {
+  if (r.agents > 1) return `${r.alerts} alerts on ${r.agents} agents`;
+  if (r.alerts > 1)
+    return r.agentName ? `${r.agentName} (${r.alerts} alerts)` : `${r.alerts} alerts`;
+  return r.agentName;
+};
+
+// Rule 5712 · sshd: brute force · 9 alerts on 9 agents
+const ruleText = (r: DigestRule): string =>
+  [
+    `Rule ${r.ruleId}`,
+    ...(r.ruleDescription ? [withoutFinalStop(trimText(r.ruleDescription, 80))] : []),
+    ...(where(r) ? [where(r)!] : []),
+  ].join(MESSAGE_LAYOUT.SEPARATOR);
 
 export const digestSubject = (d: IAlertDigest): string => `SIEMple: ${headline(d)}`;
 
@@ -20,15 +33,8 @@ export const digestSubject = (d: IAlertDigest): string => `SIEMple: ${headline(d
 // 9 high · 5 medium
 //
 // Most frequent
-// • Rule 5712 · sshd: brute force · web-01 (6)
-const telegramRuleLine = (r: IAlertDigest['topRules'][number]): string => {
-  const parts = [
-    `Rule ${r.ruleId}`,
-    ...(r.ruleDescription ? [trimText(r.ruleDescription, 80)] : []),
-    ...(r.agentName ? [r.agentName] : []),
-  ];
-  return `${MESSAGE_LAYOUT.BULLET} ${parts.join(MESSAGE_LAYOUT.SEPARATOR)} (${r.count})`;
-};
+// • Rule 5712 · sshd: brute force · 9 alerts on 9 agents
+const telegramRuleLine = (r: DigestRule): string => `${MESSAGE_LAYOUT.BULLET} ${ruleText(r)}`;
 
 export const digestTelegramText = (d: IAlertDigest): string =>
   [
@@ -44,7 +50,7 @@ export const digestTelegramText = (d: IAlertDigest): string =>
 export const digestEmail = (d: IAlertDigest): ISecurityEmailInput => ({
   eyebrow: 'Alert digest',
   heading: headline(d),
-  paragraphs: [severities(d), 'Most frequent:', ...d.topRules.map(ruleLine)],
+  paragraphs: [severities(d), 'Most frequent:', ...d.topRules.map(ruleText)],
   ...(d.url && { action: { label: 'Open the alert queue', url: d.url } }),
   footnote:
     'These alerts were grouped because many came in at once. Critical alerts are always sent on their own. The threshold is in Settings → Alerts.',

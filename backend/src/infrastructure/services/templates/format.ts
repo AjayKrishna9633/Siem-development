@@ -12,3 +12,6 @@ export const trimText = (text: string, max: number = MESSAGE_LAYOUT.DESCRIPTION_
 
 export const capitalize = (text: string): string =>
   text.length === 0 ? text : `${text[0]!.toUpperCase()}${text.slice(1)}`;
+
+// "…the system." read in the middle of a line gives "system., on host": drop the final stop.
+export const withoutFinalStop = (text: string): string => text.replace(/\.+$/, '');

@@ -64,11 +64,14 @@ export interface IAlertDigest {
   channel: AlertChannel;
   count: number;
   bySeverity: { severity: AlertSeverity; count: number }[];
+  // One entry per rule, however many agents it fired on.
   topRules: {
     ruleId: string;
     ruleDescription: string | null;
+    alerts: number;
+    agents: number;
+    // The agent's name when the rule fired on just one.
     agentName: string | null;
-    count: number;
   }[];
   url: string | null;
 }

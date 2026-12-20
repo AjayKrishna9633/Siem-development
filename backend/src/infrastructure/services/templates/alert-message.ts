@@ -47,7 +47,8 @@ export const alertSubject = (n: IAlertNotice, test: boolean): string =>
 const LATE = 'Sent late: it could not be delivered when it was raised.';
 
 const lines = (n: IAlertNotice): string[] => [
-  `Rule ${n.ruleId} (level ${n.ruleLevel}): ${n.ruleDescription ?? 'no description'}`,
+  // The description is the email's heading already; repeating it here only adds noise.
+  `Rule ${n.ruleId} (level ${n.ruleLevel})`,
   `Agent: ${agentText(n)}`,
   `First seen: ${formatUtc(n.firstSeen)}. Events so far: ${n.count}.`,
   ...(n.mitreIds.length ? [`MITRE ATT&CK: ${n.mitreIds.join(', ')}`] : []),
