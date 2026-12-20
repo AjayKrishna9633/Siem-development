@@ -102,6 +102,55 @@ export const withLatestCheck = (
   };
 };
 
+export type IncidentStep = 'open' | 'close' | 'keep';
+
+// Whether a channel's break is announced, goes on, or is over. It opens only on real notifications
+// that gave up (a test that fails on a healthy channel is the admin looking at it already), and
+// closes as soon as the channel isn't failing, which a test that goes through also shows.
+export const incidentStep = (facts: {
+  enabled: boolean;
+  open: boolean;
+  realDeliveriesFailing: boolean;
+  failing: boolean;
+}): IncidentStep => {
+  if (!facts.enabled) return facts.open ? 'close' : 'keep';
+  if (!facts.open) return facts.realDeliveriesFailing && facts.failing ? 'open' : 'keep';
+  return facts.failing ? 'keep' : 'close';
+};
+
+export interface IRouteCandidate {
+  channel: AlertChannel;
+  enabled: boolean;
+  failing: boolean;
+}
+
+// The channel to carry a notice about another one: turned on and not itself failing. A recovery
+// notice may use the channel that recovered when there is no other.
+export const noticeRoute = (
+  about: AlertChannel,
+  candidates: readonly IRouteCandidate[],
+  allowSelf: boolean,
+): AlertChannel | null => {
+  const usable = candidates.filter((c) => c.enabled && !c.failing);
+  return (
+    usable.find((c) => c.channel !== about)?.channel ??
+    (allowSelf ? (usable.find((c) => c.channel === about)?.channel ?? null) : null)
+  );
+};
+
+// Past the threshold of new-alert messages to a channel within the window, a burst has started:
+// the rest are held for one digest. A critical alert is never held, and with the setting off
+// nothing is.
+export const shouldHoldForDigest = (facts: {
+  enabled: boolean;
+  severity: AlertSeverity;
+  queuedRecently: number;
+  threshold: number;
+}): boolean =>
+  facts.enabled &&
+  facts.severity !== AlertSeverity.CRITICAL &&
+  facts.queuedRecently >= facts.threshold;
+
 export const enabledChannels = (settings: IAlertSettings): AlertChannel[] => {
   const channels: AlertChannel[] = [];
   if (settings.emailEnabled && settings.emailRecipients.length > 0) channels.push('email');

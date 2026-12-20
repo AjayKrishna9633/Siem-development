@@ -12,11 +12,13 @@ const channel = (patch: Partial<IAlertChannelDelivery>): IAlertChannelDelivery =
   sent: 1,
   failed: 0,
   retrying: 0,
+  held: 0,
   lastSentAt: null,
   lastFailedAt: null,
   lastError: null,
   explanation: null,
   lastTest: null,
+  resendable: { willSend: 0, open: 0, closed: 0 },
   ...patch,
 });
 

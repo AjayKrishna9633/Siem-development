@@ -8,6 +8,9 @@ export interface IAlertSettings {
   notifyCooldownMinutes: number;
   notifyMinSeverity: Severity;
   notifyEvents: AlertLifecycleEvent[];
+  notifyChannelFailures: boolean;
+  notifyDigest: boolean;
+  digestThreshold: number;
   emailEnabled: boolean;
   emailRecipients: string[];
   telegramEnabled: boolean;
@@ -28,6 +31,9 @@ export interface IAlertSettingsInput {
   notifyCooldownMinutes: number;
   notifyMinSeverity: Severity;
   notifyEvents: AlertLifecycleEvent[];
+  notifyChannelFailures: boolean;
+  notifyDigest: boolean;
+  digestThreshold: number;
   emailEnabled: boolean;
   emailRecipients: string[];
   telegramEnabled: boolean;
@@ -68,11 +74,15 @@ export interface IAlertChannelDelivery {
   sent: number;
   failed: number;
   retrying: number;
+  // Waiting for a digest, so a delayed alert is explained.
+  held: number;
   lastSentAt: string | null;
   lastFailedAt: string | null;
   lastError: string | null;
   explanation: IDeliveryErrorExplanation | null;
   lastTest: IAlertChannelTest | null;
+  // Missed new-alert notices that could be re-sent, and how many were skipped as closed.
+  resendable: { willSend: number; open: number; closed: number };
 }
 
 export interface IAlertDeliveryFailure {
@@ -110,4 +120,8 @@ export interface ITelegramTokenCheck {
   username: string | null;
   error: string | null;
   explanation: IDeliveryErrorExplanation | null;
+}
+export interface IResendResult {
+  queued: number;
+  skippedClosed: number;
 }

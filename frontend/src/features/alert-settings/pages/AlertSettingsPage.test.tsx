@@ -20,6 +20,9 @@ const defaults: IAlertSettings = {
   notifyCooldownMinutes: 30,
   notifyMinSeverity: 'high',
   notifyEvents: ['escalated', 'reopened'],
+  notifyChannelFailures: true,
+  notifyDigest: true,
+  digestThreshold: 5,
   emailEnabled: false,
   emailRecipients: [],
   telegramEnabled: false,
@@ -55,11 +58,13 @@ const quietDelivery: IAlertDeliveryStatus = {
       sent: 0,
       failed: 0,
       retrying: 0,
+      held: 0,
       lastSentAt: null,
       lastFailedAt: null,
       lastError: null,
       explanation: null,
       lastTest: null,
+      resendable: { willSend: 0, open: 0, closed: 0 },
     },
     {
       channel: 'telegram',
@@ -67,11 +72,13 @@ const quietDelivery: IAlertDeliveryStatus = {
       sent: 0,
       failed: 0,
       retrying: 0,
+      held: 0,
       lastSentAt: null,
       lastFailedAt: null,
       lastError: null,
       explanation: null,
       lastTest: null,
+      resendable: { willSend: 0, open: 0, closed: 0 },
     },
   ],
   failures: [],
@@ -87,11 +94,13 @@ const failingDelivery: IAlertDeliveryStatus = {
       sent: 2,
       failed: 1,
       retrying: 0,
+      held: 0,
       lastSentAt: '2026-12-01T08:00:00.000Z',
       lastFailedAt: '2026-12-01T09:00:00.000Z',
       lastError: 'Telegram refused the message (HTTP 400: Bad Request: chat not found)',
       explanation: CHAT_NOT_FOUND,
       lastTest: null,
+      resendable: { willSend: 0, open: 0, closed: 0 },
     },
   ],
   failures: [
@@ -212,6 +221,55 @@ describe('AlertSettingsPage', () => {
 
     await waitFor(() => expect(log.saved).toHaveLength(1));
     expect(log.saved[0]).toMatchObject({ notifyEvents: ['escalated', 'assigned'] });
+  });
+
+  it('can turn off the notice that a channel stopped delivering', async () => {
+    const user = userEvent.setup();
+    const log = mockApi(defaults);
+    renderPage();
+    const toggle = await screen.findByRole('switch', {
+      name: /tell the recipients when a channel stops delivering/i,
+    });
+    expect(toggle).toBeChecked();
+    await user.click(toggle);
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(log.saved).toHaveLength(1));
+    expect(log.saved[0]).toMatchObject({ notifyChannelFailures: false });
+  });
+
+  it('can turn off grouping a burst, or change when it starts', async () => {
+    const user = userEvent.setup();
+    const log = mockApi(defaults);
+    renderPage();
+    const threshold = await screen.findByLabelText(/send this many alerts on their own first/i);
+    expect(threshold).toHaveValue(5);
+    await user.clear(threshold);
+    await user.type(threshold, '8');
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(log.saved).toHaveLength(1));
+    expect(log.saved[0]).toMatchObject({ notifyDigest: true, digestThreshold: 8 });
+
+    await user.click(await screen.findByRole('switch', { name: /group a burst of alerts/i }));
+    expect(screen.queryByLabelText(/send this many alerts on their own first/i)).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(log.saved).toHaveLength(2));
+    expect(log.saved[1]).toMatchObject({ notifyDigest: false });
+  });
+
+  it('shows how many alerts are held for a digest, only when there are some', async () => {
+    mockApi(withTelegram, {
+      delivery: {
+        ...quietDelivery,
+        channels: [quietDelivery.channels[0]!, { ...quietDelivery.channels[1]!, held: 7 }],
+      },
+    });
+    renderPage();
+    const telegram = await screen.findByRole('listitem', { name: 'Telegram' });
+    expect(within(telegram).getByText('Held')).toBeInTheDocument();
+    expect(within(telegram).getByText('7')).toBeInTheDocument();
+    expect(
+      within(await screen.findByRole('listitem', { name: 'Email' })).queryByText('Held'),
+    ).toBeNull();
   });
 
   it('blocks saving an invalid recipient', async () => {
@@ -348,6 +406,106 @@ describe('AlertSettingsPage', () => {
     const telegram = await screen.findByRole('listitem', { name: 'Telegram' });
     expect(within(telegram).getByText('Something odd happened')).toBeInTheDocument();
     expect(within(telegram).queryByText(/Technical detail/)).toBeNull();
+  });
+
+  describe('re-sending missed alerts', () => {
+    const missed = (
+      health: 'working' | 'failing' | 'off',
+      resendable = { willSend: 2, open: 2, closed: 1 },
+    ): IAlertDeliveryStatus => ({
+      ...quietDelivery,
+      channels: [quietDelivery.channels[0]!, { ...quietDelivery.channels[1]!, health, resendable }],
+    });
+    const resendHandler = (bodies: unknown[], result = { queued: 2, skippedClosed: 1 }) =>
+      server.use(
+        http.post('*/api/settings/alerts/delivery/resend', async ({ request }) => {
+          bodies.push(await request.json());
+          return ok(result);
+        }),
+      );
+
+    it('offers to re-send, asks first, and says how many were queued', async () => {
+      const user = userEvent.setup();
+      const bodies: unknown[] = [];
+      mockApi(withTelegram, { delivery: missed('working') });
+      resendHandler(bodies);
+      renderPage();
+      await user.click(await screen.findByRole('button', { name: 'Re-send 2 missed alerts' }));
+
+      const dialog = await screen.findByRole('dialog');
+      expect(within(dialog).getByText(/will be sent to Telegram now/)).toBeInTheDocument();
+      expect(
+        within(dialog).getByText(/1 for an alert that is no longer open will be skipped/),
+      ).toBeInTheDocument();
+      expect(bodies).toEqual([]);
+
+      await user.click(within(dialog).getByRole('button', { name: 'Send them now' }));
+      await waitFor(() => expect(bodies).toEqual([{ channel: 'telegram' }]));
+      expect(await screen.findByText('2 missed alerts queued for Telegram.')).toBeInTheDocument();
+    });
+
+    it('does nothing when the question is cancelled', async () => {
+      const user = userEvent.setup();
+      const bodies: unknown[] = [];
+      mockApi(withTelegram, { delivery: missed('working') });
+      resendHandler(bodies);
+      renderPage();
+      await user.click(await screen.findByRole('button', { name: 'Re-send 2 missed alerts' }));
+      await user.click(
+        within(await screen.findByRole('dialog')).getByRole('button', { name: /cancel/i }),
+      );
+      expect(screen.queryByRole('dialog')).toBeNull();
+      expect(bodies).toEqual([]);
+    });
+
+    it('says how many of the missed alerts the newest-first limit covers', async () => {
+      mockApi(withTelegram, {
+        delivery: missed('working', { willSend: 20, open: 35, closed: 0 }),
+      });
+      renderPage();
+      expect(
+        await screen.findByRole('button', { name: 'Re-send the newest 20 of 35 missed alerts' }),
+      ).toBeInTheDocument();
+    });
+
+    it('is held back while the channel is failing, and says to send a test first', async () => {
+      mockApi(withTelegram, { delivery: missed('failing') });
+      renderPage();
+      expect(await screen.findByRole('button', { name: 'Re-send 2 missed alerts' })).toBeDisabled();
+      expect(screen.getByText(/Send a test notification first/)).toBeInTheDocument();
+    });
+
+    it('is not offered when nothing is left to send, or the channel is off', async () => {
+      mockApi(withTelegram, {
+        delivery: missed('working', { willSend: 0, open: 0, closed: 3 }),
+      });
+      renderPage();
+      await screen.findByRole('listitem', { name: 'Telegram' });
+      expect(screen.queryByRole('button', { name: /Re-send/ })).toBeNull();
+    });
+
+    it('shows the reason when the server refuses', async () => {
+      const user = userEvent.setup();
+      mockApi(withTelegram, { delivery: missed('working') });
+      server.use(
+        http.post('*/api/settings/alerts/delivery/resend', () =>
+          HttpResponse.json(
+            {
+              statusCode: 409,
+              message: 'This channel is still failing',
+              code: 'ALERT_CHANNEL_FAILING',
+            },
+            { status: 409 },
+          ),
+        ),
+      );
+      renderPage();
+      await user.click(await screen.findByRole('button', { name: 'Re-send 2 missed alerts' }));
+      await user.click(
+        within(await screen.findByRole('dialog')).getByRole('button', { name: 'Send them now' }),
+      );
+      expect(await screen.findByText('This channel is still failing')).toBeInTheDocument();
+    });
   });
 
   describe('last test', () => {

@@ -7,11 +7,22 @@ import type {
 import type { IEmailService } from '../../application/interfaces/services/email.service.interface.ts';
 import type { ISecretCipher } from '../../application/interfaces/services/secret-cipher.service.interface.ts';
 import type { IAlertSettingsRepository } from '../../application/interfaces/repositories/alert-settings.repository.interface.ts';
-import type { IAlertNotice } from '../../application/types/use-case/alert-settings.types.ts';
+import type {
+  IAlertDigest,
+  IAlertNotice,
+  IChannelNotice,
+} from '../../application/types/use-case/alert-settings.types.ts';
 import type { AlertChannel, IAlertSettings } from '../../domain/types/alert.types.ts';
 import { TELEGRAM_TOKEN_AAD } from '../../domain/constants/alerts.ts';
 import { securityEmailHtml, securityEmailText } from './templates/security-email.ts';
 import { alertEmail, alertSubject, alertTelegramText } from './templates/alert-message.ts';
+import {
+  channelNoticeEmail,
+  channelNoticeSubject,
+  channelNoticeTelegramText,
+} from './templates/channel-notice-message.ts';
+import { digestEmail, digestSubject, digestTelegramText } from './templates/digest-message.ts';
+import type { ISecurityEmailInput } from './templates/security-email.ts';
 
 @injectable()
 export class AlertNotifier implements IAlertNotifier {
@@ -33,10 +44,32 @@ export class AlertNotifier implements IAlertNotifier {
       : this._sendTelegram(notice, settings, test);
   }
 
+  sendDigest(via: AlertChannel, digest: IAlertDigest, settings: IAlertSettings): Promise<void> {
+    return via === 'email'
+      ? this._mail(digestSubject(digest), digestEmail(digest), settings)
+      : this._chat(digestTelegramText(digest), settings);
+  }
+
+  sendChannelNotice(
+    via: AlertChannel,
+    notice: IChannelNotice,
+    settings: IAlertSettings,
+  ): Promise<void> {
+    return via === 'email'
+      ? this._mail(channelNoticeSubject(notice), channelNoticeEmail(notice), settings)
+      : this._chat(channelNoticeTelegramText(notice), settings);
+  }
+
+  private _sendEmail(notice: IAlertNotice, settings: IAlertSettings, test: boolean) {
+    return this._mail(alertSubject(notice, test), alertEmail(notice, test), settings);
+  }
+
+  private _sendTelegram(notice: IAlertNotice, settings: IAlertSettings, test: boolean) {
+    return this._chat(alertTelegramText(notice, test), settings);
+  }
+
   // Sent if any recipient got it: a retry would repeat it to those who did.
-  private async _sendEmail(notice: IAlertNotice, settings: IAlertSettings, test: boolean) {
-    const content = alertEmail(notice, test);
-    const subject = alertSubject(notice, test);
+  private async _mail(subject: string, content: ISecurityEmailInput, settings: IAlertSettings) {
     let delivered = 0;
     for (const to of settings.emailRecipients) {
       const result = await this._email.send({
@@ -54,7 +87,7 @@ export class AlertNotifier implements IAlertNotifier {
     }
   }
 
-  private async _sendTelegram(notice: IAlertNotice, settings: IAlertSettings, test: boolean) {
+  private async _chat(text: string, settings: IAlertSettings) {
     const secret = await this._settings.getTelegramToken();
     if (!secret || !settings.telegramChatId) {
       throw new Error('Telegram is not set up: add a bot token and a chat id');
@@ -67,10 +100,6 @@ export class AlertNotifier implements IAlertNotifier {
         'The stored Telegram token cannot be decrypted with the current SETTINGS_ENCRYPTION_KEY. Enter the token again',
       );
     }
-    await this._telegram.sendMessage(
-      token,
-      settings.telegramChatId,
-      alertTelegramText(notice, test),
-    );
+    await this._telegram.sendMessage(token, settings.telegramChatId, text);
   }
 }

@@ -1,8 +1,11 @@
 import type { IActor } from '../../types/use-case/actor.types.ts';
+import type { AlertChannel } from '../../../domain/types/alert.types.ts';
 import type {
   IAlertChannelTestResult,
   IAlertDeliveryStatus,
   IAlertNotificationPurgeResult,
+  IChannelMonitorResult,
+  IResendResult,
   IAlertDeliveryResult,
   IAlertSettingsUpdate,
   IAlertSettingsView,
@@ -38,6 +41,14 @@ export interface IFindTelegramChatsUseCase {
 export interface ICheckTelegramTokenUseCase {
   // Asks Telegram about the saved token and remembers which bot it is.
   execute(input: { actor: IActor }): Promise<ITelegramTokenCheck>;
+}
+
+export interface IMonitorChannelHealthUseCase {
+  execute(): Promise<IChannelMonitorResult>;
+}
+
+export interface IResendMissedAlertsUseCase {
+  execute(input: { actor: IActor; channel: AlertChannel }): Promise<IResendResult>;
 }
 
 export interface IGetAlertDeliveryStatusUseCase {

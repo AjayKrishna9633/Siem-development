@@ -17,6 +17,13 @@ import type {
 import { MAX_RECIPIENTS, parseRecipients, recipientProblem } from '../utils/recipients.ts';
 import { NOTIFY_SEVERITY_OPTIONS } from '../constants/notifySeverity.ts';
 import {
+  DIGEST_LABEL,
+  DIGEST_THRESHOLD_HINT,
+  DIGEST_THRESHOLD_LABEL,
+  DIGEST_THRESHOLD_MAX,
+  DIGEST_THRESHOLD_MIN,
+  NOTIFY_CHANNEL_FAILURES_HINT,
+  NOTIFY_CHANNEL_FAILURES_LABEL,
   NOTIFY_EVENT_OPTIONS,
   NOTIFY_EVENTS_HINT,
   NOTIFY_EVENTS_LABEL,
@@ -55,6 +62,11 @@ export const AlertSettingsForm: React.FC<IAlertSettingsFormProps> = ({
   const [cooldown, setCooldown] = useState(String(settings.notifyCooldownMinutes));
   const [notifyFrom, setNotifyFrom] = useState<Severity>(settings.notifyMinSeverity);
   const [notifyEvents, setNotifyEvents] = useState<AlertLifecycleEvent[]>(settings.notifyEvents);
+  const [notifyChannelFailures, setNotifyChannelFailures] = useState(
+    settings.notifyChannelFailures,
+  );
+  const [notifyDigest, setNotifyDigest] = useState(settings.notifyDigest);
+  const [digestThreshold, setDigestThreshold] = useState(String(settings.digestThreshold));
   const [emailEnabled, setEmailEnabled] = useState(settings.emailEnabled);
   const [recipients, setRecipients] = useState(settings.emailRecipients.join('\n'));
   const [telegramEnabled, setTelegramEnabled] = useState(settings.telegramEnabled);
@@ -89,6 +101,9 @@ export const AlertSettingsForm: React.FC<IAlertSettingsFormProps> = ({
       notifyCooldownMinutes: numberOrNaN(cooldown),
       notifyMinSeverity: notifyFrom,
       notifyEvents,
+      notifyChannelFailures,
+      notifyDigest,
+      digestThreshold: numberOrNaN(digestThreshold),
       emailEnabled,
       emailRecipients: parsedRecipients,
       telegramEnabled,
@@ -185,6 +200,27 @@ export const AlertSettingsForm: React.FC<IAlertSettingsFormProps> = ({
             />
           </Field>
         </div>
+        <div className="space-y-3">
+          <Toggle
+            checked={notifyDigest}
+            onChange={setNotifyDigest}
+            label={<span className="text-sm text-ink">{DIGEST_LABEL}</span>}
+          />
+          {notifyDigest && (
+            <div className="max-w-xs">
+              <Field label={DIGEST_THRESHOLD_LABEL} required hint={DIGEST_THRESHOLD_HINT}>
+                <Input
+                  type="number"
+                  min={DIGEST_THRESHOLD_MIN}
+                  max={DIGEST_THRESHOLD_MAX}
+                  value={digestThreshold}
+                  onChange={(e) => setDigestThreshold(e.target.value)}
+                  required
+                />
+              </Field>
+            </div>
+          )}
+        </div>
         <fieldset className="space-y-2">
           <legend className="text-sm text-ink">{NOTIFY_EVENTS_LABEL}</legend>
           <div className="flex flex-wrap gap-x-6 gap-y-2">
@@ -203,6 +239,14 @@ export const AlertSettingsForm: React.FC<IAlertSettingsFormProps> = ({
           </div>
           <p className="text-xs text-subtle">{NOTIFY_EVENTS_HINT}</p>
         </fieldset>
+        <div className="space-y-1">
+          <Toggle
+            checked={notifyChannelFailures}
+            onChange={setNotifyChannelFailures}
+            label={<span className="text-sm text-ink">{NOTIFY_CHANNEL_FAILURES_LABEL}</span>}
+          />
+          <p className="text-xs text-subtle">{NOTIFY_CHANNEL_FAILURES_HINT}</p>
+        </div>
       </FormSection>
 
       <FormSection title="Email">

@@ -6,6 +6,8 @@ import type {
   IAlertCreationRepository,
 } from '../../interfaces/repositories/alert-creation.repository.interface.ts';
 import { eventKey } from '../../interfaces/repositories/alert-creation.repository.interface.ts';
+import type { IQueuedNotification } from '../../interfaces/repositories/alert-creation.repository.interface.ts';
+import { ALERT_DIGEST } from '../../../domain/constants/alerts.ts';
 import type { IAlertSettingsRepository } from '../../interfaces/repositories/alert-settings.repository.interface.ts';
 import type { IProcessAlertEventsUseCase } from '../../interfaces/use-cases/alerts.interface.ts';
 import type { IAlertCreationResult } from '../../types/use-case/alert.types.ts';
@@ -16,6 +18,7 @@ import {
   enabledChannels,
   isNotifiedSeverity,
   isWithinCooldown,
+  shouldHoldForDigest,
 } from '../../../domain/policies/alert-notification.policy.ts';
 
 // Ids read per batch; the cursor moves past them whether or not any qualified.
@@ -152,7 +155,25 @@ export class ProcessAlertEventsUseCase implements IProcessAlertEventsUseCase {
       return 0;
     const last = await batch.lastNotifiedAt(latest.ruleId, latest.agentId);
     if (isWithinCooldown(last, new Date(), settings.notifyCooldownMinutes)) return 0;
-    await batch.queueNotifications(alertId, channels);
+    const severity = severityForLevel(level);
+    const since = new Date(Date.now() - ALERT_DIGEST.WINDOW_MINUTES * 60_000);
+    const items: IQueuedNotification[] = [];
+    for (const channel of channels) {
+      // Counted in this same transaction, so a burst inside one batch is seen as it builds.
+      const queuedRecently = settings.notifyDigest
+        ? await batch.countQueuedSince(channel, since)
+        : 0;
+      items.push({
+        channel,
+        held: shouldHoldForDigest({
+          enabled: settings.notifyDigest,
+          severity,
+          queuedRecently,
+          threshold: settings.digestThreshold,
+        }),
+      });
+    }
+    await batch.queueNotifications(alertId, items);
     return channels.length;
   }
 }

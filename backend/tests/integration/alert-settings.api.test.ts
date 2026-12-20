@@ -64,6 +64,9 @@ const settings = (version: number, extra: Record<string, unknown> = {}) => ({
   notifyCooldownMinutes: 30,
   notifyMinSeverity: 'high',
   notifyEvents: ['escalated', 'reopened'],
+  notifyChannelFailures: true,
+  notifyDigest: true,
+  digestThreshold: 5,
   emailEnabled: false,
   emailRecipients: [],
   telegramEnabled: false,
@@ -442,7 +445,7 @@ describe('alert settings API', () => {
     it('leaves a claimed row to its lease, so a second sender skips it', async () => {
       await enableTelegram();
       const { id } = await insertAlertWithNotification('telegram');
-      const [rows] = (await AppDataSource.query(CLAIM_DUE_NOTIFICATIONS_SQL, [10, 5])) as [
+      const [rows] = (await AppDataSource.query(CLAIM_DUE_NOTIFICATIONS_SQL, [10, 5, false])) as [
         { id: string }[],
         number,
       ];
@@ -457,7 +460,11 @@ describe('alert settings API', () => {
       await runner.startTransaction();
       try {
         await runner.query('SET LOCAL enable_seqscan = off');
-        const plan = (await runner.query(`EXPLAIN ${CLAIM_DUE_NOTIFICATIONS_SQL}`, [10, 5])) as {
+        const plan = (await runner.query(`EXPLAIN ${CLAIM_DUE_NOTIFICATIONS_SQL}`, [
+          10,
+          5,
+          false,
+        ])) as {
           'QUERY PLAN': string;
         }[];
         expect(plan.map((p) => p['QUERY PLAN']).join('\n')).toMatch(/IDX_alert_notifications_due/);

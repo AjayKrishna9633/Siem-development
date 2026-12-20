@@ -30,6 +30,11 @@ export interface INewAlert {
 }
 
 // One creation batch, inside one transaction that holds the cursor row.
+export interface IQueuedNotification {
+  channel: AlertChannel;
+  held: boolean;
+}
+
 export interface IAlertCreationBatch {
   lockCursor(): Promise<string>;
   // Null when there's nothing past the cursor.
@@ -40,7 +45,10 @@ export interface IAlertCreationBatch {
   createAlert(alert: INewAlert, events: readonly IAlertCandidateEvent[]): Promise<string>;
   extendAlert(alertId: string, events: readonly IAlertCandidateEvent[]): Promise<number>;
   lastNotifiedAt(ruleId: string, agentId: string): Promise<Date | null>;
-  queueNotifications(alertId: string, channels: readonly AlertChannel[]): Promise<void>;
+  // New-alert messages queued for a channel since a time, not counting those held for a digest.
+  countQueuedSince(channel: AlertChannel, since: Date): Promise<number>;
+  // A held notification waits for the digest: all those held for a channel share one due time.
+  queueNotifications(alertId: string, items: readonly IQueuedNotification[]): Promise<void>;
   moveCursor(to: string): Promise<void>;
 }
 

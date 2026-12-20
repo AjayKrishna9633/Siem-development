@@ -19,6 +19,9 @@ const settings = (events: AlertLifecycleEvent[], min = AlertSeverity.HIGH): IAle
   notifyCooldownMinutes: 30,
   notifyMinSeverity: min,
   notifyEvents: events,
+  notifyChannelFailures: true,
+  notifyDigest: true,
+  digestThreshold: 5,
   emailEnabled: true,
   emailRecipients: ['a@example.com'],
   telegramEnabled: false,
@@ -88,6 +91,7 @@ const ctx = (patch: Partial<NonNullable<IAlertNotice['context']>> = {}) => ({
   actorName: 'Alice',
   assigneeName: null,
   status: null,
+  resent: false,
   ...patch,
 });
 
@@ -137,5 +141,23 @@ describe('lifecycle message wording', () => {
 
   it('keeps the grouping footnote for a new alert', () => {
     expect(alertEmail(notice({}), false).footnote).toMatch(/not emailed again/);
+  });
+
+  describe('a notice that is sent late', () => {
+    const late = notice({ context: ctx({ actorName: null, resent: true }) });
+
+    it('says so on Telegram and by email, and leaves the rest as it was', () => {
+      const text = alertTelegramText(late, false);
+      expect(text.split('\n')[0]).toBe('SIEMple: new HIGH alert');
+      expect(text).toContain('Sent late: it could not be delivered when it was raised.');
+      expect(alertEmail(late, false).paragraphs).toContain(
+        'Sent late: it could not be delivered when it was raised.',
+      );
+    });
+
+    it('says nothing of the kind for an ordinary notice', () => {
+      expect(alertTelegramText(notice({}), false)).not.toContain('Sent late');
+      expect(alertTelegramText(notice({ context: ctx() }), false)).not.toContain('Sent late');
+    });
   });
 });
