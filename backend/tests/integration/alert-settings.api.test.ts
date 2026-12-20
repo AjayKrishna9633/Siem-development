@@ -395,7 +395,7 @@ describe('alert settings API', () => {
       const { alertId, id } = await insertAlertWithNotification('telegram');
       const result = await deliver();
       expect(result).toMatchObject({ claimed: 1, sent: 1 });
-      expect(telegram.sent[0]?.text).toContain('new HIGH alert');
+      expect(telegram.sent[0]?.text).toContain('HIGH · New alert');
       expect(telegram.sent[0]?.text).toContain(`/alerts?alert=${alertId}`);
       expect(await outboxRow(id)).toMatchObject({ status: 'sent', attempts: 1, last_error: null });
       expect((await deliver()).claimed).toBe(0);

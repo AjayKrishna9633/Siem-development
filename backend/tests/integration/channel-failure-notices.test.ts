@@ -134,9 +134,7 @@ describe('telling people when a channel stops delivering', () => {
 
     expect(await monitor()).toEqual({ opened: 1, closed: 0, noticesSent: 1 });
     expect(telegram.sent).toHaveLength(1);
-    expect(telegram.sent[0]).toContain(
-      'SIEMple: Email alert notifications are not being delivered.',
-    );
+    expect(telegram.sent[0]).toContain('⚠ Email alert notifications are not being delivered');
     expect(telegram.sent[0]).toContain('/settings/alerts');
     expect(telegram.sent[0]).not.toContain(TOKEN);
     expect(await incidents()).toEqual([
@@ -155,7 +153,7 @@ describe('telling people when a channel stops delivering', () => {
 
     await newNotification('email', 'sent');
     expect(await monitor()).toEqual({ opened: 0, closed: 1, noticesSent: 1 });
-    expect(telegram.sent[1]).toContain('Email alert notifications are being delivered again.');
+    expect(telegram.sent[1]).toContain('✓ Email alert notifications are being delivered again');
     expect(await incidents()).toEqual([]);
     expect(await monitor()).toEqual({ opened: 0, closed: 0, noticesSent: 0 });
   });

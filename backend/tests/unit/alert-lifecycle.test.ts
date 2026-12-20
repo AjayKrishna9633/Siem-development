@@ -97,34 +97,34 @@ const ctx = (patch: Partial<NonNullable<IAlertNotice['context']>> = {}) => ({
 
 describe('lifecycle message wording', () => {
   it('keeps the new-alert wording', () => {
-    expect(alertTelegramText(notice({}), false)).toContain('SIEMple: new HIGH alert');
+    expect(alertTelegramText(notice({}), false).split('\n')[0]).toBe('🟠 HIGH · New alert');
     expect(alertSubject(notice({}), false)).toBe('SIEMple: high alert, rule 5712 on web-01 (001)');
   });
 
   it.each([
-    [notice({ event: 'escalated', context: ctx() }), 'HIGH alert escalated to Tier 2 by Alice'],
-    [notice({ event: 'reopened', context: ctx() }), 'HIGH alert reopened by Alice'],
+    [notice({ event: 'escalated', context: ctx() }), '🟠 HIGH · Escalated to Tier 2 by Alice'],
+    [notice({ event: 'reopened', context: ctx() }), '🟠 HIGH · Reopened by Alice'],
     [
       notice({ event: 'assigned', context: ctx({ assigneeName: 'Bob' }) }),
-      'HIGH alert assigned to Bob by Alice',
+      '🟠 HIGH · Assigned to Bob by Alice',
     ],
     [
       notice({ event: 'closed', context: ctx({ status: 'resolved' }) }),
-      'HIGH alert resolved by Alice',
+      '🟠 HIGH · Resolved by Alice',
     ],
     [
       notice({ event: 'closed', context: ctx({ status: 'false_positive' }) }),
-      'HIGH alert closed as a false positive by Alice',
+      '🟠 HIGH · Closed as a false positive by Alice',
     ],
   ])('says what happened in Telegram: %#', (n, expected) => {
     const text = alertTelegramText(n, false);
-    expect(text.split('\n')[0]).toBe(`SIEMple: ${expected}`);
+    expect(text.split('\n')[0]).toBe(expected);
     expect(text).toContain('Open: https://siem.acme.test/alerts?alert=a1');
   });
 
   it('leaves out the actor when it is not known', () => {
     expect(alertTelegramText(notice({ event: 'reopened', context: null }), false)).toContain(
-      'SIEMple: HIGH alert reopened\n',
+      '🟠 HIGH · Reopened\n',
     );
   });
 
@@ -148,8 +148,9 @@ describe('lifecycle message wording', () => {
 
     it('says so on Telegram and by email, and leaves the rest as it was', () => {
       const text = alertTelegramText(late, false);
-      expect(text.split('\n')[0]).toBe('SIEMple: new HIGH alert');
-      expect(text).toContain('Sent late: it could not be delivered when it was raised.');
+      const lines = text.split('\n');
+      expect(lines[0]).toBe('🟠 HIGH · New alert');
+      expect(lines[1]).toBe('Sent late: it could not be delivered when it was raised.');
       expect(alertEmail(late, false).paragraphs).toContain(
         'Sent late: it could not be delivered when it was raised.',
       );

@@ -75,10 +75,8 @@ describe('channel notice wording', () => {
 
   it('says what broke, why, and what to do, on Telegram', () => {
     const text = channelNoticeTelegramText(failing);
-    expect(text.split('\n')[0]).toBe(
-      'SIEMple: Telegram alert notifications are not being delivered.',
-    );
-    expect(text).toContain('Cause: Chat not found.');
+    expect(text.split('\n')[0]).toBe('⚠ Telegram alert notifications are not being delivered');
+    expect(text).toContain('Cause: Chat not found\n');
     expect(text).toContain('What to do: ');
     expect(text).toContain('Open: https://siem.test/settings/alerts');
   });
@@ -102,8 +100,8 @@ describe('channel notice wording', () => {
 
   it('says it is back, with no cause', () => {
     const recovered: IChannelNotice = { ...failing, kind: 'recovered', explanation: null };
-    expect(channelNoticeTelegramText(recovered)).toContain(
-      'Telegram alert notifications are being delivered again.',
+    expect(channelNoticeTelegramText(recovered).split('\n')[0]).toBe(
+      '✓ Telegram alert notifications are being delivered again',
     );
     expect(channelNoticeEmail(recovered).eyebrow).toBe('Notifications recovered');
     expect(channelNoticeTelegramText(recovered)).not.toContain('Cause:');

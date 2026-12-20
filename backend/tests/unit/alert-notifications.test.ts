@@ -127,8 +127,11 @@ describe('Telegram client', () => {
 describe('alert messages', () => {
   it('says what fired, where, and links to it', () => {
     const text = alertTelegramText(notice, false);
-    expect(text).toContain('new CRITICAL alert');
-    expect(text).toContain('Rule 5712 (level 15): <b>sshd</b>: brute force');
+    expect(text.split('\n')[0]).toBe('🔴 CRITICAL · New alert');
+    // The description is shown as it is: Telegram gets plain text, so markup in it is harmless.
+    expect(text.split('\n')[1]).toBe('<b>sshd</b>: brute force');
+    expect(text).toContain('Rule 5712 · level 15');
+    expect(text).toContain('Events: 7 · first seen 2026-12-12 09:00 UTC');
     expect(text).toContain('Agent: web-01 (001)');
     expect(text).toContain('MITRE ATT&CK: T1110');
     expect(text).toContain('Open: https://siem.acme.test/alerts?alert=a1');

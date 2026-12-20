@@ -156,7 +156,7 @@ describe('a burst of alerts', () => {
 
     expect(await deliver()).toMatchObject({ claimed: 5, sent: 5 });
     expect(telegram.sent).toHaveLength(5);
-    expect(telegram.sent.every((t) => t.startsWith('SIEMple: new HIGH alert'))).toBe(true);
+    expect(telegram.sent.every((t) => t.startsWith('🟠 HIGH · New alert'))).toBe(true);
 
     // Nothing more until the hold is over.
     expect(await deliver()).toMatchObject({ claimed: 0 });
@@ -165,9 +165,8 @@ describe('a burst of alerts', () => {
     expect(await deliver()).toMatchObject({ claimed: 7, sent: 7 });
     expect(telegram.sent).toHaveLength(6);
     const digest = telegram.sent[5]!;
-    expect(digest).toContain('SIEMple: 7 more alerts came in during a burst.');
-    expect(digest).toContain('7 high');
-    expect(digest).toContain('Rule 5712, sshd: brute force');
+    expect(digest.split('\n').slice(0, 2)).toEqual(['7 more alerts during a burst', '7 high']);
+    expect(digest).toContain('• Rule 5712 · sshd: brute force');
     expect((await rows()).every((r) => r.status === 'sent')).toBe(true);
   });
 
