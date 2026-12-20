@@ -70,6 +70,16 @@ export class TypeOrmAlertSettingsRepository implements IAlertSettingsRepository 
     };
   }
 
+  async setBotUsername(token: IEncryptedSecret, username: string): Promise<boolean> {
+    const [rows] = await this._db.query<[{ id: number }[], number]>(
+      `UPDATE alert_settings SET telegram_bot_username = $1
+        WHERE id = $2 AND telegram_token_ciphertext = $3 AND telegram_token_iv = $4
+    RETURNING id`,
+      [username, ALERT_SETTINGS_ROW_ID, token.ciphertext, token.iv],
+    );
+    return rows.length > 0;
+  }
+
   // One conditional UPDATE, so two saves of the same version can't both succeed.
   async save(
     update: IAlertSettingsUpdate,

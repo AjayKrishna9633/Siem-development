@@ -5,6 +5,7 @@ import type {
   IAlertDeliveryStatus,
   IAlertSettingsInput,
   ITelegramChatLookup,
+  ITelegramTokenCheck,
   IChannelTestResult,
 } from '../types/alertSettings.types.ts';
 
@@ -37,6 +38,15 @@ export const alertSettingsService = {
     const res = await api.post<IApiResponse<ITelegramChatLookup>>(
       '/settings/alerts/telegram/chats',
       telegramToken ? { telegramToken } : {},
+      INLINE_ERRORS,
+    );
+    return res.data.data;
+  },
+
+  async checkTelegramToken(): Promise<ITelegramTokenCheck> {
+    const res = await api.post<IApiResponse<ITelegramTokenCheck>>(
+      '/settings/alerts/telegram/check',
+      {},
       INLINE_ERRORS,
     );
     return res.data.data;

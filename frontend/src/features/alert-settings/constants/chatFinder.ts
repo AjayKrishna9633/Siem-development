@@ -17,4 +17,7 @@ export const TELEGRAM_CHAT_TYPE_LABELS: Record<TelegramChatType, string> = {
   channel: 'Channel',
 };
 
-export const BOT_NOT_CHECKED = 'Not checked with Telegram. Replace the token to check it.';
+export const BOT_NOT_CHECKED = 'Not checked with Telegram yet.';
+export const CHECK_TOKEN_BUTTON = 'Check now';
+export const CHECK_TOKEN_BUTTON_BUSY = 'Checking...';
+export const CHECK_TOKEN_FAILED = 'The token could not be checked.';

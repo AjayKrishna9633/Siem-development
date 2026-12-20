@@ -68,6 +68,40 @@ export const rateLimitRetryAt = (retryAfterSeconds: number | null, now: Date): D
 export const isTooOldToRetry = (createdAt: Date, now: Date): boolean =>
   now.getTime() - createdAt.getTime() > ALERT_NOTIFY.RATE_LIMIT_GIVE_UP_MINUTES * 60_000;
 
+export interface IChannelEvidence {
+  lastSentAt: Date | null;
+  lastFailedAt: Date | null;
+  lastError: string | null;
+}
+
+export interface ILatestCheck {
+  ok: boolean;
+  checkedAt: Date;
+  error: string | null;
+}
+
+const later = (a: Date | null, b: Date): Date => (a && a.getTime() > b.getTime() ? a : b);
+
+// A test notification is as good as a real one as evidence: one that goes through shows the
+// channel works now, and one that fails shows it doesn't. Only the newest test can matter, since
+// an older one is always overtaken by it.
+export const withLatestCheck = (
+  evidence: IChannelEvidence,
+  check: ILatestCheck | null,
+): IChannelEvidence => {
+  if (!check) return evidence;
+  if (check.ok) return { ...evidence, lastSentAt: later(evidence.lastSentAt, check.checkedAt) };
+  const failedBefore = evidence.lastFailedAt;
+  return {
+    ...evidence,
+    lastFailedAt: later(failedBefore, check.checkedAt),
+    lastError:
+      !failedBefore || check.checkedAt.getTime() >= failedBefore.getTime()
+        ? check.error
+        : evidence.lastError,
+  };
+};
+
 export const enabledChannels = (settings: IAlertSettings): AlertChannel[] => {
   const channels: AlertChannel[] = [];
   if (settings.emailEnabled && settings.emailRecipients.length > 0) channels.push('email');
@@ -94,5 +128,6 @@ export const channelHealth = (facts: IChannelDeliveryFacts): AlertChannelHealth 
     return 'failing';
   }
   if (facts.failed > 0) return 'degraded';
-  return facts.sent > 0 ? 'working' : 'no_data';
+  // A test that went through is a send too, even before any real one.
+  return facts.sent > 0 || lastSentAt !== null ? 'working' : 'no_data';
 };

@@ -146,6 +146,8 @@ import {
   UpdateAlertSettingsUseCase,
 } from '../../application/use-cases/alert-settings/alert-settings.usecases.ts';
 import { GetAlertDeliveryStatusUseCase } from '../../application/use-cases/alert-settings/get-alert-delivery-status.usecase.ts';
+import { PostgresAlertChannelCheckRepository } from '../database/repositories/alert-channel-check.repository.ts';
+import { CheckTelegramTokenUseCase } from '../../application/use-cases/alert-settings/check-telegram-token.usecase.ts';
 import { FindTelegramChatsUseCase } from '../../application/use-cases/alert-settings/find-telegram-chats.usecase.ts';
 import { AlertSettingsController } from '../../presentation/controllers/alert-settings.controller.ts';
 import { SystemClock } from '../services/system-clock.ts';
@@ -422,6 +424,8 @@ container.bind(TYPES.UpdateAlertSettingsUseCase).to(UpdateAlertSettingsUseCase);
 container.bind(TYPES.TestAlertNotificationUseCase).to(TestAlertNotificationUseCase);
 container.bind(TYPES.GetAlertDeliveryStatusUseCase).to(GetAlertDeliveryStatusUseCase);
 container.bind(TYPES.FindTelegramChatsUseCase).to(FindTelegramChatsUseCase);
+container.bind(TYPES.CheckTelegramTokenUseCase).to(CheckTelegramTokenUseCase);
+container.bind(TYPES.AlertChannelCheckRepository).to(PostgresAlertChannelCheckRepository);
 container.bind(TYPES.AlertSettingsController).to(AlertSettingsController);
 
 // Agent events: daily partitions of security_events, kept for EVENTS_RETENTION_DAYS.

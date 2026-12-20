@@ -67,5 +67,6 @@ export enum SuccessMessage {
   ALERT_SETTINGS_SAVED = 'Alert settings saved',
   ALERT_NOTIFICATION_TEST_FINISHED = 'Test notification finished',
   TELEGRAM_CHATS_LOOKED_UP = 'Telegram chat lookup finished',
+  TELEGRAM_TOKEN_CHECKED = 'Telegram token check finished',
   ALERT_DELIVERY_STATUS_FETCHED = 'Alert delivery status retrieved successfully',
 }

@@ -22,8 +22,8 @@ import {
   NOTIFY_EVENTS_LABEL,
 } from '../constants/notifyEvents.ts';
 import { TELEGRAM_CHAT_ID_HINT } from '../constants/telegramGuide.ts';
-import { BOT_NOT_CHECKED } from '../constants/chatFinder.ts';
 import { TelegramChatFinder } from './TelegramChatFinder.tsx';
+import { TelegramTokenCheck } from './TelegramTokenCheck.tsx';
 import { TelegramSetupGuide } from './TelegramSetupGuide.tsx';
 
 interface IAlertSettingsFormProps {
@@ -282,13 +282,7 @@ export const AlertSettingsForm: React.FC<IAlertSettingsFormProps> = ({
             <span className="block text-xs text-subtle">
               From @BotFather. Stored encrypted and never shown again.
             </span>
-            {tokenMode === 'keep' && (
-              <span className="block text-xs text-muted">
-                {settings.telegramBotUsername
-                  ? `Bot: @${settings.telegramBotUsername}`
-                  : BOT_NOT_CHECKED}
-              </span>
-            )}
+            {tokenMode === 'keep' && <TelegramTokenCheck username={settings.telegramBotUsername} />}
           </div>
           <Field label="Chat id" hint={TELEGRAM_CHAT_ID_HINT}>
             <Input

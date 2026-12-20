@@ -11,6 +11,7 @@ import {
   updateAlertSettingsSchema,
 } from '../validators/alert-settings.schema.ts';
 import type {
+  ICheckTelegramTokenUseCase,
   IFindTelegramChatsUseCase,
   IGetAlertDeliveryStatusUseCase,
   IGetAlertSettingsUseCase,
@@ -28,6 +29,8 @@ export class AlertSettingsController {
     @inject(TYPES.GetAlertDeliveryStatusUseCase)
     private readonly _delivery: IGetAlertDeliveryStatusUseCase,
     @inject(TYPES.FindTelegramChatsUseCase) private readonly _chats: IFindTelegramChatsUseCase,
+    @inject(TYPES.CheckTelegramTokenUseCase)
+    private readonly _tokenCheck: ICheckTelegramTokenUseCase,
   ) {}
 
   get = catchAsync(async (req: Request, res: Response): Promise<void> => {
@@ -78,5 +81,12 @@ export class AlertSettingsController {
     res
       .status(HttpStatusCode.OK)
       .json(new ApiResponse(HttpStatusCode.OK, lookup, SuccessMessage.TELEGRAM_CHATS_LOOKED_UP));
+  });
+
+  telegramCheck = catchAsync(async (req: Request, res: Response): Promise<void> => {
+    const check = await this._tokenCheck.execute({ actor: actorFrom(req) });
+    res
+      .status(HttpStatusCode.OK)
+      .json(new ApiResponse(HttpStatusCode.OK, check, SuccessMessage.TELEGRAM_TOKEN_CHECKED));
   });
 }

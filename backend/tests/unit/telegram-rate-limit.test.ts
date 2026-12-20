@@ -10,6 +10,7 @@ import { explainDeliveryError } from '../../src/domain/policies/alert-delivery-e
 import { PurgeAlertNotificationsUseCase } from '../../src/application/use-cases/alerts/purge-alert-notifications.usecase.ts';
 import { AlertNotificationCleanupJob } from '../../src/infrastructure/jobs/alert-notification-cleanup.job.ts';
 import { ALERT_NOTIFICATION_PURGE } from '../../src/domain/constants/alerts.ts';
+import type { IAlertChannelCheckRepository } from '../../src/application/interfaces/repositories/alert-channel-check.repository.interface.ts';
 import type { IAlertNotificationRepository } from '../../src/application/interfaces/repositories/alert-notification.repository.interface.ts';
 import type { ICacheService } from '../../src/application/interfaces/services/cache.service.interface.ts';
 import type { ILogger } from '../../src/application/interfaces/services/logger.interface.ts';
@@ -94,9 +95,11 @@ class FakeOutbox {
   }
 }
 const outbox = (removals: number[]) => new FakeOutbox(removals);
+const checks = { deleteBefore: async () => 4 } as unknown as IAlertChannelCheckRepository;
 const purgeWith = (fake: FakeOutbox, retentionDays = 90) =>
   new PurgeAlertNotificationsUseCase(
     fake as unknown as IAlertNotificationRepository,
+    checks,
     { retentionDays },
     { now: () => NOW },
   );
@@ -106,19 +109,19 @@ describe('PurgeAlertNotificationsUseCase', () => {
 
   it('removes everything older than the retention period', async () => {
     const fake = outbox([12]);
-    expect(await purgeWith(fake, 30).execute()).toEqual({ deleted: 12 });
+    expect(await purgeWith(fake, 30).execute()).toEqual({ deleted: 12, checksDeleted: 4 });
     expect(fake.cutoffs[0]).toEqual(new Date('2026-11-01T10:00:00Z'));
   });
 
   it('keeps going while batches come back full', async () => {
     const fake = outbox([batch, batch, 7]);
-    expect(await purgeWith(fake).execute()).toEqual({ deleted: batch * 2 + 7 });
+    expect(await purgeWith(fake).execute()).toEqual({ deleted: batch * 2 + 7, checksDeleted: 4 });
     expect(fake.cutoffs).toHaveLength(3);
   });
 
   it('stops at once when there is nothing to remove', async () => {
     const fake = outbox([0]);
-    expect(await purgeWith(fake).execute()).toEqual({ deleted: 0 });
+    expect(await purgeWith(fake).execute()).toEqual({ deleted: 0, checksDeleted: 4 });
     expect(fake.cutoffs).toHaveLength(1);
   });
 
@@ -142,14 +145,14 @@ describe('AlertNotificationCleanupJob', () => {
     execute: async () => {
       calls.n += 1;
       if (fail) throw new Error('database down');
-      return { deleted: 3 };
+      return { deleted: 3, checksDeleted: 0 };
     },
   });
 
   it('runs when it holds the lock', async () => {
     const calls = { n: 0 };
     const job = new AlertNotificationCleanupJob(purge(calls), cacheThat(true), logger);
-    expect(await job.tick()).toEqual({ deleted: 3 });
+    expect(await job.tick()).toEqual({ deleted: 3, checksDeleted: 0 });
     expect(calls.n).toBe(1);
   });
 
