@@ -32,6 +32,12 @@ const Stat: React.FC<{ label: string; children: React.ReactNode }> = ({ label, c
   </div>
 );
 
+// The last failed test already says why, so the same error isn't shown a second time below it.
+const repeatsLastTest = (delivery: IAlertChannelDelivery): boolean =>
+  delivery.lastTest !== null &&
+  !delivery.lastTest.ok &&
+  delivery.lastTest.error === delivery.lastError;
+
 const ChannelCard: React.FC<{ delivery: IAlertChannelDelivery; onRefresh: () => void }> = ({
   delivery,
   onRefresh,
@@ -74,7 +80,7 @@ const ChannelCard: React.FC<{ delivery: IAlertChannelDelivery; onRefresh: () => 
         )}
       </div>
     )}
-    {delivery.health === 'failing' && (
+    {delivery.health === 'failing' && !repeatsLastTest(delivery) && (
       <DeliveryErrorText error={delivery.lastError} explanation={delivery.explanation} />
     )}
     <ResendMissedButton delivery={delivery} onDone={onRefresh} />

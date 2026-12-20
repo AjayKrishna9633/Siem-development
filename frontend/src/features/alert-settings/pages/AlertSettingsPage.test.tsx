@@ -364,6 +364,54 @@ describe('AlertSettingsPage', () => {
     );
   });
 
+  it('shows the reason once when the last test is what failed', async () => {
+    const failedTest = {
+      ok: false,
+      at: '2026-12-01T09:00:00.000Z',
+      error: failingDelivery.channels[1]!.lastError,
+      explanation: CHAT_NOT_FOUND,
+    };
+    mockApi(withTelegram, {
+      delivery: {
+        ...failingDelivery,
+        channels: [
+          failingDelivery.channels[0]!,
+          { ...failingDelivery.channels[1]!, lastTest: failedTest },
+        ],
+      },
+    });
+    renderPage();
+    const telegram = await screen.findByRole('listitem', { name: 'Telegram' });
+    expect(within(telegram).getByText(/Last test:/)).toBeInTheDocument();
+    expect(within(telegram).getAllByText('Chat not found')).toHaveLength(1);
+    expect(within(telegram).getAllByText(/send the bot a message first/)).toHaveLength(1);
+  });
+
+  it('shows a real failure as well when the last test failed for another reason', async () => {
+    const otherTest = {
+      ok: false,
+      at: '2026-12-01T09:30:00.000Z',
+      error: 'Telegram did not answer within 10 seconds',
+      explanation: {
+        cause: "SIEMple can't reach Telegram",
+        hint: 'Check that the server can connect to api.telegram.org.',
+      },
+    };
+    mockApi(withTelegram, {
+      delivery: {
+        ...failingDelivery,
+        channels: [
+          failingDelivery.channels[0]!,
+          { ...failingDelivery.channels[1]!, lastTest: otherTest },
+        ],
+      },
+    });
+    renderPage();
+    const telegram = await screen.findByRole('listitem', { name: 'Telegram' });
+    expect(within(telegram).getByText("SIEMple can't reach Telegram")).toBeInTheDocument();
+    expect(within(telegram).getByText('Chat not found')).toBeInTheDocument();
+  });
+
   it('says so when nothing has failed', async () => {
     mockApi(withTelegram);
     renderPage();
