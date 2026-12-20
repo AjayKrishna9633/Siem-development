@@ -15,6 +15,9 @@ export interface IAlertSettingsUpdate {
   notifyCooldownMinutes: number;
   notifyMinSeverity: AlertSeverity;
   notifyEvents: AlertLifecycleEvent[];
+  notifyChannelFailures: boolean;
+  notifyDigest: boolean;
+  digestThreshold: number;
   emailEnabled: boolean;
   emailRecipients: string[];
   telegramEnabled: boolean;
@@ -52,6 +55,36 @@ export interface IAlertNoticeContext {
   assigneeName: string | null;
   // The status the alert was moved to.
   status: string | null;
+  // A new-alert notice that is going out late, after it failed the first time.
+  resent: boolean;
+}
+
+// The alerts held during a burst, as one message.
+export interface IAlertDigest {
+  channel: AlertChannel;
+  count: number;
+  bySeverity: { severity: AlertSeverity; count: number }[];
+  topRules: {
+    ruleId: string;
+    ruleDescription: string | null;
+    agentName: string | null;
+    count: number;
+  }[];
+  url: string | null;
+}
+
+// A notice about a channel, not about an alert.
+export interface IChannelNotice {
+  kind: 'failing' | 'recovered';
+  channel: AlertChannel;
+  explanation: IDeliveryErrorExplanation | null;
+  url: string | null;
+}
+
+export interface IChannelMonitorResult {
+  opened: number;
+  closed: number;
+  noticesSent: number;
 }
 
 // What a notification says about its alert.
@@ -103,11 +136,16 @@ export interface IAlertChannelDelivery {
   failed: number;
   // Still being retried.
   retrying: number;
+  // Waiting for a digest, so a delayed alert is explained.
+  held: number;
   lastSentAt: string | null;
   lastFailedAt: string | null;
   lastError: string | null;
   explanation: IDeliveryErrorExplanation | null;
   lastTest: IAlertChannelTest | null;
+  // Missed new-alert notices that could be re-sent: open alerts (capped at the limit), and how
+  // many were skipped because their alert is no longer open.
+  resendable: { willSend: number; open: number; closed: number };
 }
 
 // As the outbox recorded it.
@@ -147,4 +185,9 @@ export interface ITelegramTokenCheck {
   username: string | null;
   error: string | null;
   explanation: IDeliveryErrorExplanation | null;
+}
+export interface IResendResult {
+  queued: number;
+  // Missed ones left alone because their alert has been closed.
+  skippedClosed: number;
 }

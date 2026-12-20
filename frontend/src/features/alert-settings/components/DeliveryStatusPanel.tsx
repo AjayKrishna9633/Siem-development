@@ -8,11 +8,14 @@ import { TableStatusRow } from '@/components/common/TableStatusRow.tsx';
 import { RelativeTime } from '@/components/common/RelativeTime.tsx';
 import {
   CHANNEL_LABELS,
+  HELD_HINT,
+  HELD_LABEL,
   HEALTH_LABELS,
   HEALTH_TONES,
   LAST_TEST_LABEL,
 } from '../constants/delivery.ts';
 import { DeliveryErrorText } from './DeliveryErrorText.tsx';
+import { ResendMissedButton } from './ResendMissedButton.tsx';
 import type { IAlertChannelDelivery, IAlertDeliveryStatus } from '../types/alertSettings.types.ts';
 
 interface IDeliveryStatusPanelProps {
@@ -29,7 +32,10 @@ const Stat: React.FC<{ label: string; children: React.ReactNode }> = ({ label, c
   </div>
 );
 
-const ChannelCard: React.FC<{ delivery: IAlertChannelDelivery }> = ({ delivery }) => (
+const ChannelCard: React.FC<{ delivery: IAlertChannelDelivery; onRefresh: () => void }> = ({
+  delivery,
+  onRefresh,
+}) => (
   <li
     aria-label={CHANNEL_LABELS[delivery.channel]}
     className="space-y-3 rounded border border-line px-4 py-3"
@@ -44,6 +50,11 @@ const ChannelCard: React.FC<{ delivery: IAlertChannelDelivery }> = ({ delivery }
       <Stat label="Sent">{delivery.sent}</Stat>
       <Stat label="Failed">{delivery.failed}</Stat>
       <Stat label="Retrying">{delivery.retrying}</Stat>
+      {delivery.held > 0 && (
+        <Stat label={HELD_LABEL}>
+          <span title={HELD_HINT}>{delivery.held}</span>
+        </Stat>
+      )}
       <Stat label="Last sent">
         {delivery.lastSentAt ? <RelativeTime value={delivery.lastSentAt} /> : 'Never'}
       </Stat>
@@ -66,6 +77,7 @@ const ChannelCard: React.FC<{ delivery: IAlertChannelDelivery }> = ({ delivery }
     {delivery.health === 'failing' && (
       <DeliveryErrorText error={delivery.lastError} explanation={delivery.explanation} />
     )}
+    <ResendMissedButton delivery={delivery} onDone={onRefresh} />
   </li>
 );
 
@@ -108,7 +120,7 @@ export const DeliveryStatusPanel: React.FC<IDeliveryStatusPanelProps> = ({
       <>
         <ul className="space-y-3" aria-label="Channel delivery">
           {status.channels.map((c) => (
-            <ChannelCard key={c.channel} delivery={c} />
+            <ChannelCard key={c.channel} delivery={c} onRefresh={onRefresh} />
           ))}
         </ul>
 

@@ -17,6 +17,9 @@ export const toAlertSettings = (row: AlertSettingsModel): IAlertSettings => ({
   notifyCooldownMinutes: row.notifyCooldownMinutes,
   notifyMinSeverity: row.notifyMinSeverity as AlertSeverity,
   notifyEvents: row.notifyEvents as AlertLifecycleEvent[],
+  notifyChannelFailures: row.notifyChannelFailures,
+  notifyDigest: row.notifyDigest,
+  digestThreshold: row.digestThreshold,
   emailEnabled: row.emailEnabled,
   emailRecipients: row.emailRecipients,
   telegramEnabled: row.telegramEnabled,
@@ -102,6 +105,9 @@ export class TypeOrmAlertSettingsRepository implements IAlertSettingsRepository 
       updatedBy,
       update.notifyMinSeverity,
       update.notifyEvents,
+      update.notifyChannelFailures,
+      update.notifyDigest,
+      update.digestThreshold,
     ];
     let tokenSql = '';
     if (token !== undefined) {
@@ -112,9 +118,9 @@ export class TypeOrmAlertSettingsRepository implements IAlertSettingsRepository 
         token?.keyVersion ?? null,
         botUsername,
       );
-      tokenSql = `, telegram_token_ciphertext = $13, telegram_token_iv = $14,
-                    telegram_token_auth_tag = $15, telegram_token_key_version = $16,
-                    telegram_bot_username = $17`;
+      tokenSql = `, telegram_token_ciphertext = $16, telegram_token_iv = $17,
+                    telegram_token_auth_tag = $18, telegram_token_key_version = $19,
+                    telegram_bot_username = $20`;
     }
 
     return this._db.transaction(async (manager) => {
@@ -123,7 +129,7 @@ export class TypeOrmAlertSettingsRepository implements IAlertSettingsRepository 
         `UPDATE alert_settings
             SET min_level = $3, group_window_minutes = $4, notify_cooldown_minutes = $5,
                 email_enabled = $6, email_recipients = $7, telegram_enabled = $8,
-                telegram_chat_id = $9, updated_by = $10, notify_min_severity = $11, notify_events = $12 ${tokenSql},
+                telegram_chat_id = $9, updated_by = $10, notify_min_severity = $11, notify_events = $12, notify_channel_failures = $13, notify_digest = $14, digest_threshold = $15 ${tokenSql},
                 version = version + 1, updated_at = now()
           WHERE id = $1 AND version = $2
       RETURNING id`,

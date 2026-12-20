@@ -72,6 +72,25 @@ export const TELEGRAM_LOOKUP = {
   MAX_CHATS: 20,
 } as const;
 
+// A burst: past `threshold` new-alert messages to a channel within the window, the rest are held and
+// sent as one digest. Critical alerts are never held.
+export const ALERT_DIGEST = {
+  WINDOW_MINUTES: 2,
+  HOLD_MINUTES: 2,
+  MIN_THRESHOLD: 2,
+  MAX_THRESHOLD: 50,
+  // One digest folds at most this many held notifications.
+  MAX_ROWS: 200,
+  TOP_RULES: 5,
+} as const;
+
+// Missed new-alert notifications can be re-sent when they are this recent, this many at a time,
+// newest first and sent oldest first.
+export const ALERT_RESEND = {
+  WINDOW_HOURS: 24,
+  MAX: 20,
+} as const;
+
 export const OPEN_ALERT_STATUSES: readonly AlertStatus[] = [
   AlertStatus.NEW,
   AlertStatus.ACKNOWLEDGED,

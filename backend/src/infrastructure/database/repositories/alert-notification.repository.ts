@@ -4,23 +4,27 @@ import TYPES from '../../../domain/constants/types.ts';
 import type {
   IAlertNotificationRepository,
   IChannelDeliveryTotals,
+  IResendableCount,
 } from '../../../application/interfaces/repositories/alert-notification.repository.interface.ts';
 import type {
   IAlertNoticeContext,
   IRecordedDeliveryFailure,
   IDueAlertNotification,
 } from '../../../application/types/use-case/alert-settings.types.ts';
+import { OPEN_ALERT_STATUSES } from '../../../domain/constants/alerts.ts';
 import type { AlertSeverity } from '../../../domain/enums/AlertSeverity.ts';
 import type { AlertChannel, AlertNotificationEvent } from '../../../domain/types/alert.types.ts';
 import type { IDeliveryTotalsRow, IDueRow, IFailureRow } from '../rows/alert-notification.row.ts';
 
-// IDX_alert_notifications_due. $1 batch size, $2 lease minutes.
+// IDX_alert_notifications_due. $1 batch size, $2 lease minutes, $3 whether to take the ones held
+// for a digest (true) or the rest (false).
 export const CLAIM_DUE_NOTIFICATIONS_SQL = `
   UPDATE alert_notifications n
      SET attempts = n.attempts + 1, next_attempt_at = now() + make_interval(mins => $2)
     FROM alerts a
    WHERE n.id IN (SELECT id FROM alert_notifications
                    WHERE status = 'pending' AND next_attempt_at <= now()
+                     AND (COALESCE(context->>'digest', '') = 'true') = $3
                    ORDER BY next_attempt_at
                    LIMIT $1
                      FOR UPDATE SKIP LOCKED)
@@ -36,6 +40,7 @@ export const DELIVERY_TOTALS_SQL = `
          count(*) FILTER (WHERE n.status = 'sent') AS sent,
          count(*) FILTER (WHERE n.status = 'failed') AS failed,
          count(*) FILTER (WHERE n.status = 'pending' AND n.last_error IS NOT NULL) AS retrying,
+         count(*) FILTER (WHERE n.status = 'pending' AND n.context->>'digest' = 'true') AS held,
          max(n.sent_at) AS last_sent_at,
          max(COALESCE(n.failed_at, n.created_at)) FILTER (WHERE n.status = 'failed')
            AS last_failed_at,
@@ -60,6 +65,7 @@ const toNoticeContext = (raw: IDueRow['context']): IAlertNoticeContext | null =>
         actorName: raw.actorName ?? null,
         assigneeName: raw.assigneeName ?? null,
         status: raw.status ?? null,
+        resent: raw.resent === 'true',
       }
     : null;
 
@@ -73,15 +79,48 @@ export const DELETE_SETTLED_SQL = `
     RETURNING 1)
   SELECT count(*)::int AS n FROM gone`;
 
+// IDX_alert_notifications_failed. $1 channel, $2 the start of the window, $3 the open statuses.
+export const COUNT_RESENDABLE_SQL = `
+  SELECT count(*) FILTER (WHERE a.status = ANY($3::text[]))::int AS open,
+         count(*) FILTER (WHERE NOT a.status = ANY($3::text[]))::int AS closed
+    FROM alert_notifications n
+    JOIN alerts a ON a.id = n.alert_id
+   WHERE n.channel = $1 AND n.status = 'failed' AND n.event = 'created' AND n.created_at >= $2`;
+
+// $1 channel, $2 the start of the window, $3 how many, $4 the open statuses.
+export const REQUEUE_FAILED_SQL = `
+  WITH picked AS (
+    SELECT id, row_number() OVER (ORDER BY created_at) AS position
+      FROM (SELECT n.id, n.created_at
+              FROM alert_notifications n
+              JOIN alerts a ON a.id = n.alert_id
+             WHERE n.channel = $1 AND n.status = 'failed' AND n.event = 'created'
+               AND n.created_at >= $2 AND a.status = ANY($4::text[])
+             ORDER BY n.created_at DESC
+             LIMIT $3
+               FOR UPDATE OF n SKIP LOCKED) newest)
+  UPDATE alert_notifications n
+     SET status = 'pending', attempts = 0, last_error = NULL, failed_at = NULL,
+         next_attempt_at = now() + (p.position - 1) * interval '1 second',
+         context = (COALESCE(n.context, '{}'::jsonb) - 'digest') || '{"resent": "true"}'::jsonb
+    FROM picked p
+   WHERE n.id = p.id AND n.status = 'failed'
+RETURNING n.id`;
+
 @injectable()
 export class PostgresAlertNotificationRepository implements IAlertNotificationRepository {
   constructor(@inject(TYPES.DataSource) private readonly _db: DataSource) {}
 
-  async claimDue(limit: number, leaseMinutes: number): Promise<IDueAlertNotification[]> {
+  async claimDue(
+    limit: number,
+    leaseMinutes: number,
+    digest = false,
+  ): Promise<IDueAlertNotification[]> {
     // TypeORM answers an UPDATE with [rows, rowCount].
     const [rows] = await this._db.query<[IDueRow[], number]>(CLAIM_DUE_NOTIFICATIONS_SQL, [
       limit,
       leaseMinutes,
+      digest,
     ]);
     return rows.map((r) => ({
       id: r.id,
@@ -113,11 +152,40 @@ export class PostgresAlertNotificationRepository implements IAlertNotificationRe
     );
   }
 
+  async markSentMany(ids: readonly string[]): Promise<void> {
+    if (ids.length === 0) return;
+    await this._db.query(
+      `UPDATE alert_notifications SET status = 'sent', sent_at = now(), last_error = NULL
+        WHERE id = ANY($1::uuid[])`,
+      [[...ids]],
+    );
+  }
+
   async markRetry(id: string, nextAttemptAt: Date, error: string): Promise<void> {
     await this._db.query(
       `UPDATE alert_notifications SET next_attempt_at = $2, last_error = $3 WHERE id = $1`,
       [id, nextAttemptAt, error],
     );
+  }
+
+  async countResendable(channel: AlertChannel, since: Date): Promise<IResendableCount> {
+    const [row] = await this._db.query<IResendableCount[]>(COUNT_RESENDABLE_SQL, [
+      channel,
+      since,
+      [...OPEN_ALERT_STATUSES],
+    ]);
+    return { open: row?.open ?? 0, closed: row?.closed ?? 0 };
+  }
+
+  async requeueFailed(channel: AlertChannel, since: Date, limit: number): Promise<number> {
+    // TypeORM answers an UPDATE with [rows, rowCount].
+    const [rows] = await this._db.query<[unknown[], number]>(REQUEUE_FAILED_SQL, [
+      channel,
+      since,
+      limit,
+      [...OPEN_ALERT_STATUSES],
+    ]);
+    return rows.length;
   }
 
   async defer(id: string, nextAttemptAt: Date, error: string | null): Promise<void> {
@@ -149,6 +217,7 @@ export class PostgresAlertNotificationRepository implements IAlertNotificationRe
       sent: Number(r.sent),
       failed: Number(r.failed),
       retrying: Number(r.retrying),
+      held: Number(r.held),
       lastSentAt: r.last_sent_at,
       lastFailedAt: r.last_failed_at,
       lastError: r.last_error,

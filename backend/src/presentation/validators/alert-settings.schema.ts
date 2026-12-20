@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import {
+  ALERT_DIGEST,
   ALERT_LIFECYCLE_EVENTS,
   ALERT_LIMITS,
   TELEGRAM_TOKEN_FORMAT,
@@ -45,6 +46,9 @@ export const updateAlertSettingsSchema = z.strictObject({
       z.enum(ALERT_LIFECYCLE_EVENTS, 'notifyEvents lists escalated, assigned, reopened or closed'),
     )
     .transform((events) => [...new Set(events)]),
+  notifyChannelFailures: z.boolean('notifyChannelFailures is true or false'),
+  notifyDigest: z.boolean('notifyDigest is true or false'),
+  digestThreshold: int('digestThreshold', ALERT_DIGEST.MIN_THRESHOLD, ALERT_DIGEST.MAX_THRESHOLD),
   emailEnabled: z.boolean('emailEnabled is true or false'),
   emailRecipients: z
     .array(emailField)
@@ -68,4 +72,8 @@ export const findTelegramChatsSchema = z.strictObject({
       'Paste the token exactly as @BotFather gave it, e.g. 123456789:AA...',
     )
     .optional(),
+});
+
+export const resendMissedAlertsSchema = z.strictObject({
+  channel: z.enum(['email', 'telegram'], 'channel is email or telegram'),
 });
