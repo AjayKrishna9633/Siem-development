@@ -77,24 +77,59 @@ describe('buildAlertDigest', () => {
     ]);
   });
 
-  it('lists the most frequent rule and agent pairs, at most five', () => {
+  it('lists the most frequent rules, at most five', () => {
     const many = Array.from({ length: 8 }, (_, i) =>
       notice({ ruleId: `r${i}`, agentId: `00${i}`, agentName: `host-${i}` }),
     );
     const repeated = [notice({ ruleId: 'r0' }), notice({ ruleId: 'r0' }), notice({ ruleId: 'r0' })];
     const digest = buildAlertDigest('email', [...many, ...repeated], 'https://siem.test/alerts');
     expect(digest.topRules).toHaveLength(5);
-    expect(digest.topRules[0]).toMatchObject({ ruleId: 'r0', agentName: 'web-01', count: 3 });
+    expect(digest.topRules[0]).toMatchObject({ ruleId: 'r0', alerts: 4, agents: 2 });
     expect(digest.url).toBe('https://siem.test/alerts');
   });
 
-  it('keeps the same rule on different agents apart', () => {
+  it('counts one rule on many agents as one rule, with how many agents', () => {
     const digest = buildAlertDigest(
       'telegram',
-      [notice({ agentId: '001' }), notice({ agentId: '002', agentName: 'db-01' })],
+      Array.from({ length: 9 }, (_, i) => notice({ agentId: `80${i}`, agentName: `host-80${i}` })),
       null,
     );
-    expect(digest.topRules).toHaveLength(2);
+    expect(digest.topRules).toEqual([
+      {
+        ruleId: '5712',
+        ruleDescription: 'sshd: brute force',
+        alerts: 9,
+        agents: 9,
+        agentName: null,
+      },
+    ]);
+  });
+
+  it("keeps the agent's name when a rule fired on just one", () => {
+    const digest = buildAlertDigest('telegram', [notice(), notice(), notice()], null);
+    expect(digest.topRules).toEqual([
+      {
+        ruleId: '5712',
+        ruleDescription: 'sshd: brute force',
+        alerts: 3,
+        agents: 1,
+        agentName: 'web-01',
+      },
+    ]);
+  });
+
+  it('sorts by how many alerts, then by rule', () => {
+    const digest = buildAlertDigest(
+      'email',
+      [
+        notice({ ruleId: 'b' }),
+        notice({ ruleId: 'a' }),
+        notice({ ruleId: 'c' }),
+        notice({ ruleId: 'c' }),
+      ],
+      null,
+    );
+    expect(digest.topRules.map((r) => r.ruleId)).toEqual(['c', 'a', 'b']);
   });
 });
 
@@ -107,8 +142,14 @@ describe('digest wording', () => {
       { severity: AlertSeverity.MEDIUM, count: 5 },
     ],
     topRules: [
-      { ruleId: '5712', ruleDescription: 'sshd: brute force', agentName: 'web-01', count: 6 },
-      { ruleId: '550', ruleDescription: null, agentName: null, count: 2 },
+      {
+        ruleId: '5712',
+        ruleDescription: 'sshd: brute force.',
+        alerts: 6,
+        agents: 6,
+        agentName: null,
+      },
+      { ruleId: '550', ruleDescription: null, alerts: 2, agents: 1, agentName: null },
     ],
     url: 'https://siem.test/alerts',
   };
@@ -120,8 +161,8 @@ describe('digest wording', () => {
       '9 high · 5 medium',
     ]);
     expect(text).toContain('Most frequent');
-    expect(text).toContain('• Rule 5712 · sshd: brute force · web-01 (6)');
-    expect(text).toContain('• Rule 550 (2)');
+    expect(text).toContain('• Rule 5712 · sshd: brute force · 6 alerts on 6 agents');
+    expect(text).toContain('• Rule 550 · 2 alerts');
     expect(text).toContain('Open: https://siem.test/alerts');
   });
 
@@ -130,6 +171,9 @@ describe('digest wording', () => {
     const email = digestEmail(digest);
     expect(email.eyebrow).toBe('Alert digest');
     expect(email.paragraphs).toContain('9 high, 5 medium');
+    // No stray "system., on host": the description's own full stop is dropped.
+    expect(email.paragraphs).toContain('Rule 5712 · sshd: brute force · 6 alerts on 6 agents');
+    expect(email.paragraphs.join(' ')).not.toMatch(/\.[ ,·]/);
     expect(email.action?.url).toBe('https://siem.test/alerts');
     expect(email.footnote).toMatch(/Critical alerts are always sent on their own/);
   });
