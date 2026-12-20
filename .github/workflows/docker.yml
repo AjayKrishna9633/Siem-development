@@ -38,6 +38,9 @@ jobs:
       - name: Lint shell scripts
         run: shellcheck install.sh frontend/nginx/40-siemple-real-ip.sh grafana/start.sh .github/scripts/*.sh
 
+      - name: Test how install.sh chooses a release
+        run: bash .github/scripts/test-install-release.sh
+
       - name: Validate docker-compose.yml against .env.example
         run: |
           cp .env.example .env
