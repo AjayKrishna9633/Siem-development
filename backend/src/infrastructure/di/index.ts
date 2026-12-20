@@ -150,6 +150,7 @@ import { PostgresAlertChannelCheckRepository } from '../database/repositories/al
 import { PostgresAlertChannelStateRepository } from '../database/repositories/alert-channel-state.repository.ts';
 import { MonitorChannelHealthUseCase } from '../../application/use-cases/alert-settings/monitor-channel-health.usecase.ts';
 import { ChannelHealthMonitorJob } from '../jobs/channel-health-monitor.job.ts';
+import { ResendMissedAlertsUseCase } from '../../application/use-cases/alert-settings/resend-missed-alerts.usecase.ts';
 import { CheckTelegramTokenUseCase } from '../../application/use-cases/alert-settings/check-telegram-token.usecase.ts';
 import { FindTelegramChatsUseCase } from '../../application/use-cases/alert-settings/find-telegram-chats.usecase.ts';
 import { AlertSettingsController } from '../../presentation/controllers/alert-settings.controller.ts';
@@ -428,6 +429,7 @@ container.bind(TYPES.TestAlertNotificationUseCase).to(TestAlertNotificationUseCa
 container.bind(TYPES.GetAlertDeliveryStatusUseCase).to(GetAlertDeliveryStatusUseCase);
 container.bind(TYPES.FindTelegramChatsUseCase).to(FindTelegramChatsUseCase);
 container.bind(TYPES.CheckTelegramTokenUseCase).to(CheckTelegramTokenUseCase);
+container.bind(TYPES.ResendMissedAlertsUseCase).to(ResendMissedAlertsUseCase);
 container.bind(TYPES.AlertChannelStateRepository).to(PostgresAlertChannelStateRepository);
 container.bind(TYPES.MonitorChannelHealthUseCase).to(MonitorChannelHealthUseCase);
 container.bind(TYPES.ChannelHealthMonitorJob).to(ChannelHealthMonitorJob).inSingletonScope();

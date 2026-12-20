@@ -42,11 +42,14 @@ export const alertSubject = (n: IAlertNotice, test: boolean): string =>
       ? `SIEMple: ${n.severity} alert, rule ${n.ruleId} on ${agentText(n)}`
       : `SIEMple: ${n.severity} alert ${happened(n)}, rule ${n.ruleId} on ${agentText(n)}`;
 
+const LATE = 'Sent late: it could not be delivered when it was raised.';
+
 const lines = (n: IAlertNotice): string[] => [
   `Rule ${n.ruleId} (level ${n.ruleLevel}): ${n.ruleDescription ?? 'no description'}`,
   `Agent: ${agentText(n)}`,
   `First seen: ${n.firstSeen}. Events so far: ${n.count}.`,
   ...(n.mitreIds.length ? [`MITRE ATT&CK: ${n.mitreIds.join(', ')}`] : []),
+  ...(n.context?.resent ? [LATE] : []),
 ];
 
 export const alertTelegramText = (n: IAlertNotice, test: boolean): string =>

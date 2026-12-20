@@ -14,6 +14,11 @@ export function alertSettingsRoutes(
 
   router.get('/', controller.get);
   router.get('/delivery', controller.delivery);
+  router.post(
+    '/delivery/resend',
+    createUserRateLimiter(3, 15 * 60, ErrorMessage.TOO_MANY_ALERT_RESENDS),
+    controller.resend,
+  );
   router.put(
     '/',
     createUserRateLimiter(10, 60, ErrorMessage.TOO_MANY_ALERT_SETTINGS_SAVES),

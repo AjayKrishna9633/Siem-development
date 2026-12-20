@@ -125,7 +125,8 @@ export interface IAlertAssignee {
 export interface ILifecycleNotice {
   event: AlertLifecycleEvent;
   channels: readonly AlertChannel[];
-  context: IAlertNoticeContext;
+  // Who did it. Only a new-alert notice that is re-sent late carries `resent`.
+  context: Omit<IAlertNoticeContext, 'resent'>;
 }
 
 export interface IAlertPatch {

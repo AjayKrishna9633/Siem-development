@@ -70,3 +70,7 @@ export const findTelegramChatsSchema = z.strictObject({
     )
     .optional(),
 });
+
+export const resendMissedAlertsSchema = z.strictObject({
+  channel: z.enum(['email', 'telegram'], 'channel is email or telegram'),
+});

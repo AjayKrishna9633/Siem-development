@@ -13,6 +13,7 @@ import {
   LAST_TEST_LABEL,
 } from '../constants/delivery.ts';
 import { DeliveryErrorText } from './DeliveryErrorText.tsx';
+import { ResendMissedButton } from './ResendMissedButton.tsx';
 import type { IAlertChannelDelivery, IAlertDeliveryStatus } from '../types/alertSettings.types.ts';
 
 interface IDeliveryStatusPanelProps {
@@ -29,7 +30,10 @@ const Stat: React.FC<{ label: string; children: React.ReactNode }> = ({ label, c
   </div>
 );
 
-const ChannelCard: React.FC<{ delivery: IAlertChannelDelivery }> = ({ delivery }) => (
+const ChannelCard: React.FC<{ delivery: IAlertChannelDelivery; onRefresh: () => void }> = ({
+  delivery,
+  onRefresh,
+}) => (
   <li
     aria-label={CHANNEL_LABELS[delivery.channel]}
     className="space-y-3 rounded border border-line px-4 py-3"
@@ -66,6 +70,7 @@ const ChannelCard: React.FC<{ delivery: IAlertChannelDelivery }> = ({ delivery }
     {delivery.health === 'failing' && (
       <DeliveryErrorText error={delivery.lastError} explanation={delivery.explanation} />
     )}
+    <ResendMissedButton delivery={delivery} onDone={onRefresh} />
   </li>
 );
 
@@ -108,7 +113,7 @@ export const DeliveryStatusPanel: React.FC<IDeliveryStatusPanelProps> = ({
       <>
         <ul className="space-y-3" aria-label="Channel delivery">
           {status.channels.map((c) => (
-            <ChannelCard key={c.channel} delivery={c} />
+            <ChannelCard key={c.channel} delivery={c} onRefresh={onRefresh} />
           ))}
         </ul>
 

@@ -17,6 +17,7 @@ const channel = (patch: Partial<IAlertChannelDelivery>): IAlertChannelDelivery =
   lastError: null,
   explanation: null,
   lastTest: null,
+  resendable: { willSend: 0, open: 0, closed: 0 },
   ...patch,
 });
 

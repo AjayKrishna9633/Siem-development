@@ -53,6 +53,8 @@ export interface IAlertNoticeContext {
   assigneeName: string | null;
   // The status the alert was moved to.
   status: string | null;
+  // A new-alert notice that is going out late, after it failed the first time.
+  resent: boolean;
 }
 
 // A notice about a channel, not about an alert.
@@ -123,6 +125,9 @@ export interface IAlertChannelDelivery {
   lastError: string | null;
   explanation: IDeliveryErrorExplanation | null;
   lastTest: IAlertChannelTest | null;
+  // Missed new-alert notices that could be re-sent: open alerts (capped at the limit), and how
+  // many were skipped because their alert is no longer open.
+  resendable: { willSend: number; open: number; closed: number };
 }
 
 // As the outbox recorded it.
@@ -162,4 +167,9 @@ export interface ITelegramTokenCheck {
   username: string | null;
   error: string | null;
   explanation: IDeliveryErrorExplanation | null;
+}
+export interface IResendResult {
+  queued: number;
+  // Missed ones left alone because their alert has been closed.
+  skippedClosed: number;
 }

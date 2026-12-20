@@ -7,7 +7,7 @@ import type { IGetAlertDeliveryStatusUseCase } from '../../interfaces/use-cases/
 import type { IActor } from '../../types/use-case/actor.types.ts';
 import type { IAlertDeliveryStatus } from '../../types/use-case/alert-settings.types.ts';
 import { Permission } from '../../../domain/enums/Permission.ts';
-import { ALERT_DELIVERY } from '../../../domain/constants/alerts.ts';
+import { ALERT_DELIVERY, ALERT_RESEND } from '../../../domain/constants/alerts.ts';
 import { assessChannels } from './channel-status.ts';
 import { explainDeliveryError } from '../../../domain/policies/alert-delivery-error.policy.ts';
 import { assertPermission } from '../shared/access.ts';
@@ -34,7 +34,20 @@ export class GetAlertDeliveryStatusUseCase implements IGetAlertDeliveryStatusUse
       this._checks.latestSince(since),
       this._notifications.recentFailures(since, ALERT_DELIVERY.FAILURE_LIMIT),
     ]);
-    const channels = assessChannels({ settings, totals, checks }).map((a) => a.delivery);
+    const resendSince = new Date(Date.now() - ALERT_RESEND.WINDOW_HOURS * HOUR_MS);
+    const channels = await Promise.all(
+      assessChannels({ settings, totals, checks }).map(async ({ delivery }) => {
+        const count = await this._notifications.countResendable(delivery.channel, resendSince);
+        return {
+          ...delivery,
+          resendable: {
+            willSend: Math.min(count.open, ALERT_RESEND.MAX),
+            open: count.open,
+            closed: count.closed,
+          },
+        };
+      }),
+    );
     return {
       windowHours: ALERT_DELIVERY.WINDOW_HOURS,
       channels,

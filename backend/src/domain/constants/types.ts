@@ -84,6 +84,7 @@ const TYPES = {
   CheckTelegramTokenUseCase: Symbol.for('CheckTelegramTokenUseCase'),
   AlertChannelStateRepository: Symbol.for('AlertChannelStateRepository'),
   MonitorChannelHealthUseCase: Symbol.for('MonitorChannelHealthUseCase'),
+  ResendMissedAlertsUseCase: Symbol.for('ResendMissedAlertsUseCase'),
   ChannelHealthMonitorJob: Symbol.for('ChannelHealthMonitorJob'),
   AlertChannelCheckRepository: Symbol.for('AlertChannelCheckRepository'),
   AlertSettingsController: Symbol.for('AlertSettingsController'),
