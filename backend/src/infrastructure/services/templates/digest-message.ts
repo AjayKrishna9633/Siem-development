@@ -1,5 +1,7 @@
 import type { IAlertDigest } from '../../../application/types/use-case/alert-settings.types.ts';
+import { MESSAGE_LAYOUT } from '../../../domain/constants/message-layout.ts';
 import type { ISecurityEmailInput } from './security-email.ts';
+import { trimText } from './format.ts';
 
 const headline = (d: IAlertDigest): string =>
   `${d.count} more ${d.count === 1 ? 'alert' : 'alerts'} came in during a burst`;
@@ -14,13 +16,28 @@ const ruleLine = (r: IAlertDigest['topRules'][number]): string =>
 
 export const digestSubject = (d: IAlertDigest): string => `SIEMple: ${headline(d)}`;
 
+// 14 more alerts during a burst
+// 9 high · 5 medium
+//
+// Most frequent
+// • Rule 5712 · sshd: brute force · web-01 (6)
+const telegramRuleLine = (r: IAlertDigest['topRules'][number]): string => {
+  const parts = [
+    `Rule ${r.ruleId}`,
+    ...(r.ruleDescription ? [trimText(r.ruleDescription, 80)] : []),
+    ...(r.agentName ? [r.agentName] : []),
+  ];
+  return `${MESSAGE_LAYOUT.BULLET} ${parts.join(MESSAGE_LAYOUT.SEPARATOR)} (${r.count})`;
+};
+
 export const digestTelegramText = (d: IAlertDigest): string =>
   [
-    `SIEMple: ${headline(d)}.`,
-    severities(d),
-    'Most frequent:',
-    ...d.topRules.map((r) => `- ${ruleLine(r)}`),
-    ...(d.url ? [`Open: ${d.url}`] : []),
+    `${d.count} more ${d.count === 1 ? 'alert' : 'alerts'} during a burst`,
+    d.bySeverity.map((s) => `${s.count} ${s.severity}`).join(MESSAGE_LAYOUT.SEPARATOR),
+    '',
+    'Most frequent',
+    ...d.topRules.map(telegramRuleLine),
+    ...(d.url ? ['', `Open: ${d.url}`] : []),
   ].join('\n');
 
 // Rendered with the security email template, which escapes every value.

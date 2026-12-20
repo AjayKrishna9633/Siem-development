@@ -204,7 +204,7 @@ describe('re-sending missed alerts', () => {
     );
     expect(await deliver()).toMatchObject({ claimed: 1, sent: 1 });
     expect(telegram.sent).toHaveLength(1);
-    expect(telegram.sent[0]).toContain('SIEMple: new HIGH alert');
+    expect(telegram.sent[0]).toContain('🟠 HIGH · New alert');
     expect(telegram.sent[0]).toContain('Sent late: it could not be delivered when it was raised.');
     expect((await row(id)).status).toBe('sent');
     expect(await telegramState()).toMatchObject({

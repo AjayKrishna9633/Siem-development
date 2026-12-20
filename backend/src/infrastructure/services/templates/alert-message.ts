@@ -2,6 +2,8 @@ import type { IAlertNotice } from '../../../application/types/use-case/alert-set
 import type { ISecurityEmailInput } from './security-email.ts';
 import { LIFECYCLE_PHRASES } from '../../../domain/constants/alerts.ts';
 import { AlertStatus } from '../../../domain/enums/AlertStatus.ts';
+import { MESSAGE_LAYOUT, SEVERITY_MARKERS } from '../../../domain/constants/message-layout.ts';
+import { capitalize, formatUtc, trimText } from './format.ts';
 
 // What happened to the alert, e.g. "escalated to Tier 2 by Alice". Empty for a new alert.
 const happened = (n: IAlertNotice): string => {
@@ -47,19 +49,48 @@ const LATE = 'Sent late: it could not be delivered when it was raised.';
 const lines = (n: IAlertNotice): string[] => [
   `Rule ${n.ruleId} (level ${n.ruleLevel}): ${n.ruleDescription ?? 'no description'}`,
   `Agent: ${agentText(n)}`,
-  `First seen: ${n.firstSeen}. Events so far: ${n.count}.`,
+  `First seen: ${formatUtc(n.firstSeen)}. Events so far: ${n.count}.`,
   ...(n.mitreIds.length ? [`MITRE ATT&CK: ${n.mitreIds.join(', ')}`] : []),
   ...(n.context?.resent ? [LATE] : []),
 ];
 
-export const alertTelegramText = (n: IAlertNotice, test: boolean): string =>
+// Severity first, so it shows in the notification preview; then what happened, then the facts.
+//   🟠 HIGH · New alert
+//   sshd: brute force
+//
+//   Rule 5712 · level 12
+//   Agent: web-01 (001)
+//   Events: 7 · first seen 2026-12-12 09:00 UTC
+const telegramHeader = (n: IAlertNotice): string =>
   [
-    test
-      ? 'SIEMple test notification: alerts will arrive in this chat.'
-      : `SIEMple: ${headline(n)}`,
-    ...(test ? [] : lines(n)),
-    ...(n.url ? [`Open: ${n.url}`] : []),
+    SEVERITY_MARKERS[n.severity],
+    [
+      n.severity.toUpperCase(),
+      n.event === 'created' ? MESSAGE_LAYOUT.NEW_ALERT : capitalize(happened(n)),
+    ].join(MESSAGE_LAYOUT.SEPARATOR),
+  ].join(' ');
+
+export const alertTelegramText = (n: IAlertNotice, test: boolean): string => {
+  const link = n.url ? ['', `Open: ${n.url}`] : [];
+  if (test) {
+    return [
+      `${MESSAGE_LAYOUT.OK} SIEMple test notification: alerts will arrive in this chat.`,
+      ...link,
+    ].join('\n');
+  }
+  const sep = MESSAGE_LAYOUT.SEPARATOR;
+  return [
+    telegramHeader(n),
+    ...(n.context?.resent ? [LATE] : []),
+    ...(n.ruleDescription ? [trimText(n.ruleDescription)] : []),
+    '',
+    `Rule ${n.ruleId}${sep}level ${n.ruleLevel}`,
+    `Agent: ${agentText(n)}`,
+    `Events: ${n.count}${sep}first seen ${formatUtc(n.firstSeen)}`,
+    ...(n.mitreIds.length ? [`MITRE ATT&CK: ${n.mitreIds.join(', ')}`] : []),
+    ...link,
   ].join('\n');
+};
 
 // Rendered with the security email template, which escapes every value.
 export const alertEmail = (n: IAlertNotice, test: boolean): ISecurityEmailInput =>

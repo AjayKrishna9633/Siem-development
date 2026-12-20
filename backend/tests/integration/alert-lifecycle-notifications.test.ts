@@ -135,7 +135,7 @@ describe('alert lifecycle notifications', () => {
       }),
     ]);
     expect(await deliver()).toMatchObject({ claimed: 1, sent: 1 });
-    expect(telegram.sent[0]?.text).toContain('LOW alert escalated to Tier 2 by First Admin');
+    expect(telegram.sent[0]?.text).toContain('🔵 LOW · Escalated to Tier 2 by First Admin');
     expect(telegram.sent[0]?.text).toContain(`/alerts?alert=${low}`);
   });
 
@@ -178,7 +178,7 @@ describe('alert lifecycle notifications', () => {
     await status(id, 'investigating');
     expect(await outbox(id)).toEqual([expect.objectContaining({ event: 'reopened' })]);
     await deliver();
-    expect(telegram.sent[0]?.text).toContain('HIGH alert reopened by First Admin');
+    expect(telegram.sent[0]?.text).toContain('🟠 HIGH · Reopened by First Admin');
   });
 
   it('announces assignment and closing when they are turned on, but not unassigning', async () => {
@@ -203,8 +203,10 @@ describe('alert lifecycle notifications', () => {
     await deliver();
     // A batch is claimed together, so the order the messages go out in isn't fixed.
     const texts = telegram.sent.map((m) => m.text);
-    expect(texts.some((t) => /alert assigned to .* by First Admin/.test(t))).toBe(true);
-    expect(texts.some((t) => t.includes('closed as a false positive by First Admin'))).toBe(true);
+    expect(texts.some((t) => /HIGH · Assigned to .* by First Admin/.test(t))).toBe(true);
+    expect(texts.some((t) => t.includes('HIGH · Closed as a false positive by First Admin'))).toBe(
+      true,
+    );
   });
 
   it('keeps quiet events quiet: below "Notify from" only escalation is announced', async () => {

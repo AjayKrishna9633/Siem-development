@@ -115,10 +115,13 @@ describe('digest wording', () => {
 
   it('says how many, by severity, which rules, and where to look, on Telegram', () => {
     const text = digestTelegramText(digest);
-    expect(text.split('\n')[0]).toBe('SIEMple: 14 more alerts came in during a burst.');
-    expect(text).toContain('9 high, 5 medium');
-    expect(text).toContain('- Rule 5712, sshd: brute force, on web-01: 6');
-    expect(text).toContain('- Rule 550: 2');
+    expect(text.split('\n').slice(0, 2)).toEqual([
+      '14 more alerts during a burst',
+      '9 high · 5 medium',
+    ]);
+    expect(text).toContain('Most frequent');
+    expect(text).toContain('• Rule 5712 · sshd: brute force · web-01 (6)');
+    expect(text).toContain('• Rule 550 (2)');
     expect(text).toContain('Open: https://siem.test/alerts');
   });
 
@@ -133,7 +136,7 @@ describe('digest wording', () => {
 
   it('says "alert" for one, and leaves out the link when there is none', () => {
     const one = { ...digest, count: 1, bySeverity: [digest.bySeverity[0]!], url: null };
-    expect(digestTelegramText(one)).toContain('1 more alert came in during a burst.');
+    expect(digestTelegramText(one).split('\n')[0]).toBe('1 more alert during a burst');
     expect(digestTelegramText(one)).not.toContain('Open:');
     expect(digestEmail(one).action).toBeUndefined();
   });
