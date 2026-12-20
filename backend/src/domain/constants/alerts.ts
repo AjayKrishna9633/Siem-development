@@ -72,6 +72,13 @@ export const TELEGRAM_LOOKUP = {
   MAX_CHATS: 20,
 } as const;
 
+// Missed new-alert notifications can be re-sent when they are this recent, this many at a time,
+// newest first and sent oldest first.
+export const ALERT_RESEND = {
+  WINDOW_HOURS: 24,
+  MAX: 20,
+} as const;
+
 export const OPEN_ALERT_STATUSES: readonly AlertStatus[] = [
   AlertStatus.NEW,
   AlertStatus.ACKNOWLEDGED,

@@ -17,7 +17,8 @@ export const ALERT_CHANNELS: readonly AlertChannel[] = ['email', 'telegram'];
 
 export interface IChannelAssessment {
   enabled: boolean;
-  delivery: IAlertChannelDelivery;
+  // The resendable count isn't known from the outbox totals; the delivery status adds it.
+  delivery: Omit<IAlertChannelDelivery, 'resendable'>;
   // The state from real notifications alone, without test notifications.
   realDeliveryHealth: AlertChannelHealth;
 }

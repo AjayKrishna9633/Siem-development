@@ -8,12 +8,14 @@ import { SuccessMessage } from '../../domain/enums/SuccessMessage.ts';
 import { actorFrom } from '../http/actor.ts';
 import {
   findTelegramChatsSchema,
+  resendMissedAlertsSchema,
   updateAlertSettingsSchema,
 } from '../validators/alert-settings.schema.ts';
 import type {
   ICheckTelegramTokenUseCase,
   IFindTelegramChatsUseCase,
   IGetAlertDeliveryStatusUseCase,
+  IResendMissedAlertsUseCase,
   IGetAlertSettingsUseCase,
   ITestAlertNotificationUseCase,
   IUpdateAlertSettingsUseCase,
@@ -29,6 +31,7 @@ export class AlertSettingsController {
     @inject(TYPES.GetAlertDeliveryStatusUseCase)
     private readonly _delivery: IGetAlertDeliveryStatusUseCase,
     @inject(TYPES.FindTelegramChatsUseCase) private readonly _chats: IFindTelegramChatsUseCase,
+    @inject(TYPES.ResendMissedAlertsUseCase) private readonly _resend: IResendMissedAlertsUseCase,
     @inject(TYPES.CheckTelegramTokenUseCase)
     private readonly _tokenCheck: ICheckTelegramTokenUseCase,
   ) {}
@@ -88,5 +91,13 @@ export class AlertSettingsController {
     res
       .status(HttpStatusCode.OK)
       .json(new ApiResponse(HttpStatusCode.OK, check, SuccessMessage.TELEGRAM_TOKEN_CHECKED));
+  });
+
+  resend = catchAsync(async (req: Request, res: Response): Promise<void> => {
+    const { channel } = resendMissedAlertsSchema.parse(req.body);
+    const result = await this._resend.execute({ actor: actorFrom(req), channel });
+    res
+      .status(HttpStatusCode.OK)
+      .json(new ApiResponse(HttpStatusCode.OK, result, SuccessMessage.ALERT_NOTIFICATIONS_RESENT));
   });
 }
