@@ -138,6 +138,19 @@ export const noticeRoute = (
   );
 };
 
+// Past the threshold of new-alert messages to a channel within the window, a burst has started:
+// the rest are held for one digest. A critical alert is never held, and with the setting off
+// nothing is.
+export const shouldHoldForDigest = (facts: {
+  enabled: boolean;
+  severity: AlertSeverity;
+  queuedRecently: number;
+  threshold: number;
+}): boolean =>
+  facts.enabled &&
+  facts.severity !== AlertSeverity.CRITICAL &&
+  facts.queuedRecently >= facts.threshold;
+
 export const enabledChannels = (settings: IAlertSettings): AlertChannel[] => {
   const channels: AlertChannel[] = [];
   if (settings.emailEnabled && settings.emailRecipients.length > 0) channels.push('email');

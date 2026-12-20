@@ -175,6 +175,8 @@ const harness = (initial: Partial<IScenario> = {}) => {
     email: true,
     telegram: true,
     notifyChannelFailures: true,
+    notifyDigest: true,
+    digestThreshold: 5,
     totals: [totals('email', 'healthy'), totals('telegram', 'failing')],
     checks: [],
     sendFails: false,

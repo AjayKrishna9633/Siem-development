@@ -20,6 +20,8 @@ const settings = (events: AlertLifecycleEvent[], min = AlertSeverity.HIGH): IAle
   notifyMinSeverity: min,
   notifyEvents: events,
   notifyChannelFailures: true,
+  notifyDigest: true,
+  digestThreshold: 5,
   emailEnabled: true,
   emailRecipients: ['a@example.com'],
   telegramEnabled: false,

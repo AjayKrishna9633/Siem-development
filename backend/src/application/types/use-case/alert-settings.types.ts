@@ -16,6 +16,8 @@ export interface IAlertSettingsUpdate {
   notifyMinSeverity: AlertSeverity;
   notifyEvents: AlertLifecycleEvent[];
   notifyChannelFailures: boolean;
+  notifyDigest: boolean;
+  digestThreshold: number;
   emailEnabled: boolean;
   emailRecipients: string[];
   telegramEnabled: boolean;
@@ -55,6 +57,20 @@ export interface IAlertNoticeContext {
   status: string | null;
   // A new-alert notice that is going out late, after it failed the first time.
   resent: boolean;
+}
+
+// The alerts held during a burst, as one message.
+export interface IAlertDigest {
+  channel: AlertChannel;
+  count: number;
+  bySeverity: { severity: AlertSeverity; count: number }[];
+  topRules: {
+    ruleId: string;
+    ruleDescription: string | null;
+    agentName: string | null;
+    count: number;
+  }[];
+  url: string | null;
 }
 
 // A notice about a channel, not about an alert.
@@ -120,6 +136,8 @@ export interface IAlertChannelDelivery {
   failed: number;
   // Still being retried.
   retrying: number;
+  // Waiting for a digest, so a delayed alert is explained.
+  held: number;
   lastSentAt: string | null;
   lastFailedAt: string | null;
   lastError: string | null;

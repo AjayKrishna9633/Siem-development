@@ -45,6 +45,8 @@ const settings: IAlertSettings = {
   notifyMinSeverity: AlertSeverity.HIGH,
   notifyEvents: ['escalated', 'reopened'],
   notifyChannelFailures: true,
+  notifyDigest: true,
+  digestThreshold: 5,
   emailEnabled: true,
   emailRecipients: ['a@example.com', 'b@example.com'],
   telegramEnabled: true,

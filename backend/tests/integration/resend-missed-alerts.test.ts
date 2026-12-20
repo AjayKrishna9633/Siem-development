@@ -140,6 +140,8 @@ describe('re-sending missed alerts', () => {
         notifyMinSeverity: 'high',
         notifyEvents: ['escalated', 'reopened'],
         notifyChannelFailures: false,
+        notifyDigest: true,
+        digestThreshold: 5,
         emailEnabled: false,
         emailRecipients: [],
         telegramEnabled: true,

@@ -16,6 +16,8 @@ export interface IAlertSettings {
   notifyMinSeverity: AlertSeverity;
   notifyEvents: AlertLifecycleEvent[];
   notifyChannelFailures: boolean;
+  notifyDigest: boolean;
+  digestThreshold: number;
   emailEnabled: boolean;
   emailRecipients: string[];
   telegramEnabled: boolean;

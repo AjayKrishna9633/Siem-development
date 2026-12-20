@@ -8,6 +8,7 @@ import type { IEmailService } from '../../application/interfaces/services/email.
 import type { ISecretCipher } from '../../application/interfaces/services/secret-cipher.service.interface.ts';
 import type { IAlertSettingsRepository } from '../../application/interfaces/repositories/alert-settings.repository.interface.ts';
 import type {
+  IAlertDigest,
   IAlertNotice,
   IChannelNotice,
 } from '../../application/types/use-case/alert-settings.types.ts';
@@ -20,6 +21,7 @@ import {
   channelNoticeSubject,
   channelNoticeTelegramText,
 } from './templates/channel-notice-message.ts';
+import { digestEmail, digestSubject, digestTelegramText } from './templates/digest-message.ts';
 import type { ISecurityEmailInput } from './templates/security-email.ts';
 
 @injectable()
@@ -40,6 +42,12 @@ export class AlertNotifier implements IAlertNotifier {
     return channel === 'email'
       ? this._sendEmail(notice, settings, test)
       : this._sendTelegram(notice, settings, test);
+  }
+
+  sendDigest(via: AlertChannel, digest: IAlertDigest, settings: IAlertSettings): Promise<void> {
+    return via === 'email'
+      ? this._mail(digestSubject(digest), digestEmail(digest), settings)
+      : this._chat(digestTelegramText(digest), settings);
   }
 
   sendChannelNotice(

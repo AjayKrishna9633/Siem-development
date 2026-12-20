@@ -55,6 +55,7 @@ export const assessChannels = (input: {
         sent: base.sent,
         failed: base.failed,
         retrying: t?.retrying ?? 0,
+        held: t?.held ?? 0,
         lastSentAt: evidence.lastSentAt?.toISOString() ?? null,
         lastFailedAt: evidence.lastFailedAt?.toISOString() ?? null,
         lastError: evidence.lastError,

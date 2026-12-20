@@ -10,6 +10,8 @@ export interface IChannelDeliveryTotals {
   sent: number;
   failed: number;
   retrying: number;
+  // Waiting for a digest.
+  held: number;
   lastSentAt: Date | null;
   lastFailedAt: Date | null;
   lastError: string | null;
@@ -24,8 +26,10 @@ export interface IResendableCount {
 
 // The outbox. Claiming counts the attempt and leases the row, so a crashed sender's rows return.
 export interface IAlertNotificationRepository {
-  claimDue(limit: number, leaseMinutes: number): Promise<IDueAlertNotification[]>;
+  // digest: take the notifications held for a digest instead of the ordinary ones.
+  claimDue(limit: number, leaseMinutes: number, digest?: boolean): Promise<IDueAlertNotification[]>;
   markSent(id: string): Promise<void>;
+  markSentMany(ids: readonly string[]): Promise<void>;
   markRetry(id: string, nextAttemptAt: Date, error: string): Promise<void>;
   markFailed(id: string, error: string): Promise<void>;
   // Puts it back for later without using up an attempt: the notification wasn't at fault.
