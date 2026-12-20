@@ -45,6 +45,8 @@ Docker isn't installed for you. On most distributions `curl -fsSL https://get.do
 curl -fsSL https://github.com/AjayKrishna9633/Siem-development/releases/latest/download/install.sh | sudo bash
 ```
 
+That address serves the installer of GitHub's latest _stable_ release. While every release is still a release candidate (a "pre-release"), the newest installer is on its own release page instead, so download that one: `https://github.com/AjayKrishna9633/Siem-development/releases/download/vX.Y.Z-rc.N/install.sh`, with the version from the [releases page](https://github.com/AjayKrishna9633/Siem-development/releases). The installer then installs the newest release, whichever it is.
+
 To read the script before running it:
 
 ```bash
@@ -72,7 +74,8 @@ curl -fsSL .../install.sh | sudo bash -s -- --port 8080
 | `--port N`           | Serve on port N instead of 80                                                                 |
 | `--url URL`          | The address people will use, if it isn't `http://<server IP>` (for example `http://siem.lan`) |
 | `--domain NAME`      | Serve HTTPS at NAME with a free Let's Encrypt certificate (see [HTTPS](#https))               |
-| `--version X`        | Install release X (for example `1.2.0`) instead of the latest                                 |
+| `--version X`        | Install release X (for example `1.2.0`) instead of the newest one                             |
+| `--stable`           | When choosing the newest release, leave out release candidates (pre-releases)                 |
 | `--smtp-host H`      | Send email through mail server H (optional: email can also be set up later in the web UI)     |
 | `--smtp-port N`      | The mail server's port (587 by default)                                                       |
 | `--smtp-user U`      | The mail account; you're asked for its password (see [Email](#email))                         |
@@ -622,9 +625,12 @@ SIEMple starts automatically when the server boots, as long as Docker does (`sud
 ## Updating
 
 ```bash
-sudo /opt/siemple/install.sh update                  # the latest release
+sudo /opt/siemple/install.sh update                  # the newest release, release candidates included
+sudo /opt/siemple/install.sh update --stable         # the newest stable release only
 sudo /opt/siemple/install.sh update --version 1.3.0  # a specific release
 ```
+
+Without `--version`, the newest release is the highest version number, so `0.5.0` beats `0.5.0-rc.2`, which beats `0.5.0-rc.1`. Release candidates are marked "pre-release" on GitHub; the update tells you when it picked one. **An update never goes to an older version than the one installed.** If the newest release is older, it stops before changing anything and says so; to go back on purpose, name the version with `--version`. If GitHub's release list can't be read, the update falls back to GitHub's latest stable release and says so.
 
 An update backs up the database first, downloads the new release's compose file, adds any setting the new release requires to `.env` (generating it if it's a password; existing values are never changed), pulls the new images, and restarts. Database migrations for the new version run before the application starts; if one fails, the application isn't started, so it never runs against a half-upgraded database.
 
