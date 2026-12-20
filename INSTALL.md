@@ -512,6 +512,8 @@ The server's own error text is kept under **Technical detail**, for anything the
 
 **Updates to an alert.** New alerts are always sent. In Settings → Alerts, **Also notify when an alert is** adds messages for an alert being escalated to Tier 2, reopened, assigned or closed. Escalated and reopened are on by default. Escalation is sent at any severity; the others follow **Notify from**. Each message names who did it, for example "HIGH alert escalated to Tier 2 by Alice", and goes to the same chat and recipients as new alerts. Escalating doesn't change an alert's severity.
 
+**A burst of alerts.** When many alerts come in at once, the first five new-alert messages to a channel within 2 minutes go out as usual, and the rest are held for 2 minutes and sent as **one digest**: how many came in, how many of each severity, and the five most frequent rules with their agents, with a link to the alert queue. **Critical alerts are never held.** Escalation, assignment and similar update messages are not held either. It applies to email and Telegram alike, and a held alert shows as **Held** on its channel card in the Delivery panel. Settings → Alerts has **Group a burst of alerts into one message** (on by default) and how many to send on their own first (2 to 50, 5 by default).
+
 ### The alerts
 
 | Alert                             | Severity | Fires when                                                                                |
