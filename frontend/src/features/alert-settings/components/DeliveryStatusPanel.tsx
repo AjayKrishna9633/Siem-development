@@ -8,6 +8,8 @@ import { TableStatusRow } from '@/components/common/TableStatusRow.tsx';
 import { RelativeTime } from '@/components/common/RelativeTime.tsx';
 import {
   CHANNEL_LABELS,
+  HELD_HINT,
+  HELD_LABEL,
   HEALTH_LABELS,
   HEALTH_TONES,
   LAST_TEST_LABEL,
@@ -48,6 +50,11 @@ const ChannelCard: React.FC<{ delivery: IAlertChannelDelivery; onRefresh: () => 
       <Stat label="Sent">{delivery.sent}</Stat>
       <Stat label="Failed">{delivery.failed}</Stat>
       <Stat label="Retrying">{delivery.retrying}</Stat>
+      {delivery.held > 0 && (
+        <Stat label={HELD_LABEL}>
+          <span title={HELD_HINT}>{delivery.held}</span>
+        </Stat>
+      )}
       <Stat label="Last sent">
         {delivery.lastSentAt ? <RelativeTime value={delivery.lastSentAt} /> : 'Never'}
       </Stat>

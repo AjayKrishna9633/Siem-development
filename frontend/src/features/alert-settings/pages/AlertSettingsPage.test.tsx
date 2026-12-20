@@ -21,6 +21,8 @@ const defaults: IAlertSettings = {
   notifyMinSeverity: 'high',
   notifyEvents: ['escalated', 'reopened'],
   notifyChannelFailures: true,
+  notifyDigest: true,
+  digestThreshold: 5,
   emailEnabled: false,
   emailRecipients: [],
   telegramEnabled: false,
@@ -56,6 +58,7 @@ const quietDelivery: IAlertDeliveryStatus = {
       sent: 0,
       failed: 0,
       retrying: 0,
+      held: 0,
       lastSentAt: null,
       lastFailedAt: null,
       lastError: null,
@@ -69,6 +72,7 @@ const quietDelivery: IAlertDeliveryStatus = {
       sent: 0,
       failed: 0,
       retrying: 0,
+      held: 0,
       lastSentAt: null,
       lastFailedAt: null,
       lastError: null,
@@ -90,6 +94,7 @@ const failingDelivery: IAlertDeliveryStatus = {
       sent: 2,
       failed: 1,
       retrying: 0,
+      held: 0,
       lastSentAt: '2026-12-01T08:00:00.000Z',
       lastFailedAt: '2026-12-01T09:00:00.000Z',
       lastError: 'Telegram refused the message (HTTP 400: Bad Request: chat not found)',
@@ -230,6 +235,41 @@ describe('AlertSettingsPage', () => {
     await user.click(screen.getByRole('button', { name: 'Save' }));
     await waitFor(() => expect(log.saved).toHaveLength(1));
     expect(log.saved[0]).toMatchObject({ notifyChannelFailures: false });
+  });
+
+  it('can turn off grouping a burst, or change when it starts', async () => {
+    const user = userEvent.setup();
+    const log = mockApi(defaults);
+    renderPage();
+    const threshold = await screen.findByLabelText(/send this many alerts on their own first/i);
+    expect(threshold).toHaveValue(5);
+    await user.clear(threshold);
+    await user.type(threshold, '8');
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(log.saved).toHaveLength(1));
+    expect(log.saved[0]).toMatchObject({ notifyDigest: true, digestThreshold: 8 });
+
+    await user.click(await screen.findByRole('switch', { name: /group a burst of alerts/i }));
+    expect(screen.queryByLabelText(/send this many alerts on their own first/i)).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(log.saved).toHaveLength(2));
+    expect(log.saved[1]).toMatchObject({ notifyDigest: false });
+  });
+
+  it('shows how many alerts are held for a digest, only when there are some', async () => {
+    mockApi(withTelegram, {
+      delivery: {
+        ...quietDelivery,
+        channels: [quietDelivery.channels[0]!, { ...quietDelivery.channels[1]!, held: 7 }],
+      },
+    });
+    renderPage();
+    const telegram = await screen.findByRole('listitem', { name: 'Telegram' });
+    expect(within(telegram).getByText('Held')).toBeInTheDocument();
+    expect(within(telegram).getByText('7')).toBeInTheDocument();
+    expect(
+      within(await screen.findByRole('listitem', { name: 'Email' })).queryByText('Held'),
+    ).toBeNull();
   });
 
   it('blocks saving an invalid recipient', async () => {

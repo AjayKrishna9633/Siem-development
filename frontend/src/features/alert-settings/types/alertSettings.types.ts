@@ -9,6 +9,8 @@ export interface IAlertSettings {
   notifyMinSeverity: Severity;
   notifyEvents: AlertLifecycleEvent[];
   notifyChannelFailures: boolean;
+  notifyDigest: boolean;
+  digestThreshold: number;
   emailEnabled: boolean;
   emailRecipients: string[];
   telegramEnabled: boolean;
@@ -30,6 +32,8 @@ export interface IAlertSettingsInput {
   notifyMinSeverity: Severity;
   notifyEvents: AlertLifecycleEvent[];
   notifyChannelFailures: boolean;
+  notifyDigest: boolean;
+  digestThreshold: number;
   emailEnabled: boolean;
   emailRecipients: string[];
   telegramEnabled: boolean;
@@ -70,6 +74,8 @@ export interface IAlertChannelDelivery {
   sent: number;
   failed: number;
   retrying: number;
+  // Waiting for a digest, so a delayed alert is explained.
+  held: number;
   lastSentAt: string | null;
   lastFailedAt: string | null;
   lastError: string | null;
