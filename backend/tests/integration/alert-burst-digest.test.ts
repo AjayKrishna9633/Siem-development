@@ -166,7 +166,10 @@ describe('a burst of alerts', () => {
     expect(telegram.sent).toHaveLength(6);
     const digest = telegram.sent[5]!;
     expect(digest.split('\n').slice(0, 2)).toEqual(['7 more alerts during a burst', '7 high']);
-    expect(digest).toContain('• Rule 5712 · sshd: brute force');
+    // One rule on seven agents is one line, not seven.
+    expect(digest.split('\n').filter((l) => l.startsWith('•'))).toEqual([
+      '• Rule 5712 · sshd: brute force · 7 alerts on 7 agents',
+    ]);
     expect((await rows()).every((r) => r.status === 'sent')).toBe(true);
   });
 

@@ -4,7 +4,10 @@ import {
   formatUtc,
   trimText,
 } from '../../src/infrastructure/services/templates/format.ts';
-import { alertTelegramText } from '../../src/infrastructure/services/templates/alert-message.ts';
+import {
+  alertEmail,
+  alertTelegramText,
+} from '../../src/infrastructure/services/templates/alert-message.ts';
 import { digestTelegramText } from '../../src/infrastructure/services/templates/digest-message.ts';
 import { SEVERITY_MARKERS } from '../../src/domain/constants/message-layout.ts';
 import { AlertSeverity } from '../../src/domain/enums/AlertSeverity.ts';
@@ -160,12 +163,35 @@ describe('a new alert on Telegram', () => {
   });
 });
 
+describe('a new alert by email', () => {
+  it('has the description as its heading, and does not repeat it below', () => {
+    const email = alertEmail(notice(), false);
+    expect(email.heading).toBe('sshd: brute force');
+    expect(email.paragraphs.join('\n')).not.toContain('sshd: brute force');
+    expect(email.paragraphs[0]).toBe('Rule 5712 (level 12)');
+  });
+
+  it('falls back to the rule as its heading when there is no description', () => {
+    const email = alertEmail(notice({ ruleDescription: null }), false);
+    expect(email.heading).toBe('Rule 5712');
+    expect(email.paragraphs[0]).toBe('Rule 5712 (level 12)');
+  });
+
+  it('shows the first-seen time as UTC to the minute', () => {
+    expect(alertEmail(notice(), false).paragraphs.join('\n')).toContain(
+      'First seen: 2026-12-12 09:00 UTC.',
+    );
+  });
+});
+
 describe('a digest on Telegram', () => {
   const digest = (patch: Partial<IAlertDigest> = {}): IAlertDigest => ({
     channel: 'telegram',
     count: 3,
     bySeverity: [{ severity: AlertSeverity.HIGH, count: 3 }],
-    topRules: [{ ruleId: '5712', ruleDescription: 'sshd', agentName: 'web-01', count: 3 }],
+    topRules: [
+      { ruleId: '5712', ruleDescription: 'sshd', alerts: 3, agents: 1, agentName: 'web-01' },
+    ],
     url: 'https://siem.test/alerts',
     ...patch,
   });
@@ -177,27 +203,46 @@ describe('a digest on Telegram', () => {
         '3 high',
         '',
         'Most frequent',
-        '• Rule 5712 · sshd · web-01 (3)',
+        '• Rule 5712 · sshd · web-01 (3 alerts)',
         '',
         'Open: https://siem.test/alerts',
       ].join('\n'),
     );
   });
 
+  it("drops the description's own full stop, so nothing reads 'system. · host'", () => {
+    const text = digestTelegramText(
+      digest({
+        topRules: [
+          {
+            ruleId: '9',
+            ruleDescription: 'Something happened.',
+            alerts: 1,
+            agents: 1,
+            agentName: 'a-1',
+          },
+        ],
+      }),
+    );
+    expect(text).toContain('• Rule 9 · Something happened · a-1');
+  });
+
   it('shortens a long rule description, and leaves out what is missing', () => {
     const text = digestTelegramText(
       digest({
         topRules: [
-          { ruleId: '1', ruleDescription: 'y'.repeat(300), agentName: null, count: 2 },
-          { ruleId: '2', ruleDescription: null, agentName: 'db-01', count: 1 },
+          { ruleId: '1', ruleDescription: 'y'.repeat(300), alerts: 2, agents: 2, agentName: null },
+          { ruleId: '2', ruleDescription: null, alerts: 1, agents: 1, agentName: 'db-01' },
         ],
         url: null,
       }),
     );
     const [long, short] = text.split('\n').slice(4, 6);
-    expect(long!.length).toBeLessThan(110);
+    expect(long).toContain(`${'y'.repeat(79)}…`);
+    expect(long).not.toContain('y'.repeat(80));
+    expect(long).toMatch(/2 alerts on 2 agents$/);
     expect(long).toContain('…');
-    expect(short).toBe('• Rule 2 · db-01 (1)');
+    expect(short).toBe('• Rule 2 · db-01');
     expect(text).not.toContain('Open:');
   });
 });
