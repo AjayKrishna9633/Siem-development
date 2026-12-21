@@ -1,5 +1,4 @@
-const utcText = (column: string) =>
-  `to_char(${column} AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')`;
+import { utcText } from './sql-helpers.ts';
 
 // Uses the events primary key per partition. $1 cursor, $2 batch end, $3 minimum level.
 export const ALERT_CANDIDATES_SQL = `

@@ -6,6 +6,17 @@ import {
 
 export const LINK_TOKEN_PATTERN = /^[0-9a-f]{64}$/;
 
+export const blankToUndefined = (value: unknown) =>
+  typeof value === 'string' && value.trim() === '' ? undefined : value;
+
+// A query parameter that may be left out or sent empty.
+export const optional = <T extends z.ZodType>(schema: T) =>
+  z.preprocess(blankToUndefined, schema.optional());
+
+export const dateField = z.iso
+  .datetime({ offset: true, error: 'Use an ISO 8601 date and time, e.g. 2026-12-08T10:00:00Z' })
+  .transform((value) => new Date(value));
+
 export const linkTokenField = z
   .string()
   .trim()

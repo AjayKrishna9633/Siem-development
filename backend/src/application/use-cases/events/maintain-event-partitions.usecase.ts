@@ -7,12 +7,12 @@ import type {
   IEventRetentionConfig,
   IPartitionMaintenanceResult,
 } from '../../types/use-case/event.types.ts';
+import { DAY_MS } from '../../../domain/constants/time.ts';
 
 // Partitions made ahead of time, so the ingest service rarely has to create one itself (it can,
 // for backlogs and clock skew).
 export const DAYS_AHEAD = 2;
 
-const DAY_MS = 86_400_000;
 const utcDay = (ms: number): string => new Date(ms).toISOString().slice(0, 10);
 
 // Keeps security_events' partitions in shape: today's and the next few exist, and days that

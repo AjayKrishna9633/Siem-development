@@ -27,16 +27,10 @@ import {
   toPort,
   toProcess,
 } from './wazuh-syscollector.parsers.ts';
+import { isRaw, type IWazuhList, type Raw } from './wazuh.types.ts';
+import { WAZUH_AGENT_ID, WAZUH_AGENT_NOT_FOUND, WAZUH_NO_AGENT_DB } from './wazuh.constants.ts';
+import { MANAGER_AGENT_ID } from '../../../domain/constants/agents.ts';
 
-type Raw = Record<string, unknown>;
-
-// Wazuh's own error numbers, from its replies (checked against a real 4.14 manager).
-const WAZUH_AGENT_NOT_FOUND = 1701;
-// "There is no database for agent 003": the agent has never connected, so it has no inventory.
-const WAZUH_NO_AGENT_DB = 2007;
-
-const WAZUH_AGENT_ID = /^\d{3,}$/;
-const MANAGER_AGENT_ID = '000';
 // The network lists aren't paged in the UI; one call of Wazuh's default page covers any real host.
 const NETWORK_ROWS = 500;
 
@@ -58,22 +52,10 @@ const SORT: Partial<Record<Section, string>> = {
   hotfixes: '+hotfix',
 };
 
-interface IWazuhSyscollector {
-  error?: number;
-  data?: {
-    affected_items?: unknown;
-    total_affected_items?: unknown;
-    failed_items?: { error?: { code?: number } }[];
-  };
-}
-
 interface IRows {
   items: Raw[];
   total: number;
 }
-
-const isRaw = (value: unknown): value is Raw =>
-  value !== null && typeof value === 'object' && !Array.isArray(value);
 
 const notNull = <T>(value: T | null): value is T => value !== null;
 
@@ -159,7 +141,7 @@ export class WazuhAgentInventory implements IAgentInventory {
     if (!WAZUH_AGENT_ID.test(wazuhId) || wazuhId === MANAGER_AGENT_ID) throw notFound();
 
     const path = `/syscollector/${wazuhId}/${section}`;
-    const res = await this._api.request<IWazuhSyscollector>('GET', path, { query });
+    const res = await this._api.request<IWazuhList>('GET', path, { query });
     if (res.status === 400 && res.body.error === WAZUH_NO_AGENT_DB) return null;
 
     const data = res.body.data;

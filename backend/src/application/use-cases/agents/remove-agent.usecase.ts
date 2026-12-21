@@ -17,8 +17,7 @@ import { AppError } from '../../../domain/errors/AppError.ts';
 import { AppErrorCode } from '../../../domain/enums/AppErrorCode.ts';
 import { ErrorMessage } from '../../../domain/enums/ErrorMessage.ts';
 import { assertPermission } from '../shared/access.ts';
-
-const MANAGER_AGENT_ID = '000';
+import { MANAGER_AGENT_ID } from '../../../domain/constants/agents.ts';
 
 const osOf = (agent: IAgent): string | null =>
   [agent.osName, agent.osVersion].filter(Boolean).join(' ') || null;

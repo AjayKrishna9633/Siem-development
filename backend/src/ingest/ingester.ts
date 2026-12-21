@@ -4,8 +4,8 @@ import { parseAlertLine, type IEventRow } from './alert-parser.ts';
 import { absolutePath, currentDatedFile, isDatedFilePath, nextDatedFile } from './alert-files.ts';
 import { GzipFileSource, PlainFileSource, type IChunkSource } from './chunk-source.ts';
 import type { IEventSink } from './event-sink.ts';
+import { DAY_MS } from '../domain/constants/time.ts';
 
-const DAY_MS = 86_400_000;
 // security_events_ensure_partition() takes days up to a week ahead; a day's margin under that.
 const MAX_FUTURE_MS = 6 * DAY_MS;
 const NEWLINE = 0x0a;

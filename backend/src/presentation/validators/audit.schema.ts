@@ -2,16 +2,7 @@ import { z } from 'zod';
 import { AUDIT_QUERY_LIMITS } from '../../domain/constants/audit.ts';
 import { AuditCategory } from '../../domain/enums/AuditCategory.ts';
 import { AuditOutcome } from '../../domain/enums/AuditOutcome.ts';
-
-const optional = <T extends z.ZodType>(schema: T) =>
-  z.preprocess(
-    (value) => (typeof value === 'string' && value.trim() === '' ? undefined : value),
-    schema.optional(),
-  );
-
-const dateField = z.iso
-  .datetime({ offset: true, error: 'Use an ISO 8601 date and time, e.g. 2026-11-14T10:00:00Z' })
-  .transform((value) => new Date(value));
+import { dateField, optional } from './common.schema.ts';
 
 const filterShape = {
   from: optional(dateField),

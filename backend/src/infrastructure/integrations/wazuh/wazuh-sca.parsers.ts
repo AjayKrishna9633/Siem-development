@@ -7,12 +7,11 @@ import type {
   IScaTargets,
   ScaResult,
 } from '../../../domain/types/agent-sca.types.ts';
+import { isRaw, type Raw } from './wazuh.types.ts';
 
 // Turns the rows of Wazuh's GET /sca/{id} and GET /sca/{id}/checks/{policy} into SIEMple's
 // shapes. What they look like is in tests/fixtures/wazuh-sca/README.md. A row that doesn't have
 // what it needs gives null, and the caller drops it.
-
-type Raw = Record<string, unknown>;
 
 const text = (value: unknown): string | null =>
   typeof value === 'string' && value.trim() !== '' ? value : null;
@@ -22,9 +21,6 @@ const count = (value: unknown): number | null => {
   const n = typeof value === 'number' ? value : typeof value === 'string' ? Number(value) : NaN;
   return Number.isSafeInteger(n) && n >= 0 ? n : null;
 };
-
-const isRaw = (value: unknown): value is Raw =>
-  value !== null && typeof value === 'object' && !Array.isArray(value);
 
 export const toScaPolicy = (raw: Raw): IScaPolicy | null => {
   const policyId = text(raw.policy_id);

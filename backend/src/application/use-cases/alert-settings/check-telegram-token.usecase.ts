@@ -14,11 +14,9 @@ import { AppError } from '../../../domain/errors/AppError.ts';
 import { TelegramError } from '../../../domain/errors/TelegramError.ts';
 import { AppErrorCode } from '../../../domain/enums/AppErrorCode.ts';
 import { ErrorMessage } from '../../../domain/enums/ErrorMessage.ts';
-import { TELEGRAM_TOKEN_AAD } from '../../../domain/constants/alerts.ts';
+import { TELEGRAM_TOKEN_AAD, ALERT_SETTINGS_LABEL } from '../../../domain/constants/alerts.ts';
 import { explainDeliveryError } from '../../../domain/policies/alert-delivery-error.policy.ts';
 import { assertPermission } from '../shared/access.ts';
-
-const SETTINGS_LABEL = 'alerts';
 
 // Asks Telegram whose token the saved one is, for tokens saved before they were checked, or while
 // Telegram was out of reach. A valid token isn't proof the chat id is right, so this doesn't count
@@ -66,7 +64,7 @@ export class CheckTelegramTokenUseCase implements ICheckTelegramTokenUseCase {
       action: AuditAction.ALERT_TELEGRAM_TOKEN_CHECK,
       outcome: result.ok ? AuditOutcome.SUCCESS : AuditOutcome.FAILURE,
       targetType: AuditTargetType.ALERT_SETTINGS,
-      targetLabel: SETTINGS_LABEL,
+      targetLabel: ALERT_SETTINGS_LABEL,
       metadata: { botUsername: result.username },
     });
     return result;

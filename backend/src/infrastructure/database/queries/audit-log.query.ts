@@ -2,14 +2,13 @@ import type {
   IAuditCursor,
   IAuditLogFilter,
 } from '../../../application/types/use-case/audit.types.ts';
+import { escapeLike } from './sql-helpers.ts';
 
 export interface IAuditWhere {
   sql: string;
   // Values for $1, $2, ...; caller input is never concatenated into the SQL.
   params: unknown[];
 }
-
-const escapeLike = (value: string): string => value.replace(/[\\%_]/g, '\\$&');
 
 export const buildAuditWhere = (
   filter: IAuditLogFilter,

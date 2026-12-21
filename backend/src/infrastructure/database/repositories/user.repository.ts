@@ -15,6 +15,7 @@ import type {
 import { normalizeEmail } from '../../../domain/policies/credentials.policy.ts';
 import { UserRole } from '../../../domain/enums/UserRole.ts';
 import { UserStatus } from '../../../domain/enums/UserStatus.ts';
+import { escapeLike } from '../queries/sql-helpers.ts';
 
 const SORT_COLUMNS: Record<UserSortKey, string> = {
   name: 'LOWER(COALESCE(u.username, u.email))',
@@ -23,8 +24,6 @@ const SORT_COLUMNS: Record<UserSortKey, string> = {
   status: 'u.status',
   lastLogin: 'u.lastLoginAt',
 };
-
-const escapeLike = (value: string) => value.replace(/[\\%_]/g, '\\$&');
 
 @injectable()
 export class TypeOrmUserRepository

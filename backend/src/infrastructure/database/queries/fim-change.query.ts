@@ -1,5 +1,6 @@
 import type { IEventCursor } from '../../../application/types/use-case/event.types.ts';
 import type { IFimChangeFilter } from '../../../application/types/use-case/fim.types.ts';
+import { escapeLike } from './sql-helpers.ts';
 
 // Must match the partial indexes of migration AddFimChangeIndexes exactly (a test compares them):
 // the predicate is written into the SQL as it is, never as a bound value, or Postgres can't use
@@ -7,8 +8,6 @@ import type { IFimChangeFilter } from '../../../application/types/use-case/fim.t
 export const FIM_PREDICATE = `rule_groups @> ARRAY['syscheck']::text[]`;
 export const FIM_PATH = `(event -> 'syscheck' ->> 'path')`;
 export const FIM_CHANGE = `(event -> 'syscheck' ->> 'event')`;
-
-const escapeLike = (value: string): string => value.replace(/[\\%_]/g, '\\$&');
 
 // "Everything under this folder" as a LIKE pattern (the folder already ends in / or \).
 export const folderPattern = (folder: string): string => `${escapeLike(folder)}%`;

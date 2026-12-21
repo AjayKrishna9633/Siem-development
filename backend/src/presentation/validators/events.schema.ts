@@ -6,16 +6,7 @@ import {
   WAZUH_RULE_GROUP,
   WAZUH_RULE_ID,
 } from '../../domain/constants/events.ts';
-
-const optional = <T extends z.ZodType>(schema: T) =>
-  z.preprocess(
-    (value) => (typeof value === 'string' && value.trim() === '' ? undefined : value),
-    schema.optional(),
-  );
-
-const dateField = z.iso
-  .datetime({ offset: true, error: 'Use an ISO 8601 date and time, e.g. 2026-12-05T10:00:00Z' })
-  .transform((value) => new Date(value));
+import { dateField, optional } from './common.schema.ts';
 
 export const listEventsQuerySchema = z.object({
   from: optional(dateField),

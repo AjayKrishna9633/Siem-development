@@ -2,8 +2,8 @@ import type { IAuditCursor } from '../../types/use-case/audit.types.ts';
 import { AppError } from '../../../domain/errors/AppError.ts';
 import { AppErrorCode } from '../../../domain/enums/AppErrorCode.ts';
 import { ErrorMessage } from '../../../domain/enums/ErrorMessage.ts';
+import { CURSOR_TIMESTAMP } from '../../../domain/constants/paging.ts';
 
-const TIMESTAMP = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{6}Z$/;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export const encodeAuditCursor = (cursor: IAuditCursor): string =>
@@ -22,7 +22,7 @@ export const decodeAuditCursor = (raw: string): IAuditCursor => {
   if (typeof parsed !== 'object' || parsed === null) throw invalid();
 
   const { t, i } = parsed as Record<string, unknown>;
-  if (typeof t !== 'string' || !TIMESTAMP.test(t)) throw invalid();
+  if (typeof t !== 'string' || !CURSOR_TIMESTAMP.test(t)) throw invalid();
   if (typeof i !== 'string' || !UUID.test(i)) throw invalid();
   return { occurredAt: t, id: i };
 };

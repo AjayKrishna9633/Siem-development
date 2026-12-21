@@ -14,12 +14,14 @@ import { AuditAction, AuditTargetType } from '../../../domain/enums/AuditAction.
 import { AppError } from '../../../domain/errors/AppError.ts';
 import { AppErrorCode } from '../../../domain/enums/AppErrorCode.ts';
 import { ErrorMessage } from '../../../domain/enums/ErrorMessage.ts';
-import { ALERT_DELIVERY, ALERT_RESEND } from '../../../domain/constants/alerts.ts';
+import {
+  ALERT_DELIVERY,
+  ALERT_RESEND,
+  ALERT_SETTINGS_LABEL,
+} from '../../../domain/constants/alerts.ts';
 import { assertPermission } from '../shared/access.ts';
 import { assessChannels } from './channel-status.ts';
-
-const HOUR_MS = 60 * 60 * 1000;
-const SETTINGS_LABEL = 'alerts';
+import { HOUR_MS } from '../../../domain/constants/time.ts';
 
 // Queues the new-alert notices a channel missed, once it works again. Only recent ones, only for
 // alerts still open, and not while the channel is failing: it would just fail again, so a test has
@@ -65,7 +67,7 @@ export class ResendMissedAlertsUseCase implements IResendMissedAlertsUseCase {
     await this._audit.record({
       action: AuditAction.ALERT_NOTIFICATIONS_RESENT,
       targetType: AuditTargetType.ALERT_SETTINGS,
-      targetLabel: SETTINGS_LABEL,
+      targetLabel: ALERT_SETTINGS_LABEL,
       metadata: { channel: input.channel, queued, skippedClosed: closed },
     });
     return { queued, skippedClosed: closed };

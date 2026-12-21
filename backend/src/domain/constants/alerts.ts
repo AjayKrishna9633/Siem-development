@@ -1,6 +1,9 @@
 import { AlertSeverity } from '../enums/AlertSeverity.ts';
 import { AlertStatus } from '../enums/AlertStatus.ts';
 
+// The audit target label for every change to Settings → Alerts.
+export const ALERT_SETTINGS_LABEL = 'alerts';
+
 export const ALERT_DEFAULTS = {
   MIN_LEVEL: 10,
   GROUP_WINDOW_MINUTES: 15,

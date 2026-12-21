@@ -3,12 +3,7 @@ import { ALERT_LIMITS } from '../../domain/constants/alerts.ts';
 import { AlertSeverity } from '../../domain/enums/AlertSeverity.ts';
 import { AlertStatus } from '../../domain/enums/AlertStatus.ts';
 import { WAZUH_AGENT_ID } from '../../domain/constants/events.ts';
-
-const blankToUndefined = (value: unknown) =>
-  typeof value === 'string' && value.trim() === '' ? undefined : value;
-
-const optional = <T extends z.ZodType>(schema: T) =>
-  z.preprocess(blankToUndefined, schema.optional());
+import { blankToUndefined, dateField, optional } from './common.schema.ts';
 
 // status=new,acknowledged or status=new&status=acknowledged.
 const listOf = <T extends z.ZodType>(item: T) =>
@@ -23,10 +18,6 @@ const flag = z.preprocess(
   (value) => (value === 'true' ? true : value === 'false' ? false : blankToUndefined(value)),
   z.boolean('Use true or false').optional(),
 );
-
-const dateField = z.iso
-  .datetime({ offset: true, error: 'Use an ISO 8601 date and time, e.g. 2026-12-08T10:00:00Z' })
-  .transform((value) => new Date(value));
 
 const statusField = z.enum(
   AlertStatus,

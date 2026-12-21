@@ -2,8 +2,7 @@ import { AUDIT_QUERY_LIMITS } from '../../../domain/constants/audit.ts';
 import { AppError } from '../../../domain/errors/AppError.ts';
 import { AppErrorCode } from '../../../domain/enums/AppErrorCode.ts';
 import { ErrorMessage } from '../../../domain/enums/ErrorMessage.ts';
-
-const DAY_MS = 86_400_000;
+import { DAY_MS } from '../../../domain/constants/time.ts';
 
 export const resolveAuditRange = (
   query: { from?: Date; to?: Date },

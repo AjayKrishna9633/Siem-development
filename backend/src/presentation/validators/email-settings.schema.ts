@@ -1,8 +1,6 @@
 import { z } from 'zod';
 import { SmtpSecurity } from '../../domain/enums/SmtpSecurity.ts';
-
-const blankToUndefined = (value: unknown) =>
-  typeof value === 'string' && value.trim() === '' ? undefined : value;
+import { blankToUndefined } from './common.schema.ts';
 
 const blankToNull = (value: unknown) =>
   value === undefined || (typeof value === 'string' && value.trim() === '') ? null : value;

@@ -31,7 +31,7 @@ import { isTokenRejection } from '../../../domain/errors/TelegramError.ts';
 import { AppError } from '../../../domain/errors/AppError.ts';
 import { AppErrorCode } from '../../../domain/enums/AppErrorCode.ts';
 import { ErrorMessage } from '../../../domain/enums/ErrorMessage.ts';
-import { TELEGRAM_TOKEN_AAD } from '../../../domain/constants/alerts.ts';
+import { TELEGRAM_TOKEN_AAD, ALERT_SETTINGS_LABEL } from '../../../domain/constants/alerts.ts';
 import { explainDeliveryError } from '../../../domain/policies/alert-delivery-error.policy.ts';
 import { enabledChannels } from '../../../domain/policies/alert-notification.policy.ts';
 import { assertPermission } from '../shared/access.ts';
@@ -41,8 +41,6 @@ import {
   pickAlertSettings,
   toAlertSettingsView,
 } from './alert-settings-view.ts';
-
-const SETTINGS_LABEL = 'alerts';
 
 @injectable()
 export class GetAlertSettingsUseCase implements IGetAlertSettingsUseCase {
@@ -108,7 +106,7 @@ export class UpdateAlertSettingsUseCase implements IUpdateAlertSettingsUseCase {
         this._audit.prepare({
           action: AuditAction.ALERT_SETTINGS_CHANGED,
           targetType: AuditTargetType.ALERT_SETTINGS,
-          targetLabel: SETTINGS_LABEL,
+          targetLabel: ALERT_SETTINGS_LABEL,
           metadata: {
             changedFields: [...changed, ...(tokenChange ? ['telegramToken'] : [])],
             before: pickAlertSettings(before, changed),
@@ -225,7 +223,7 @@ export class TestAlertNotificationUseCase implements ITestAlertNotificationUseCa
       action: AuditAction.ALERT_NOTIFICATION_TEST,
       outcome: results.every((r) => r.ok) ? AuditOutcome.SUCCESS : AuditOutcome.FAILURE,
       targetType: AuditTargetType.ALERT_SETTINGS,
-      targetLabel: SETTINGS_LABEL,
+      targetLabel: ALERT_SETTINGS_LABEL,
       metadata: { results: results.map(({ channel, ok, error }) => ({ channel, ok, error })) },
     });
     return results;

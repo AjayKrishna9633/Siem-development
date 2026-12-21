@@ -3,9 +3,9 @@ import { ALERT_LIMITS } from '../../../domain/constants/alerts.ts';
 import { AppError } from '../../../domain/errors/AppError.ts';
 import { AppErrorCode } from '../../../domain/enums/AppErrorCode.ts';
 import { ErrorMessage } from '../../../domain/enums/ErrorMessage.ts';
+import { DAY_MS } from '../../../domain/constants/time.ts';
+import { CURSOR_TIMESTAMP } from '../../../domain/constants/paging.ts';
 
-const DAY_MS = 86_400_000;
-const TIMESTAMP = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{6}Z$/;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 export const encodeAlertCursor = (cursor: IAlertCursor): string =>
@@ -23,7 +23,7 @@ export const decodeAlertCursor = (raw: string): IAlertCursor => {
   }
   if (typeof parsed !== 'object' || parsed === null) throw invalidCursor();
   const { t, i } = parsed as Record<string, unknown>;
-  if (typeof t !== 'string' || !TIMESTAMP.test(t)) throw invalidCursor();
+  if (typeof t !== 'string' || !CURSOR_TIMESTAMP.test(t)) throw invalidCursor();
   if (typeof i !== 'string' || !UUID.test(i)) throw invalidCursor();
   return { lastSeen: t, id: i };
 };

@@ -13,8 +13,7 @@ import type {
   IOpenPort,
   OsFamily,
 } from '../../../domain/types/agent-inventory.types.ts';
-
-type Raw = Record<string, unknown>;
+import { isRaw, type Raw } from './wazuh.types.ts';
 
 const KIB = 1024;
 // Windows reports MTU -1 (as unsigned 32-bit) for its loopback pseudo-interface.
@@ -25,8 +24,7 @@ const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', '
 const CTIME = /^[A-Z][a-z]{2} ([A-Z][a-z]{2}) +(\d{1,2}) (\d{2}):(\d{2}):(\d{2}) (\d{4})$/;
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}/;
 
-const obj = (value: unknown): Raw =>
-  value !== null && typeof value === 'object' && !Array.isArray(value) ? (value as Raw) : {};
+const obj = (value: unknown): Raw => (isRaw(value) ? value : {});
 
 // Wazuh sends " " for a value it couldn't read.
 const str = (value: unknown): string | null =>

@@ -14,11 +14,10 @@ import { AppError } from '../../../domain/errors/AppError.ts';
 import { TelegramError } from '../../../domain/errors/TelegramError.ts';
 import { AppErrorCode } from '../../../domain/enums/AppErrorCode.ts';
 import { ErrorMessage } from '../../../domain/enums/ErrorMessage.ts';
-import { TELEGRAM_TOKEN_AAD } from '../../../domain/constants/alerts.ts';
+import { TELEGRAM_TOKEN_AAD, ALERT_SETTINGS_LABEL } from '../../../domain/constants/alerts.ts';
 import { explainDeliveryError } from '../../../domain/policies/alert-delivery-error.policy.ts';
 import { assertPermission } from '../shared/access.ts';
 
-const SETTINGS_LABEL = 'alerts';
 type TokenSource = 'typed' | 'stored';
 
 // Finds the chat id for the settings form: which chats has the bot been written to lately.
@@ -52,7 +51,7 @@ export class FindTelegramChatsUseCase implements IFindTelegramChatsUseCase {
       action: AuditAction.ALERT_TELEGRAM_CHAT_LOOKUP,
       outcome: result.error ? AuditOutcome.FAILURE : AuditOutcome.SUCCESS,
       targetType: AuditTargetType.ALERT_SETTINGS,
-      targetLabel: SETTINGS_LABEL,
+      targetLabel: ALERT_SETTINGS_LABEL,
       metadata: { chatCount: result.chats.length, source },
     });
     return result;

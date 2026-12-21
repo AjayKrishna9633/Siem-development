@@ -27,6 +27,7 @@ import {
 import { Permission } from '../../../domain/enums/Permission.ts';
 import { AuditAction, AuditTargetType } from '../../../domain/enums/AuditAction.ts';
 import { assertPermission } from '../shared/access.ts';
+import { DAY_MS } from '../../../domain/constants/time.ts';
 
 // The agent's Files tab: what Wazuh's FIM tracks now, read live (cached briefly). Viewing isn't
 // audited, like the other inventory tabs.
@@ -58,7 +59,6 @@ export class GetAgentFimScanUseCase implements IGetAgentFimScanUseCase {
 // How far back the Files tab looks for a config-file change that shows whether diffs work.
 export const DIFF_EVIDENCE_DAYS = 30;
 export const DIFF_EVIDENCE_CHANGES = 200;
-const DAY_MS = 24 * 60 * 60 * 1000;
 
 // The notices on the Files tab: whether the agent records who made a change (whodata) and what
 // changed inside config files (diff). Read like the tab itself, so not audited.

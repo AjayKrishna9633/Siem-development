@@ -3,9 +3,7 @@ import type {
   IAlertFilter,
 } from '../../../application/types/use-case/alert.types.ts';
 import { AlertStatus } from '../../../domain/enums/AlertStatus.ts';
-
-const utcText = (column: string) =>
-  `to_char(${column} AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')`;
+import { utcText } from './sql-helpers.ts';
 
 export const ALERT_COLUMNS = `
   a.id, a.source, a.rule_id, a.rule_ref, a.rule_level, a.rule_description, a.severity,

@@ -2,6 +2,7 @@ import type {
   IEventCursor,
   IEventFilter,
 } from '../../../application/types/use-case/event.types.ts';
+import { escapeLike } from './sql-helpers.ts';
 
 // The text free-text search looks in. Must stay identical to the expression the trigram index
 // was built on (migration AddSecurityEventSearch, EVENT_SEARCH_TEXT_V1), or searches scan every
@@ -13,8 +14,6 @@ export interface IEventWhere {
   // Values for $1, $2, ...; caller input is never put into the SQL itself.
   params: unknown[];
 }
-
-const escapeLike = (value: string): string => value.replace(/[\\%_]/g, '\\$&');
 
 export const buildEventWhere = (
   filter: IEventFilter,

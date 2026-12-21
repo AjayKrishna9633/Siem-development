@@ -10,13 +10,12 @@ import type {
 } from '../../../application/types/use-case/event.types.ts';
 import { buildEventWhere } from '../queries/security-event.query.ts';
 import type { ISecurityEventDetailRow, ISecurityEventRow } from '../rows/security-event.row.ts';
+import { utcText } from '../queries/sql-helpers.ts';
 
 // Times read as text: a JS Date would drop microseconds, and the cursor needs them. The id and
 // time are selected as text under their column names, so ORDER BY must name the table's columns
 // (security_events.id): a bare "id" would sort by the text alias ("99" after "100") and lose the
 // index order.
-const utcText = (column: string) =>
-  `to_char(${column} AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')`;
 
 const LIST_COLUMNS = `
   id::text AS id, ${utcText('event_time')} AS event_time,

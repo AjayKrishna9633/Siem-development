@@ -12,18 +12,12 @@ import { AppErrorCode } from '../../../domain/enums/AppErrorCode.ts';
 import { ErrorMessage } from '../../../domain/enums/ErrorMessage.ts';
 import type { WazuhApiClient } from './wazuh-api.client.ts';
 import { toScaCheck, toScaPolicy } from './wazuh-sca.parsers.ts';
+import { isRaw, type IWazuhList, type Raw } from './wazuh.types.ts';
+import { WAZUH_AGENT_ID, WAZUH_AGENT_NOT_FOUND, WAZUH_NO_AGENT_DB } from './wazuh.constants.ts';
+import { MANAGER_AGENT_ID } from '../../../domain/constants/agents.ts';
 
-type Raw = Record<string, unknown>;
-
-// Wazuh's error numbers, from its replies (tests/fixtures/wazuh-sca/README.md). Wazuh answers
-// 200 for an unknown agent and puts the error in failed_items.
-const WAZUH_AGENT_NOT_FOUND = 1701;
-// "There is no database for agent ...": never connected. Seen for syscheck; not confirmed for
-// SCA, since no such agent was available to test.
-const WAZUH_NO_AGENT_DB = 2007;
-
-const WAZUH_AGENT_ID = /^\d{3,}$/;
-const MANAGER_AGENT_ID = '000';
+// For SCA (tests/fixtures/wazuh-sca/README.md), an unknown agent comes back as a 200 with
+// failed_items; WAZUH_NO_AGENT_DB is seen for syscheck and not confirmed for SCA.
 
 // Wazuh's names for the result filter.
 const WAZUH_RESULT: Record<ScaResult, string> = {
@@ -31,18 +25,6 @@ const WAZUH_RESULT: Record<ScaResult, string> = {
   failed: 'failed',
   not_applicable: 'not applicable',
 };
-
-interface IWazuhList {
-  error?: number;
-  data?: {
-    affected_items?: unknown;
-    total_affected_items?: unknown;
-    failed_items?: { error?: { code?: number } }[];
-  };
-}
-
-const isRaw = (value: unknown): value is Raw =>
-  value !== null && typeof value === 'object' && !Array.isArray(value);
 
 const agentNotFound = (): AppError =>
   new AppError(AppErrorCode.AGENT_NOT_FOUND, ErrorMessage.AGENT_NOT_FOUND);

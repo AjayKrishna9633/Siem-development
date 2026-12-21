@@ -11,8 +11,7 @@ import { ALERT_DELIVERY, ALERT_RESEND } from '../../../domain/constants/alerts.t
 import { assessChannels } from './channel-status.ts';
 import { explainDeliveryError } from '../../../domain/policies/alert-delivery-error.policy.ts';
 import { assertPermission } from '../shared/access.ts';
-
-const HOUR_MS = 60 * 60 * 1000;
+import { HOUR_MS } from '../../../domain/constants/time.ts';
 
 // Whether each channel's messages are getting through, from what the outbox recorded.
 @injectable()

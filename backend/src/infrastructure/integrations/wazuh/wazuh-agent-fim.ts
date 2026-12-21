@@ -10,32 +10,15 @@ import { AppErrorCode } from '../../../domain/enums/AppErrorCode.ts';
 import { ErrorMessage } from '../../../domain/enums/ErrorMessage.ts';
 import type { WazuhApiClient } from './wazuh-api.client.ts';
 import { toFimFile, toFimScan } from './wazuh-fim.parsers.ts';
+import { isRaw, type IWazuhList, type Raw } from './wazuh.types.ts';
+import { WAZUH_AGENT_ID, WAZUH_AGENT_NOT_FOUND, WAZUH_NO_AGENT_DB } from './wazuh.constants.ts';
+import { MANAGER_AGENT_ID } from '../../../domain/constants/agents.ts';
 
-type Raw = Record<string, unknown>;
-
-// Wazuh's error numbers, from its replies (tests/fixtures/wazuh-syscheck/README.md).
-const WAZUH_AGENT_NOT_FOUND = 1701;
+// More error numbers (tests/fixtures/wazuh-syscheck/README.md). For syscheck, WAZUH_NO_AGENT_DB
+// can also mean unknown; the agent page asks Wazuh about the agent itself first.
 const WAZUH_AGENT_NOT_ACTIVE = 1707;
-// "There is no database for agent ...": never connected (or unknown; the agent page asks Wazuh
-// about the agent itself first).
-const WAZUH_NO_AGENT_DB = 2007;
 // "Action only available for active agents": live settings come from the agent itself.
 const WAZUH_AGENT_NOT_ACTIVE_FOR_ACTION = 1740;
-
-const WAZUH_AGENT_ID = /^\d{3,}$/;
-const MANAGER_AGENT_ID = '000';
-
-interface IWazuhList {
-  error?: number;
-  data?: {
-    affected_items?: unknown;
-    total_affected_items?: unknown;
-    failed_items?: { error?: { code?: number } }[];
-  };
-}
-
-const isRaw = (value: unknown): value is Raw =>
-  value !== null && typeof value === 'object' && !Array.isArray(value);
 
 const notFound = (): AppError =>
   new AppError(AppErrorCode.AGENT_NOT_FOUND, ErrorMessage.AGENT_NOT_FOUND);

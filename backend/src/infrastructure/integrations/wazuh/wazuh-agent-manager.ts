@@ -9,10 +9,9 @@ import { AppError } from '../../../domain/errors/AppError.ts';
 import { AppErrorCode } from '../../../domain/enums/AppErrorCode.ts';
 import { ErrorMessage } from '../../../domain/enums/ErrorMessage.ts';
 import type { WazuhApiClient } from './wazuh-api.client.ts';
-
-interface IWazuhList<T> {
-  data?: { affected_items?: T[] };
-}
+import type { IWazuhList } from './wazuh.types.ts';
+import { WAZUH_AGENT_ID, WAZUH_AGENT_NOT_FOUND } from './wazuh.constants.ts';
+import { MANAGER_AGENT_ID } from '../../../domain/constants/agents.ts';
 
 interface IWazuhAgent {
   id?: string;
@@ -30,10 +29,9 @@ interface IWazuhInfo {
   data?: { api_version?: string };
 }
 
-// Wazuh's own error numbers, from its replies (checked against a real 4.14 manager).
+// More error numbers, only the manager's calls meet.
 const WAZUH_NAME_TAKEN = 1705;
 const WAZUH_GROUP_NOT_FOUND = 1710;
-const WAZUH_AGENT_NOT_FOUND = 1701;
 
 interface IWazuhError {
   error?: number;
@@ -53,9 +51,6 @@ interface IWazuhBulk extends IWazuhError {
 // Keeps the agents_list query string short; Wazuh's own page limit is 500.
 const AGENTS_PER_CALL = 500;
 
-const WAZUH_AGENT_ID = /^\d{3,}$/;
-
-const MANAGER_AGENT_ID = '000';
 const AGENT_FIELDS =
   'id,name,ip,status,os.name,os.platform,os.version,version,group,dateAdd,lastKeepAlive';
 const STATUSES = new Set<string>(Object.values(AgentStatus));
@@ -93,7 +88,7 @@ export class WazuhAgentManager implements IAgentManager {
   constructor(private readonly _api: WazuhApiClient) {}
 
   async listGroups(): Promise<string[]> {
-    const res = await this._api.get<IWazuhList<{ name?: string }>>('/groups', {
+    const res = await this._api.get<IWazuhList<{ name?: string }[]>>('/groups', {
       limit: '500',
       select: 'name',
     });
@@ -110,7 +105,7 @@ export class WazuhAgentManager implements IAgentManager {
       limit: String(query.limit ?? 500),
     };
     if (query.name !== undefined) params.name = query.name;
-    const res = await this._api.get<IWazuhList<IWazuhAgent>>('/agents', params);
+    const res = await this._api.get<IWazuhList<IWazuhAgent[]>>('/agents', params);
 
     const agents = (res.data?.affected_items ?? [])
       .map(toAgent)
@@ -171,7 +166,7 @@ export class WazuhAgentManager implements IAgentManager {
     const ids = [...new Set(wazuhIds)].filter((id) => WAZUH_AGENT_ID.test(id));
     const agents: IAgent[] = [];
     for (let i = 0; i < ids.length; i += AGENTS_PER_CALL) {
-      const res = await this._api.get<IWazuhList<IWazuhAgent>>('/agents', {
+      const res = await this._api.get<IWazuhList<IWazuhAgent[]>>('/agents', {
         agents_list: ids.slice(i, i + AGENTS_PER_CALL).join(','),
         select: AGENT_FIELDS,
         limit: String(AGENTS_PER_CALL),

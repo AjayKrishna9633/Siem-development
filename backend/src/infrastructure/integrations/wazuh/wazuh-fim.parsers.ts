@@ -5,13 +5,12 @@ import type {
   IFimWho,
 } from '../../../application/types/use-case/fim.types.ts';
 import type { IFimFile, IFimScan } from '../../../domain/types/agent-fim.types.ts';
+import { isRaw, type Raw } from './wazuh.types.ts';
 
 // Turns the `syscheck` block of a Wazuh FIM alert into before / after states. The shapes it
 // handles are in tests/fixtures/wazuh-alerts/fim-linux.jsonl and its README: every field is
 // "<name>_after", plus "<name>_before" only for what changed; a deleted file's last state is in
 // the _after fields too; `diff` is changed lines or one of Wazuh's notes.
-
-type Json = Record<string, unknown>;
 
 const CHANGES = new Set<FimChangeType>(['added', 'modified', 'deleted']);
 
@@ -19,8 +18,7 @@ const CHANGES = new Set<FimChangeType>(['added', 'modified', 'deleted']);
 const NO_CONTENT_CHANGE = /^No content changes were found for this file\.?$/;
 const WITHHELD = /^Diff truncated due to 'nodiff' configuration/;
 
-const asObject = (value: unknown): Json | null =>
-  value !== null && typeof value === 'object' && !Array.isArray(value) ? (value as Json) : null;
+const asObject = (value: unknown): Raw | null => (isRaw(value) ? value : null);
 
 const text = (value: unknown): string | null =>
   typeof value === 'string' && value !== ''
@@ -34,7 +32,7 @@ const integer = (value: unknown): number | null => {
   return Number.isSafeInteger(n) && n >= 0 ? n : null;
 };
 
-const state = (s: Json, suffix: 'after' | 'before'): IFimFileState => ({
+const state = (s: Raw, suffix: 'after' | 'before'): IFimFileState => ({
   size: integer(s[`size_${suffix}`]),
   permissions: text(s[`perm_${suffix}`]),
   uid: text(s[`uid_${suffix}`]),
@@ -49,7 +47,7 @@ const state = (s: Json, suffix: 'after' | 'before'): IFimFileState => ({
 });
 
 // Only the fields that have a _before value: what changed.
-const changedFields = (s: Json): Partial<IFimFileState> =>
+const changedFields = (s: Raw): Partial<IFimFileState> =>
   Object.fromEntries(Object.entries(state(s, 'before')).filter(([, v]) => v !== null));
 
 const diffOf = (value: unknown): FimDiff | null => {
@@ -81,7 +79,7 @@ const whoOf = (value: unknown): IFimWho | null => {
 
 // One entry of GET /syscheck/{agent} (tests/fixtures/wazuh-syscheck). `attributes` is missing on
 // some entries; registry entries have no hashes or owner.
-export const toFimFile = (raw: Json): IFimFile | null => {
+export const toFimFile = (raw: Raw): IFimFile | null => {
   const path = text(raw.file);
   if (!path) return null;
   return {
@@ -103,7 +101,7 @@ export const toFimFile = (raw: Json): IFimFile | null => {
   };
 };
 
-export const toFimScan = (raw: Json): IFimScan => ({
+export const toFimScan = (raw: Raw): IFimScan => ({
   startedAt: text(raw.start),
   endedAt: text(raw.end),
 });
@@ -122,7 +120,7 @@ export interface IParsedFim {
 }
 
 // null when the alert has no usable syscheck block (not a FIM alert, or a shape we don't know).
-export const parseFimAlert = (event: Json): IParsedFim | null => {
+export const parseFimAlert = (event: Raw): IParsedFim | null => {
   const s = asObject(event.syscheck);
   const path = text(s?.path);
   const change = text(s?.event);

@@ -9,8 +9,7 @@ import type {
   IAlertNotificationRetentionConfig,
 } from '../../types/use-case/alert-settings.types.ts';
 import { ALERT_NOTIFICATION_PURGE } from '../../../domain/constants/alerts.ts';
-
-const DAY_MS = 86_400_000;
+import { DAY_MS } from '../../../domain/constants/time.ts';
 
 // Removes sent and failed notifications, and old test results, older than the retention period. Pending ones are still
 // being tried, so they stay however old they are. Deleting in batches keeps each lock short.

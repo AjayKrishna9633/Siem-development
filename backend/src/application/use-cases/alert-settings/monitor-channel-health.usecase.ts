@@ -18,8 +18,8 @@ import { ALERT_DELIVERY } from '../../../domain/constants/alerts.ts';
 import { incidentStep, noticeRoute } from '../../../domain/policies/alert-notification.policy.ts';
 import { errorText } from '../alerts/alert-notice.ts';
 import { assessChannels, type IChannelAssessment } from './channel-status.ts';
+import { HOUR_MS } from '../../../domain/constants/time.ts';
 
-const HOUR_MS = 60 * 60 * 1000;
 const SETTINGS_PATH = '/settings/alerts';
 
 // Announces a channel that has stopped delivering, through the other channel, and again when it
