@@ -6,13 +6,13 @@ import { CodeChip, SeverityBadge } from '@/components/ui/Badge.tsx';
 import { MonoLabel } from '@/components/ui/Panel.tsx';
 import { LocalTime } from '@/components/common/LocalTime.tsx';
 import { mitreUrl } from '@/features/events/utils/filters.ts';
-import type { IAlertDetail } from '../types/alert.types.ts';
+import type { IAlert, IAlertDetail } from '../types/alert.types.ts';
 import { AlertStatusBadge, EscalatedBadge } from './AlertBadges.tsx';
 import { AlertActions } from './AlertActions.tsx';
 import { AlertNotes } from './AlertNotes.tsx';
 import { AlertEventsList } from './AlertEventsList.tsx';
 import { AlertHistory } from './AlertHistory.tsx';
-import { alertTitle } from '../utils/workflow.ts';
+import { alertTitle, ruleLabel } from '../utils/workflow.ts';
 
 interface IAlertDetailDrawerProps {
   detail: IAlertDetail | null;
@@ -21,6 +21,9 @@ interface IAlertDetailDrawerProps {
   onClose: () => void;
   onChanged: () => void;
 }
+
+const ruleSummary = (alert: IAlert): string =>
+  alert.rule.level === null ? ruleLabel(alert) : `${ruleLabel(alert)}, level ${alert.rule.level}`;
 
 const Row: React.FC<{ label: string; children: React.ReactNode }> = ({ label, children }) => (
   <div className="grid grid-cols-[7rem_1fr] gap-3 border-b border-line py-2.5 last:border-0">
@@ -48,9 +51,7 @@ export const AlertDetailDrawer: React.FC<IAlertDetailDrawerProps> = ({
   <Drawer
     label="Alert"
     title={detail ? alertTitle(detail.alert) : 'Alert'}
-    description={
-      detail ? `Rule ${detail.alert.rule.id}, level ${detail.alert.rule.level}` : undefined
-    }
+    description={detail ? ruleSummary(detail.alert) : undefined}
     onClose={onClose}
   >
     {detail ? (
@@ -98,9 +99,16 @@ const AlertDetails: React.FC<{ detail: IAlertDetail; onChanged: () => void }> = 
           )}
         </Row>
         <Row label="Rule">
-          <CodeChip>{alert.rule.id}</CodeChip>
-          <span className="ml-2 text-xs text-muted">level {alert.rule.level}</span>
+          {alert.rule.name ?? <CodeChip>{alert.rule.id}</CodeChip>}
+          {alert.rule.level !== null && (
+            <span className="ml-2 text-xs text-muted">level {alert.rule.level}</span>
+          )}
         </Row>
+        {alert.groupKey !== null && (
+          <Row label="Matched on">
+            <CodeChip>{alert.groupKey}</CodeChip>
+          </Row>
+        )}
         <Row label="Events">
           {alert.count}
           <span className="ml-2 text-xs text-muted">grouped into this alert</span>

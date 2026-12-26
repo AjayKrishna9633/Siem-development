@@ -3,8 +3,10 @@ import type { AlertStatus, IAlert } from '../types/alert.types.ts';
 
 export const MAX_NOTE_LENGTH = 4000;
 
-export const alertTitle = (alert: IAlert): string =>
-  alert.rule.description ?? `Rule ${alert.rule.id}`;
+// A SIEMple rule's id is a uuid, so it goes by its name.
+export const ruleLabel = (alert: IAlert): string => alert.rule.name ?? `Rule ${alert.rule.id}`;
+
+export const alertTitle = (alert: IAlert): string => alert.rule.description ?? ruleLabel(alert);
 
 export const STATUS_LABELS: Record<AlertStatus, string> = {
   new: 'New',

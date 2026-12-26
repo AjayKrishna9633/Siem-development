@@ -17,9 +17,17 @@ const T2: Permission[] = [...T1, 'alerts.work_escalated'];
 const makeAlert = (patch: Partial<IAlert> = {}): IAlert => ({
   id: ID,
   source: 'wazuh',
-  rule: { id: '5712', ref: null, level: 10, description: 'sshd: brute force', mitre: ['T1110'] },
+  rule: {
+    id: '5712',
+    ref: null,
+    name: null,
+    level: 10,
+    description: 'sshd: brute force',
+    mitre: ['T1110'],
+  },
   severity: 'medium',
   agent: { id: '001', name: 'web-01' },
+  groupKey: null,
   count: 12,
   firstSeen: '2026-12-12T09:00:00.000000Z',
   lastSeen: '2026-12-12T09:10:00.000000Z',
@@ -102,6 +110,39 @@ describe('AlertsPage', () => {
     expect(Date.parse(params.get('to') ?? '') - Date.parse(params.get('from') ?? '')).toBe(
       30 * 86_400_000,
     );
+  });
+
+  it("shows a SIEMple rule's alert by name, without a level, agent or rule id", async () => {
+    signInAs(T1);
+    const ruleId = '00000000-0000-4000-8000-000000000042';
+    mockApi(
+      makeAlert({
+        source: 'rule',
+        rule: {
+          id: ruleId,
+          ref: ruleId,
+          name: 'SSH password guessing',
+          level: null,
+          description: null,
+          mitre: ['T1110'],
+        },
+        agent: { id: null, name: null },
+        groupKey: '203.0.113.7',
+        lastEvent: null,
+      }),
+    );
+    renderPage(`/alerts?alert=${ID}`);
+
+    const drawer = await screen.findByRole('dialog');
+    expect(await within(drawer).findByText('Matched on')).toBeInTheDocument();
+    expect(within(drawer).getByText('203.0.113.7')).toBeInTheDocument();
+    expect(within(drawer).getByText('No agent')).toBeInTheDocument();
+    const table = await screen.findByRole('table', { name: 'Alerts', hidden: true });
+    await waitFor(() => expect(table).toHaveTextContent('SSH password guessing'));
+    expect(table).toHaveTextContent('203.0.113.7');
+    expect(screen.queryByTitle('Wazuh rule level')).not.toBeInTheDocument();
+    expect(document.body).not.toHaveTextContent(ruleId);
+    expect(drawer).not.toHaveTextContent(/level/);
   });
 
   it('filters to the alerts assigned to me', async () => {
