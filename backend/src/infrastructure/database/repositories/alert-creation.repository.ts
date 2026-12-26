@@ -13,7 +13,7 @@ import { ALERT_DIGEST } from '../../../domain/constants/alerts.ts';
 import type { AlertChannel } from '../../../domain/types/alert.types.ts';
 import {
   ALERT_CANDIDATES_SQL,
-  EVENT_TIME_TEXT,
+  LINKED_KEYS_SQL,
   OPEN_ALERT_SQL,
 } from '../queries/alert-creation.query.ts';
 import type { ICandidateRow } from '../rows/alert-candidate.row.ts';
@@ -69,13 +69,10 @@ class PostgresAlertCreationBatch implements IAlertCreationBatch {
 
   async linkedKeys(events: readonly IAlertCandidateEvent[]): Promise<Set<string>> {
     if (events.length === 0) return new Set();
-    const rows = await this._tx.query<{ key: string }[]>(
-      `SELECT ${EVENT_TIME_TEXT} || '|' || event_id::text AS key
-         FROM alert_events
-        WHERE (event_time, event_id) IN (
-          SELECT * FROM unnest($1::timestamptz[], $2::bigint[]))`,
-      [times(events), ids(events)],
-    );
+    const rows = await this._tx.query<{ key: string }[]>(LINKED_KEYS_SQL, [
+      times(events),
+      ids(events),
+    ]);
     return new Set(rows.map((r) => r.key));
   }
 
@@ -190,7 +187,7 @@ class PostgresAlertCreationBatch implements IAlertCreationBatch {
     );
   }
 
-  // Returns the events actually linked; one already in an alert is skipped.
+  // Returns the events actually linked; one already in a Wazuh alert is skipped.
   private async link(
     alertId: string,
     events: readonly IAlertCandidateEvent[],

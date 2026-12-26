@@ -19,4 +19,10 @@ export const OPEN_ALERT_SQL = `
    LIMIT 1
    FOR UPDATE`;
 
-export const EVENT_TIME_TEXT = utcText('event_time');
+// The events already in a Wazuh alert: UQ_alert_events_wazuh_event, matched by the literal source.
+// One that is only in a SIEMple rule's alert isn't among them. $1 times, $2 ids.
+export const LINKED_KEYS_SQL = `
+  SELECT ${utcText('event_time')} || '|' || event_id::text AS key
+    FROM alert_events
+   WHERE source = 'wazuh'
+     AND (event_time, event_id) IN (SELECT * FROM unnest($1::timestamptz[], $2::bigint[]))`;

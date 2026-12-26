@@ -45,7 +45,7 @@ export class PostgresEventPartitionRepository implements IEventPartitionReposito
     await this._db.query(`DROP TABLE IF EXISTS public."${name}"`);
   }
 
-  // UQ_alert_events_event leads with event_time.
+  // IDX_alert_events_event leads with event_time.
   async purgeAlertLinksBefore(day: string): Promise<number> {
     const [row] = await this._db.query<{ n: number }[]>(
       `WITH gone AS (DELETE FROM alert_events WHERE event_time < $1::date RETURNING 1)

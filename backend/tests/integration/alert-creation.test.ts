@@ -6,6 +6,7 @@ import TYPES from '../../src/domain/constants/types.ts';
 import type { IProcessAlertEventsUseCase } from '../../src/application/interfaces/use-cases/alerts.interface.ts';
 import {
   ALERT_CANDIDATES_SQL,
+  LINKED_KEYS_SQL,
   OPEN_ALERT_SQL,
 } from '../../src/infrastructure/database/queries/alert-creation.query.ts';
 import type { IEventPartitionRepository } from '../../src/application/interfaces/repositories/event-partition.repository.interface.ts';
@@ -96,6 +97,39 @@ const notifications = () =>
   AppDataSource.query<{ alert_id: string; channel: string; status: string }[]>(
     'SELECT alert_id, channel, status FROM alert_notifications ORDER BY channel',
   );
+
+const RULE_REF = '00000000-0000-4000-8000-000000000042';
+
+const insertRuleAlert = async (): Promise<string> => {
+  const [row] = await AppDataSource.query<{ id: string }[]>(
+    `INSERT INTO alerts (source, rule_id, rule_ref, rule_name, group_key, severity, first_seen,
+                         last_seen)
+     VALUES ('rule', $1::text, $1::uuid, 'SSH password guessing', '203.0.113.7', 'high', $2, $2)
+     RETURNING id`,
+    [RULE_REF, at(0)],
+  );
+  return row?.id ?? '';
+};
+
+const linkToRule = (alertId: string, eventId: string, time: Date) =>
+  AppDataSource.query(
+    `INSERT INTO alert_events (alert_id, event_id, event_time, source) VALUES ($1, $2, $3, 'rule')`,
+    [alertId, eventId, time],
+  );
+
+// The plan with sequential scans off, as these tables hold only a few rows here.
+const explain = async (sql: string, params: unknown[]): Promise<string> => {
+  const runner = AppDataSource.createQueryRunner();
+  try {
+    await runner.startTransaction();
+    await runner.query('SET LOCAL enable_seqscan = off');
+    const rows = (await runner.query(`EXPLAIN ${sql}`, params)) as { 'QUERY PLAN': string }[];
+    return rows.map((r) => r['QUERY PLAN']).join('\n');
+  } finally {
+    await runner.rollbackTransaction();
+    await runner.release();
+  }
+};
 
 const settings = (sql: string) => AppDataSource.query(`UPDATE alert_settings SET ${sql}`);
 
@@ -329,6 +363,40 @@ describe('creating alerts from new events', () => {
       await processor().execute();
       expect((await notifications()).map((n) => n.channel)).toEqual(['email']);
     });
+  });
+
+  it("still raises a Wazuh alert for an event that is in a SIEMple rule's alert", async () => {
+    const id = await insertEvent({ minute: 0 });
+    const ruleAlert = await insertRuleAlert();
+    await linkToRule(ruleAlert, id, at(0));
+
+    const result = await processor().execute();
+    expect(result).toMatchObject({ alertsCreated: 1, eventsLinked: 1 });
+    const wazuh = (await alerts()).find((a) => a.id !== ruleAlert);
+    expect(wazuh).toMatchObject({ rule_id: '5712', count: 1 });
+    expect(await links(wazuh?.id ?? '')).toBe(1);
+    expect(await links(ruleAlert)).toBe(1);
+  });
+
+  it('drops old links of both kinds, by the index on event time', async () => {
+    const old = new Date('2026-01-01T00:00:00Z');
+    await insertEvent({ minute: 0 });
+    await processor().execute();
+    const [wazuh] = await alerts();
+    await AppDataSource.query(
+      'INSERT INTO alert_events (alert_id, event_id, event_time) VALUES ($1, 999998, $2)',
+      [wazuh?.id, old],
+    );
+    await linkToRule(await insertRuleAlert(), '999998', old);
+    const partitions = container.get<IEventPartitionRepository>(TYPES.EventPartitionRepository);
+    expect(await partitions.purgeAlertLinksBefore('2026-06-01')).toBe(2);
+    expect(
+      await explain(`DELETE FROM alert_events WHERE event_time < $1::date`, ['2026-06-01']),
+    ).toMatch(/IDX_alert_events_event/);
+  });
+
+  it('finds linked events by the index that covers Wazuh links only', async () => {
+    expect(await explain(LINKED_KEYS_SQL, [[at(0)], ['1']])).toMatch(/UQ_alert_events_wazuh_event/);
   });
 
   it('drops links to events past the retention, keeping the alert', async () => {
