@@ -15,6 +15,7 @@ import type { IEventPartitionRepository } from '../../src/application/interfaces
 import { PostgresNewAlertNotificationQueue } from '../../src/infrastructure/database/repositories/alert-notification-queue.ts';
 import { AlertSource } from '../../src/domain/enums/AlertSource.ts';
 import { closeDatabase, recreateDatabase } from '../helpers/database.ts';
+import { insertRule } from '../helpers/detection-rules.ts';
 
 const processor = () => container.get<IProcessAlertEventsUseCase>(TYPES.ProcessAlertEventsUseCase);
 
@@ -138,7 +139,10 @@ const explain = async (sql: string, params: unknown[]): Promise<string> => {
 const settings = (sql: string) => AppDataSource.query(`UPDATE alert_settings SET ${sql}`);
 
 describe('creating alerts from new events', () => {
-  beforeAll(recreateDatabase);
+  beforeAll(async () => {
+    await recreateDatabase();
+    await insertRule({ id: RULE_REF });
+  });
   afterAll(closeDatabase);
 
   beforeEach(async () => {

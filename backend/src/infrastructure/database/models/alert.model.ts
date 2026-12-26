@@ -9,6 +9,7 @@ import {
   ManyToOne,
   JoinColumn,
 } from 'typeorm';
+import { DetectionRuleModel } from './detection-rule.model.ts';
 import { UserModel } from './user.model.ts';
 
 const OPEN = `"status" IN ('new', 'acknowledged', 'investigating')`;
@@ -61,9 +62,13 @@ export class AlertModel {
   @Column({ type: 'varchar', length: 64, name: 'rule_id' })
   ruleId!: string;
 
-  // A future SIEMple rule; its foreign key comes with the rules table.
+  // The SIEMple rule that raised it; null for Wazuh alerts.
   @Column({ type: 'uuid', name: 'rule_ref', nullable: true })
   ruleRef!: string | null;
+
+  @ManyToOne(() => DetectionRuleModel)
+  @JoinColumn({ name: 'rule_ref', foreignKeyConstraintName: 'FK_alerts_rule_ref' })
+  detectionRule?: DetectionRuleModel;
 
   // The SIEMple rule's name when the alert was raised; null for Wazuh alerts.
   @Column({ type: 'varchar', length: 120, name: 'rule_name', nullable: true })

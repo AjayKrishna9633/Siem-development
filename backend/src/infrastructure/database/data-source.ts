@@ -9,6 +9,7 @@ import { EmailSettingsModel } from './models/email-settings.model.ts';
 import { PendingAgentModel } from './models/pending-agent.model.ts';
 import { EnrollmentTokenModel } from './models/enrollment-token.model.ts';
 import { FimSettingsModel } from './models/fim-settings.model.ts';
+import { DetectionRuleModel } from './models/detection-rule.model.ts';
 import { AlertModel } from './models/alert.model.ts';
 import { AlertNoteModel } from './models/alert-note.model.ts';
 import { AlertSettingsModel } from './models/alert-settings.model.ts';
@@ -43,6 +44,7 @@ import { CreateAlertChannelChecks1795477200000 } from './migrations/179547720000
 import { CreateAlertChannelState1795563600000 } from './migrations/1795563600000-CreateAlertChannelState.ts';
 import { AddAlertDigestSettings1795650000000 } from './migrations/1795650000000-AddAlertDigestSettings.ts';
 import { PrepareRuleAlerts1795736400000 } from './migrations/1795736400000-PrepareRuleAlerts.ts';
+import { CreateDetectionRules1795822800000 } from './migrations/1795822800000-CreateDetectionRules.ts';
 
 export const AppDataSource = new DataSource({
   type: 'postgres',
@@ -65,6 +67,7 @@ export const AppDataSource = new DataSource({
     AlertNotificationModel,
     AlertChannelCheckModel,
     AlertChannelStateModel,
+    DetectionRuleModel,
   ],
   migrations: [
     Baseline1793404800000,
@@ -95,5 +98,6 @@ export const AppDataSource = new DataSource({
     CreateAlertChannelState1795563600000,
     AddAlertDigestSettings1795650000000,
     PrepareRuleAlerts1795736400000,
+    CreateDetectionRules1795822800000,
   ],
 });

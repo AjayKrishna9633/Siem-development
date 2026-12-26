@@ -64,6 +64,13 @@ const statusByCode: Record<AppErrorCode, number> = {
   [AppErrorCode.ALERT_CHANNEL_NOT_CONFIGURED]: HttpStatusCode.CONFLICT,
   [AppErrorCode.TELEGRAM_TOKEN_REJECTED]: HttpStatusCode.BAD_REQUEST,
   [AppErrorCode.ALERT_CHANNEL_FAILING]: HttpStatusCode.CONFLICT,
+  [AppErrorCode.RULE_NOT_FOUND]: HttpStatusCode.NOT_FOUND,
+  [AppErrorCode.RULE_CHANGED_ELSEWHERE]: HttpStatusCode.CONFLICT,
+  [AppErrorCode.RULE_NAME_TAKEN]: HttpStatusCode.CONFLICT,
+  [AppErrorCode.RULE_BUILTIN_LOCKED]: HttpStatusCode.CONFLICT,
+  [AppErrorCode.RULE_FIELDS_FIXED]: HttpStatusCode.CONFLICT,
+  [AppErrorCode.RULE_ARCHIVED]: HttpStatusCode.CONFLICT,
+  [AppErrorCode.RULE_LIMIT]: HttpStatusCode.CONFLICT,
 };
 
 const PG_INVALID_TEXT_REPRESENTATION = '22P02';

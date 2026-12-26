@@ -54,6 +54,11 @@ export const AUDIT_CATEGORY_BY_ACTION: Readonly<Record<AuditAction, AuditCategor
   [AuditAction.ALERT_TELEGRAM_CHAT_LOOKUP]: AuditCategory.ALERT,
   [AuditAction.ALERT_TELEGRAM_TOKEN_CHECK]: AuditCategory.ALERT,
   [AuditAction.ALERT_NOTIFICATIONS_RESENT]: AuditCategory.ALERT,
+  [AuditAction.RULE_CREATED]: AuditCategory.RULE,
+  [AuditAction.RULE_UPDATED]: AuditCategory.RULE,
+  [AuditAction.RULE_ENABLED]: AuditCategory.RULE,
+  [AuditAction.RULE_DISABLED]: AuditCategory.RULE,
+  [AuditAction.RULE_ARCHIVED]: AuditCategory.RULE,
 };
 
 export const AUDIT_QUERY_LIMITS = {

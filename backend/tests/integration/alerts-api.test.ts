@@ -4,6 +4,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 const { default: app } = (await import('../../src/app.ts')) as { default: Express };
 const { closeDatabase, recreateDatabase } = await import('../helpers/database.ts');
+const { insertRule } = await import('../helpers/detection-rules.ts');
 const { AppDataSource } = await import('../../src/infrastructure/database/data-source.ts');
 const { addActiveUser, setupFirstAdmin } = await import('../helpers/users.ts');
 const { buildAlertPageQuery } =
@@ -612,7 +613,7 @@ describe('alert queue API', () => {
   });
 
   it("lists, opens and works a SIEMple rule's alert that has no agent, level or event", async () => {
-    const ruleRef = '00000000-0000-4000-8000-000000000042';
+    const ruleRef = await insertRule();
     const [row] = await AppDataSource.query<{ id: string }[]>(
       `INSERT INTO alerts (source, rule_id, rule_ref, rule_name, group_key, severity, first_seen,
                            last_seen)

@@ -1,0 +1,37 @@
+import type { IActor } from '../../types/use-case/actor.types.ts';
+import type {
+  ICreateRuleInput,
+  IDetectionRulesResult,
+  IRuleIdInput,
+  IRuleVersionInput,
+  IRuleView,
+  IUpdateRuleInput,
+} from '../../types/use-case/detection-rule.types.ts';
+
+export interface IProcessDetectionRulesUseCase {
+  execute(): Promise<IDetectionRulesResult>;
+}
+
+export interface IListDetectionRulesUseCase {
+  execute(input: { actor: IActor; archived: boolean }): Promise<IRuleView[]>;
+}
+
+export interface IGetDetectionRuleUseCase {
+  execute(input: IRuleIdInput): Promise<IRuleView>;
+}
+
+export interface ICreateDetectionRuleUseCase {
+  execute(input: ICreateRuleInput): Promise<IRuleView>;
+}
+
+export interface IUpdateDetectionRuleUseCase {
+  execute(input: IUpdateRuleInput): Promise<IRuleView>;
+}
+
+export interface ISetDetectionRuleEnabledUseCase {
+  execute(input: IRuleVersionInput & { enabled: boolean }): Promise<IRuleView>;
+}
+
+export interface IArchiveDetectionRuleUseCase {
+  execute(input: IRuleVersionInput): Promise<IRuleView>;
+}

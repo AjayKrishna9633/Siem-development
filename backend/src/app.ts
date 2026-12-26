@@ -19,6 +19,7 @@ import { healthRoutes } from './presentation/routes/health.routes.ts';
 import { agentsRoutes } from './presentation/routes/agents.routes.ts';
 import { eventsRoutes } from './presentation/routes/events.routes.ts';
 import { fimRoutes } from './presentation/routes/fim.routes.ts';
+import { detectionRulesRoutes } from './presentation/routes/detection-rules.routes.ts';
 import { alertsRoutes } from './presentation/routes/alerts.routes.ts';
 import { alertSettingsRoutes } from './presentation/routes/alert-settings.routes.ts';
 import { auditAccessDenied } from './presentation/middlewares/access-denied-audit.middleware.ts';
@@ -64,6 +65,7 @@ app.use(
 app.use('/api/events', eventsRoutes(di.eventsController, di.authMiddleware));
 app.use('/api/fim', fimRoutes(di.fimController, di.authMiddleware));
 app.use('/api/alerts', alertsRoutes(di.alertsController, di.authMiddleware));
+app.use('/api/rules', detectionRulesRoutes(di.detectionRulesController, di.authMiddleware));
 app.use('/api/settings/alerts', alertSettingsRoutes(di.alertSettingsController, di.authMiddleware));
 app.use('/api/settings/email', emailSettingsRoutes(di.emailSettingsController, di.authMiddleware));
 app.use(
