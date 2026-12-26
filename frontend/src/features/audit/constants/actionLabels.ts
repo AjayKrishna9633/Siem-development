@@ -50,6 +50,11 @@ export const ACTION_LABELS: Readonly<Record<string, string>> = {
   'alert.settings.telegram_chat_lookup': 'Looked up Telegram chats for the alert settings',
   'alert.settings.telegram_token_check': 'Checked the Telegram bot token',
   'alert.settings.notifications_resent': 'Re-sent missed alert notifications',
+  'rule.created': 'Created a detection rule',
+  'rule.updated': 'Changed a detection rule',
+  'rule.enabled': 'Turned on a detection rule',
+  'rule.disabled': 'Turned off a detection rule',
+  'rule.archived': 'Archived a detection rule',
 };
 
 const sentenceCase = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);
