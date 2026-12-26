@@ -440,6 +440,28 @@ describe('editing a rule', () => {
     expect(state.rules[0]).toMatchObject({ name: 'My name', thresholdCount: 9, version: 4 });
   });
 
+  it('says so when the rule was changed and changed back', async () => {
+    const state = mockApi([CUSTOM_RULE]);
+    await openForm(CUSTOM_RULE);
+    await retype(/^Name/, 'My name');
+    // Turned off and on again: two versions later, with the same settings.
+    state.rules = [{ ...CUSTOM_RULE, version: 4 }];
+    await click('Save');
+    const conflict = await screen.findByRole('alert');
+    expect(conflict).toHaveTextContent('was changed and changed back while you had it open');
+    expect(conflict).toHaveTextContent('its settings are the same as before');
+    expect(conflict).not.toHaveTextContent('They changed');
+    expect(within(conflict).queryByRole('list')).not.toBeInTheDocument();
+    expect(screen.getByLabelText(/^Name/)).toHaveValue('My name');
+
+    await click('Load the current version and discard mine');
+    await waitFor(() => expect(screen.getByLabelText(/^Name/)).toHaveValue('Sudo to root'));
+    await retype(/^Name/, 'My name');
+    await click('Save');
+    expect(await screen.findByRole('button', { name: 'Edit' })).toBeInTheDocument();
+    expect(state.rules[0]).toMatchObject({ name: 'My name', version: 5 });
+  });
+
   it('stops when the rule was archived meanwhile', async () => {
     const state = mockApi([CUSTOM_RULE]);
     await openForm(CUSTOM_RULE);
