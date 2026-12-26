@@ -6,7 +6,7 @@ import { RelativeTime } from '@/components/common/RelativeTime.tsx';
 import { cn } from '@/lib/cn.ts';
 import type { IAlert } from '../types/alert.types.ts';
 import { AlertStatusBadge, EscalatedBadge } from './AlertBadges.tsx';
-import { alertTitle } from '../utils/workflow.ts';
+import { alertTitle, ruleLabel } from '../utils/workflow.ts';
 
 interface IAlertsTableProps {
   alerts: IAlert[];
@@ -69,7 +69,7 @@ const AlertRow: React.FC<{
   onSelect: (alert: IAlert) => void;
 }> = ({ alert, selected, onSelect }) => {
   const title = alertTitle(alert);
-  const agent = alert.agent.name ?? alert.agent.id ?? 'No agent';
+  const agent = alert.agent.name ?? alert.agent.id ?? alert.groupKey ?? 'No agent';
   return (
     <Tr
       selected={selected}
@@ -90,16 +90,18 @@ const AlertRow: React.FC<{
       <Td>
         <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
           <SeverityBadge severity={alert.severity} variant="outline" />
-          <span className="font-mono text-[11px] text-muted" title="Wazuh rule level">
-            {alert.rule.level}
-          </span>
+          {alert.rule.level !== null && (
+            <span className="font-mono text-[11px] text-muted" title="Wazuh rule level">
+              {alert.rule.level}
+            </span>
+          )}
         </span>
       </Td>
       <Td>
         <p className="max-w-[26rem] truncate text-ink" title={title}>
           {title}
         </p>
-        <p className="font-mono text-[11px] text-muted">Rule {alert.rule.id}</p>
+        <p className="font-mono text-[11px] text-muted">{ruleLabel(alert)}</p>
       </Td>
       <Td>
         <p className="max-w-[12rem] truncate text-ink">{agent}</p>

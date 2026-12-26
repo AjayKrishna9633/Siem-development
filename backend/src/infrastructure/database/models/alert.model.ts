@@ -17,6 +17,15 @@ const OPEN = `"status" IN ('new', 'acknowledged', 'investigating')`;
 @Entity({ name: 'alerts' })
 @Check('CHK_alerts_source', `"source" IN ('wazuh', 'rule')`)
 @Check('CHK_alerts_rule_ref', `"source" <> 'rule' OR "rule_ref" IS NOT NULL`)
+@Check(
+  'CHK_alerts_wazuh_fields',
+  `"source" <> 'wazuh' OR ("rule_level" IS NOT NULL AND "last_event_id" IS NOT NULL AND "last_event_time" IS NOT NULL)`,
+)
+@Check(
+  'CHK_alerts_siemple_fields',
+  `"source" <> 'rule' OR ("group_key" IS NOT NULL AND "rule_name" IS NOT NULL)`,
+)
+@Check('CHK_alerts_last_event', '("last_event_id" IS NULL) = ("last_event_time" IS NULL)')
 @Check('CHK_alerts_rule_level', '"rule_level" BETWEEN 0 AND 16')
 @Check('CHK_alerts_severity', `"severity" IN ('low', 'medium', 'high', 'critical')`)
 @Check(
@@ -36,6 +45,12 @@ const OPEN = `"status" IN ('new', 'acknowledged', 'investigating')`;
 @Index('IDX_alerts_notified', ['source', 'ruleId', 'agentId', 'notifiedAt'], {
   where: '"notified_at" IS NOT NULL',
 })
+@Index('IDX_alerts_rule_group', ['ruleRef', 'groupKey', 'lastSeen'], {
+  where: `"source" = 'rule'`,
+})
+@Index('IDX_alerts_rule_notified', ['ruleRef', 'groupKey', 'notifiedAt'], {
+  where: `"source" = 'rule' AND "notified_at" IS NOT NULL`,
+})
 export class AlertModel {
   @PrimaryGeneratedColumn('uuid')
   id!: string;
@@ -50,8 +65,17 @@ export class AlertModel {
   @Column({ type: 'uuid', name: 'rule_ref', nullable: true })
   ruleRef!: string | null;
 
-  @Column({ type: 'smallint', name: 'rule_level' })
-  ruleLevel!: number;
+  // The SIEMple rule's name when the alert was raised; null for Wazuh alerts.
+  @Column({ type: 'varchar', length: 120, name: 'rule_name', nullable: true })
+  ruleName!: string | null;
+
+  // What a SIEMple rule grouped on, e.g. a source IP; null for Wazuh alerts.
+  @Column({ type: 'varchar', length: 255, name: 'group_key', nullable: true })
+  groupKey!: string | null;
+
+  // Null only for SIEMple rules, as are the last event's id and time.
+  @Column({ type: 'smallint', name: 'rule_level', nullable: true })
+  ruleLevel!: number | null;
 
   @Column({ type: 'text', name: 'rule_description', nullable: true })
   ruleDescription!: string | null;
@@ -77,11 +101,11 @@ export class AlertModel {
   @Column({ type: 'timestamptz', name: 'last_seen' })
   lastSeen!: Date;
 
-  @Column({ type: 'bigint', name: 'last_event_id' })
-  lastEventId!: string;
+  @Column({ type: 'bigint', name: 'last_event_id', nullable: true })
+  lastEventId!: string | null;
 
-  @Column({ type: 'timestamptz', name: 'last_event_time' })
-  lastEventTime!: Date;
+  @Column({ type: 'timestamptz', name: 'last_event_time', nullable: true })
+  lastEventTime!: Date | null;
 
   @Column({ type: 'varchar', length: 16, default: 'new' })
   status!: string;

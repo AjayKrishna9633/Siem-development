@@ -47,6 +47,16 @@ const insertAlert = async (overrides: Record<string, unknown> = {}): Promise<str
   return row?.id ?? '';
 };
 
+const RULE_ALERT = {
+  source: 'rule',
+  rule_id: '00000000-0000-4000-8000-000000000043',
+  rule_ref: '00000000-0000-4000-8000-000000000043',
+  rule_name: 'SSH password guessing',
+  group_key: '203.0.113.7',
+};
+
+const PREPARE_RULE_ALERTS = 1795736400000;
+
 describe('alert tables', () => {
   beforeAll(recreateDatabase);
   afterAll(closeDatabase);
@@ -115,6 +125,8 @@ describe('alert tables', () => {
       source: 'rule',
       rule_id: 'siemple-login-bruteforce',
       rule_ref: '00000000-0000-4000-8000-000000000042',
+      rule_name: 'SIEMple login guessing',
+      group_key: '203.0.113.7',
       agent_id: null,
     });
     expect(id).toMatch(/^[0-9a-f-]{36}$/);
@@ -135,7 +147,43 @@ describe('alert tables', () => {
           [second, time],
         ),
       ),
-    ).toMatch(/UQ_alert_events_event/);
+    ).toMatch(/UQ_alert_events_wazuh_event/);
+  });
+
+  it('lets one event be in a Wazuh alert and in the alerts of several rules', async () => {
+    const time = new Date('2026-12-12T10:06:00Z');
+    const link = (alertId: string, source: string) =>
+      AppDataSource.query(
+        `INSERT INTO alert_events (alert_id, event_id, event_time, source) VALUES ($1, 8, $2, $3)`,
+        [alertId, time, source],
+      );
+    await link(await insertAlert(), 'wazuh');
+    await link(await insertAlert(RULE_ALERT), 'rule');
+    await link(await insertAlert({ ...RULE_ALERT, group_key: '203.0.113.8' }), 'rule');
+    const [row] = await AppDataSource.query<{ n: number }[]>(
+      'SELECT count(*)::int AS n FROM alert_events WHERE event_id = 8',
+    );
+    expect(row?.n).toBe(3);
+    const other = await insertAlert();
+    expect(await errorOf(() => link(other, 'sigma'))).toMatch(/CHK_alert_events_source/);
+  });
+
+  it('lets only a rule alert go without a level or an event, and requires its name and key', async () => {
+    const bare = { rule_level: null, last_event_id: null, last_event_time: null };
+    expect(await insertAlert({ ...RULE_ALERT, ...bare })).toMatch(/^[0-9a-f-]{36}$/);
+    for (const column of Object.keys(bare)) {
+      expect(await errorOf(() => insertAlert({ [column]: null }))).toMatch(
+        /CHK_alerts_(wazuh_fields|last_event)/,
+      );
+    }
+    for (const column of ['rule_name', 'group_key']) {
+      expect(await errorOf(() => insertAlert({ ...RULE_ALERT, [column]: null }))).toMatch(
+        /CHK_alerts_siemple_fields/,
+      );
+    }
+    expect(await errorOf(() => insertAlert({ ...RULE_ALERT, last_event_id: null }))).toMatch(
+      /CHK_alerts_last_event/,
+    );
   });
 
   it('keeps notes append-only', async () => {
@@ -181,5 +229,35 @@ describe('alert tables', () => {
         ),
       ),
     ).toMatch(/CHK_alert_notifications_status/);
+  });
+
+  // Last, since it leaves the tables without their rule alerts.
+  it('refuses to go back while rule alerts exist, and restores the old schema without them', async () => {
+    await insertAlert(RULE_ALERT);
+    const constraint = async () =>
+      (
+        await AppDataSource.query<unknown[]>(
+          `SELECT 1 FROM pg_constraint WHERE conname = 'UQ_alert_events_event'`,
+        )
+      ).length;
+    const [row] = await AppDataSource.query<{ n: number }[]>(
+      `SELECT count(*)::int AS n FROM migrations WHERE timestamp > $1`,
+      [PREPARE_RULE_ALERTS],
+    );
+    for (let i = 0; i < (row?.n ?? 0); i += 1)
+      await AppDataSource.undoLastMigration({ transaction: 'each' });
+
+    const undo = () => AppDataSource.undoLastMigration({ transaction: 'each' });
+    expect(await errorOf(undo)).toMatch(/Cannot undo PrepareRuleAlerts: \d+ alert\(s\) raised by/);
+    expect(await constraint()).toBe(0);
+
+    await AppDataSource.query(
+      `DELETE FROM alert_events WHERE alert_id IN (SELECT id FROM alerts WHERE source = 'rule')`,
+    );
+    await AppDataSource.query(`DELETE FROM alerts WHERE source = 'rule'`);
+    await undo();
+    expect(await constraint()).toBe(1);
+    await AppDataSource.runMigrations({ transaction: 'each' });
+    expect(await constraint()).toBe(0);
   });
 });

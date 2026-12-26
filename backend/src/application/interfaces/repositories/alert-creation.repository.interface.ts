@@ -1,4 +1,4 @@
-import type { AlertChannel } from '../../../domain/types/alert.types.ts';
+import type { INewAlertNotificationQueue } from './alert-notification-queue.interface.ts';
 
 export interface IAlertCandidateEvent {
   id: string;
@@ -30,12 +30,7 @@ export interface INewAlert {
 }
 
 // One creation batch, inside one transaction that holds the cursor row.
-export interface IQueuedNotification {
-  channel: AlertChannel;
-  held: boolean;
-}
-
-export interface IAlertCreationBatch {
+export interface IAlertCreationBatch extends INewAlertNotificationQueue {
   lockCursor(): Promise<string>;
   // Null when there's nothing past the cursor.
   eventRange(after: string, span: number): Promise<{ upTo: string; more: boolean } | null>;
@@ -44,11 +39,6 @@ export interface IAlertCreationBatch {
   findOpenAlert(ruleId: string, agentId: string, notBefore: Date): Promise<IOpenAlertSpan | null>;
   createAlert(alert: INewAlert, events: readonly IAlertCandidateEvent[]): Promise<string>;
   extendAlert(alertId: string, events: readonly IAlertCandidateEvent[]): Promise<number>;
-  lastNotifiedAt(ruleId: string, agentId: string): Promise<Date | null>;
-  // New-alert messages queued for a channel since a time, not counting those held for a digest.
-  countQueuedSince(channel: AlertChannel, since: Date): Promise<number>;
-  // A held notification waits for the digest: all those held for a channel share one due time.
-  queueNotifications(alertId: string, items: readonly IQueuedNotification[]): Promise<void>;
   moveCursor(to: string): Promise<void>;
 }
 

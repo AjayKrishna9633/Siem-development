@@ -192,6 +192,8 @@ export class TestAlertNotificationUseCase implements ITestAlertNotificationUseCa
       context: null,
       severity: AlertSeverity.HIGH,
       ruleId: 'test',
+      ruleName: null,
+      groupKey: null,
       ruleLevel: 12,
       ruleDescription: 'Test notification from SIEMple',
       agentId: null,

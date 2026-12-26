@@ -1,6 +1,7 @@
 import type { IActor } from '../../types/use-case/actor.types.ts';
 import type { IAlert } from '../../types/use-case/alert.types.ts';
 import type { IAlertRepository } from '../../interfaces/repositories/alert.repository.interface.ts';
+import { alertRuleLabel, alertScope } from '../../../domain/policies/alert-label.policy.ts';
 import { requiredAlertPermissions } from '../../../domain/policies/alert-transitions.policy.ts';
 import { AppError } from '../../../domain/errors/AppError.ts';
 import { AppErrorCode } from '../../../domain/enums/AppErrorCode.ts';
@@ -32,4 +33,4 @@ export const assertVersion = (alert: IAlert, version: number): void => {
 };
 
 export const alertLabel = (alert: IAlert): string =>
-  `Rule ${alert.ruleId} on ${alert.agentName ?? alert.agentId ?? 'no agent'}`;
+  `${alertRuleLabel(alert)} ${alertScope(alert)}`;

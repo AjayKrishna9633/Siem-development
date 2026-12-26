@@ -49,6 +49,8 @@ const notice = (patch: Partial<IAlertNotice> = {}): Omit<IAlertNotice, 'url'> =>
   context: null,
   severity: AlertSeverity.HIGH,
   ruleId: '5712',
+  ruleName: null,
+  groupKey: null,
   ruleLevel: 12,
   ruleDescription: 'sshd: brute force',
   agentId: '001',
@@ -58,6 +60,8 @@ const notice = (patch: Partial<IAlertNotice> = {}): Omit<IAlertNotice, 'url'> =>
   mitreIds: [],
   ...patch,
 });
+
+const RULE_UUID = '00000000-0000-4000-8000-000000000042';
 
 describe('buildAlertDigest', () => {
   it('counts by severity, most serious first, leaving out the empty ones', () => {
@@ -116,6 +120,21 @@ describe('buildAlertDigest', () => {
         agentName: 'web-01',
       },
     ]);
+  });
+
+  it('names a SIEMple rule, and does not count a missing agent as one', () => {
+    const rule = { ruleId: RULE_UUID, ruleName: 'SSH password guessing', ruleLevel: null };
+    const nowhere = notice({ ...rule, agentId: null, agentName: null, groupKey: '203.0.113.7' });
+    const alone = buildAlertDigest('telegram', [nowhere, nowhere], null);
+    expect(alone.topRules[0]).toMatchObject({ alerts: 2, agents: 0, agentName: null });
+    expect(digestTelegramText(alone)).toContain(
+      '• SSH password guessing · sshd: brute force · 2 alerts',
+    );
+    expect(digestTelegramText(alone)).not.toContain(RULE_UUID);
+
+    // One of the two is on no agent, so naming web-01 for both would be wrong.
+    const mixed = buildAlertDigest('telegram', [notice(rule), nowhere], null);
+    expect(mixed.topRules[0]).toMatchObject({ alerts: 2, agents: 1, agentName: null });
   });
 
   it('sorts by how many alerts, then by rule', () => {

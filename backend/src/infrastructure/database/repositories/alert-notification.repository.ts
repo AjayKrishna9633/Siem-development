@@ -29,8 +29,8 @@ export const CLAIM_DUE_NOTIFICATIONS_SQL = `
                    LIMIT $1
                      FOR UPDATE SKIP LOCKED)
      AND a.id = n.alert_id
-RETURNING n.id, n.channel, n.attempts, n.created_at, n.event, n.context, a.id AS alert_id, a.severity, a.rule_id, a.rule_level,
-          a.rule_description, a.agent_id, a.agent_name, a.count, a.mitre_ids,
+RETURNING n.id, n.channel, n.attempts, n.created_at, n.event, n.context, a.id AS alert_id, a.severity,
+          a.rule_id, a.rule_name, a.group_key, a.rule_level, a.rule_description, a.agent_id, a.agent_name, a.count, a.mitre_ids,
           to_char(a.first_seen AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS first_seen`;
 
 // IDX_alert_notifications_created. $1 the start of the window.
@@ -133,6 +133,8 @@ export class PostgresAlertNotificationRepository implements IAlertNotificationRe
         context: toNoticeContext(r.context),
         severity: r.severity as AlertSeverity,
         ruleId: r.rule_id,
+        ruleName: r.rule_name,
+        groupKey: r.group_key,
         ruleLevel: r.rule_level,
         ruleDescription: r.rule_description,
         agentId: r.agent_id,

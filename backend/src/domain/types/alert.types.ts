@@ -1,4 +1,5 @@
 import type { AlertSeverity } from '../enums/AlertSeverity.ts';
+import type { AlertSource } from '../enums/AlertSource.ts';
 
 import type { ALERT_LIFECYCLE_EVENTS } from '../constants/alerts.ts';
 import { AlertStatus } from '../enums/AlertStatus.ts';
@@ -9,6 +10,12 @@ export type AlertLifecycleEvent = (typeof ALERT_LIFECYCLE_EVENTS)[number];
 
 // What a notification announces.
 export type AlertNotificationEvent = 'created' | AlertLifecycleEvent;
+
+// What a repeat of an announced alert is recognised by: the rule on an agent for Wazuh, the rule and
+// what it grouped on for a SIEMple rule.
+export type AlertCooldownKey =
+  | { source: AlertSource.WAZUH; ruleId: string; agentId: string }
+  | { source: AlertSource.RULE; ruleRef: string; groupKey: string };
 
 export interface IAlertSettings {
   minLevel: number;

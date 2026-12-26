@@ -3,13 +3,13 @@ import { describe, expect, it } from 'vitest';
 import { parseAlertLine, MAX_LINE_BYTES } from '../../src/ingest/alert-parser.ts';
 
 // The checkout may turn the fixture's line endings into CRLF.
-const fixtureLines = readFileSync(
-  new URL('../fixtures/wazuh-alerts/linux.jsonl', import.meta.url),
-  'utf8',
-)
-  .split('\n')
-  .map((l) => l.replace(/\r$/, ''))
-  .filter(Boolean);
+const linesOf = (file: string): string[] =>
+  readFileSync(new URL(`../fixtures/wazuh-alerts/${file}`, import.meta.url), 'utf8')
+    .split('\n')
+    .map((l) => l.replace(/\r$/, ''))
+    .filter(Boolean);
+
+const fixtureLines = linesOf('linux.jsonl');
 
 const byRule = (ruleId: string) => {
   const line = fixtureLines.find(
@@ -76,6 +76,25 @@ describe('parseAlertLine on real alerts', () => {
   });
 });
 
+describe('parseAlertLine on real Windows logon failures (4625)', () => {
+  const [loopback, noAddress] = linesOf('windows.jsonl').map(parseOk);
+
+  it('reads the source IP and users of a failure at the screen', () => {
+    expect(loopback).toMatchObject({
+      ruleId: '60122',
+      location: 'EventChannel',
+      srcIp: '127.0.0.1',
+      srcUser: 'WIN-LAB01$',
+      dstUser: 'WIN-LAB01',
+    });
+  });
+
+  it('stores no source IP when Windows gave none', () => {
+    expect(noAddress).toMatchObject({ ruleId: '60122', srcIp: null, dstUser: 'WIN-LAB01' });
+    expect(noAddress?.event).not.toHaveProperty('data.win.eventdata.ipAddress');
+  });
+});
+
 describe('parseAlertLine on bad input', () => {
   it('rejects lines that are not alerts', () => {
     expect(parseAlertLine('{"timestamp":').ok).toBe(false);
@@ -130,5 +149,45 @@ describe('parseAlertLine on bad input', () => {
     const a = base();
     (a.agent as Record<string, unknown>).name = 'n'.repeat(300);
     expect(parseOk(JSON.stringify(a)).agentName).toHaveLength(255);
+  });
+});
+
+describe('parseAlertLine on Windows event fields', () => {
+  const withData = (data: unknown) => parseOk(JSON.stringify({ ...base(), data }));
+  const windows = (eventdata: unknown) => withData({ win: { eventdata } });
+
+  it('reads the source IP and both users from eventdata', () => {
+    expect(
+      windows({ ipAddress: '10.0.0.5', subjectUserName: 'HOST$', targetUserName: 'alice' }),
+    ).toMatchObject({ srcIp: '10.0.0.5', srcUser: 'HOST$', dstUser: 'alice' });
+  });
+
+  it.each(['-', ' - ', ''])('treats %j as missing', (value) => {
+    expect(
+      windows({ ipAddress: value, subjectUserName: value, targetUserName: value }),
+    ).toMatchObject({ srcIp: null, srcUser: null, dstUser: null });
+  });
+
+  it('stores an IPv4 address mapped into IPv6 as IPv4', () => {
+    expect(windows({ ipAddress: '::ffff:10.0.0.5' }).srcIp).toBe('10.0.0.5');
+    expect(windows({ ipAddress: '::1' }).srcIp).toBe('::1');
+  });
+
+  it("prefers the decoder's own fields", () => {
+    const row = withData({
+      srcip: '192.0.2.1',
+      srcuser: 'bob',
+      win: { eventdata: { ipAddress: '10.0.0.5', subjectUserName: 'HOST$' } },
+    });
+    expect(row).toMatchObject({ srcIp: '192.0.2.1', srcUser: 'bob' });
+  });
+
+  it('keeps the other fields when the Windows block is malformed', () => {
+    expect(withData({ srcip: '192.0.2.1', win: 'x' }).srcIp).toBe('192.0.2.1');
+    expect(withData({ srcip: '192.0.2.1', win: { system: {} } }).srcIp).toBe('192.0.2.1');
+    expect(windows({ ipAddress: 7, targetUserName: 'alice' })).toMatchObject({
+      srcIp: null,
+      dstUser: 'alice',
+    });
   });
 });

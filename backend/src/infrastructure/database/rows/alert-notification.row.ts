@@ -8,7 +8,9 @@ export interface IDueRow {
   alert_id: string;
   severity: string;
   rule_id: string;
-  rule_level: number;
+  rule_name: string | null;
+  group_key: string | null;
+  rule_level: number | null;
   rule_description: string | null;
   agent_id: string | null;
   agent_name: string | null;

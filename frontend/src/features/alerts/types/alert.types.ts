@@ -10,16 +10,20 @@ export interface IAlert {
   rule: {
     id: string;
     ref: string | null;
-    level: number;
+    // A SIEMple rule has a name and no level; a Wazuh rule the reverse.
+    name: string | null;
+    level: number | null;
     description: string | null;
     mitre: string[];
   };
   severity: Severity;
   agent: { id: string | null; name: string | null };
+  // What a SIEMple rule grouped on, e.g. a source IP.
+  groupKey: string | null;
   count: number;
   firstSeen: string;
   lastSeen: string;
-  lastEvent: { id: string; time: string };
+  lastEvent: { id: string; time: string } | null;
   status: AlertStatus;
   assignee: { id: string; name: string } | null;
   escalated: boolean;

@@ -14,16 +14,20 @@ export interface IAlertDto {
   rule: {
     id: string;
     ref: string | null;
-    level: number;
+    // The name of a SIEMple rule; null for a Wazuh rule, which has a level instead.
+    name: string | null;
+    level: number | null;
     description: string | null;
     mitre: string[];
   };
   severity: string;
   agent: { id: string | null; name: string | null };
+  // What a SIEMple rule grouped on, e.g. a source IP.
+  groupKey: string | null;
   count: number;
   firstSeen: string;
   lastSeen: string;
-  lastEvent: { id: string; time: string };
+  lastEvent: { id: string; time: string } | null;
   status: string;
   assignee: { id: string; name: string } | null;
   escalated: boolean;
@@ -46,16 +50,21 @@ export const toAlertDto = (a: IAlert): IAlertDto => ({
   rule: {
     id: a.ruleId,
     ref: a.ruleRef,
+    name: a.ruleName,
     level: a.ruleLevel,
     description: a.ruleDescription,
     mitre: a.mitreIds,
   },
   severity: a.severity,
   agent: { id: a.agentId, name: a.agentName },
+  groupKey: a.groupKey,
   count: a.count,
   firstSeen: a.firstSeen,
   lastSeen: a.lastSeen,
-  lastEvent: { id: a.lastEventId, time: a.lastEventTime },
+  lastEvent:
+    a.lastEventId !== null && a.lastEventTime !== null
+      ? { id: a.lastEventId, time: a.lastEventTime }
+      : null,
   status: a.status,
   assignee: a.assignee,
   escalated: a.escalated,

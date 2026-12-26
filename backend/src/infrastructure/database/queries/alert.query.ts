@@ -8,8 +8,8 @@ const utcText = (column: string) =>
   `to_char(${column} AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')`;
 
 export const ALERT_COLUMNS = `
-  a.id, a.source, a.rule_id, a.rule_ref, a.rule_level, a.rule_description, a.severity,
-  a.agent_id, a.agent_name, a.mitre_ids, a.count,
+  a.id, a.source, a.rule_id, a.rule_ref, a.rule_name, a.group_key, a.rule_level, a.rule_description,
+  a.severity,  a.agent_id, a.agent_name, a.mitre_ids, a.count,
   ${utcText('a.first_seen')} AS first_seen, ${utcText('a.last_seen')} AS last_seen,
   a.last_event_id::text AS last_event_id, ${utcText('a.last_event_time')} AS last_event_time,
   a.status, a.assignee_id, COALESCE(u.username, u.email) AS assignee_name, a.escalated,
