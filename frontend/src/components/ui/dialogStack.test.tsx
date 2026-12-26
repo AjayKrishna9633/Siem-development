@@ -58,6 +58,15 @@ describe('dialogs on top of each other', () => {
     expect(onDrawerClose).toHaveBeenCalledTimes(1);
   });
 
+  it('puts the focus back where it was when the dialog closes', async () => {
+    render(<Screen onDrawerClose={() => undefined} />);
+    const opener = screen.getByRole('button', { name: 'Archive' });
+    await userEvent.click(opener);
+    expect(screen.getByRole('button', { name: 'Cancel' })).toHaveFocus();
+    await userEvent.keyboard('{Escape}');
+    expect(opener).toHaveFocus();
+  });
+
   it('keeps the order when the drawer renders again behind the dialog', async () => {
     render(<Screen onDrawerClose={() => undefined} />);
     await userEvent.click(screen.getByRole('button', { name: 'Archive' }));

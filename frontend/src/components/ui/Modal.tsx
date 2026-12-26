@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import { cn } from '@/lib/cn.ts';
@@ -23,6 +23,15 @@ export const Modal: React.FC<IModalProps> = ({
   icon,
   size = 'md',
 }) => {
+  // Read while rendering: an autoFocus inside has moved the focus by the time effects run.
+  const [opener] = useState(() => document.activeElement);
+  useEffect(
+    () => () => {
+      if (opener instanceof HTMLElement) opener.focus();
+    },
+    [opener],
+  );
+
   useDialogLayer((e) => {
     if (e.key === 'Escape') onClose();
   });
