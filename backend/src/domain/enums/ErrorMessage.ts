@@ -110,4 +110,13 @@ export enum ErrorMessage {
   ALERT_TELEGRAM_INCOMPLETE = 'Telegram needs a bot token and a chat id, or turn Telegram notifications off',
   TOO_MANY_ALERT_SETTINGS_SAVES = 'Too many saves. Wait a minute and try again',
   TOO_MANY_ALERT_NOTIFICATION_TESTS = 'Too many test notifications. Wait 15 minutes and try again',
+  RULE_NOT_FOUND = 'This detection rule does not exist',
+  RULE_CHANGED_ELSEWHERE = 'Someone else changed this rule since you opened it. Reload it to see their change, then try again',
+  RULE_NAME_TAKEN = 'Another rule already has this name',
+  RULE_BUILTIN_LOCKED = 'Only the count, window and severity of a built-in rule can be changed, and it cannot be archived. Turn it off instead',
+  RULE_FIELDS_FIXED = 'The type, source and grouping of a rule cannot change once it exists. Archive it and create a new one',
+  RULE_ARCHIVED = 'This rule is archived and can no longer be changed',
+  RULE_LIMIT = 'There are already 100 rules. Archive one before adding another',
+  TOO_MANY_RULE_REQUESTS = 'Too many rule requests. Wait a minute and try again',
+  TOO_MANY_RULE_CHANGES = 'Too many rule changes. Wait a minute and try again',
 }

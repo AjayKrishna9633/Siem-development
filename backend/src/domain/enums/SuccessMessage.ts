@@ -70,4 +70,11 @@ export enum SuccessMessage {
   TELEGRAM_TOKEN_CHECKED = 'Telegram token check finished',
   ALERT_NOTIFICATIONS_RESENT = 'Missed alerts queued',
   ALERT_DELIVERY_STATUS_FETCHED = 'Alert delivery status retrieved successfully',
+  RULES_FETCHED = 'Detection rules retrieved successfully',
+  RULE_FETCHED = 'Detection rule retrieved successfully',
+  RULE_CREATED = 'Detection rule created',
+  RULE_SAVED = 'Detection rule saved',
+  RULE_ENABLED = 'Detection rule turned on',
+  RULE_DISABLED = 'Detection rule turned off',
+  RULE_ARCHIVED = 'Detection rule archived',
 }

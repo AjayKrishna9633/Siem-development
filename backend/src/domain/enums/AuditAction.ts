@@ -49,6 +49,11 @@ export enum AuditAction {
   ALERT_TELEGRAM_CHAT_LOOKUP = 'alert.settings.telegram_chat_lookup',
   ALERT_TELEGRAM_TOKEN_CHECK = 'alert.settings.telegram_token_check',
   ALERT_NOTIFICATIONS_RESENT = 'alert.settings.notifications_resent',
+  RULE_CREATED = 'rule.created',
+  RULE_UPDATED = 'rule.updated',
+  RULE_ENABLED = 'rule.enabled',
+  RULE_DISABLED = 'rule.disabled',
+  RULE_ARCHIVED = 'rule.archived',
 }
 
 export enum AuditTargetType {
@@ -58,4 +63,5 @@ export enum AuditTargetType {
   AGENT_GROUP = 'agent_group',
   ALERT = 'alert',
   ALERT_SETTINGS = 'alert_settings',
+  DETECTION_RULE = 'detection_rule',
 }

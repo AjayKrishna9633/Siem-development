@@ -134,6 +134,7 @@ describe('a rule as written', () => {
     [{ name: ' ' }, 'name'],
     [{ name: 'x'.repeat(121) }, 'name'],
     [{ description: 'x'.repeat(501) }, 'description'],
+    [{ description: 'a\0b' }, 'name'],
     [{ type: 'sequence', thresholdCount: 5 }, 'type'],
     [{ source: 'syslog' }, 'source'],
     [{ severity: 'urgent' }, 'severity'],

@@ -29,3 +29,18 @@ export interface IRuleOpenAlertRow {
   first_seen: string;
   last_seen: string;
 }
+
+export interface IDetectionRuleRow extends ILockedRuleRow {
+  enabled: boolean;
+  builtin: boolean;
+  archived_at: Date | null;
+  version: number;
+  last_fired_at: Date | null;
+  recent_alerts: number;
+  created_by: string | null;
+  created_by_name: string | null;
+  updated_by: string | null;
+  updated_by_name: string | null;
+  created_at: Date;
+  updated_at: Date;
+}

@@ -5,6 +5,8 @@ import type { IRuleField } from '../types/detection-rule.types.ts';
 import { MITRE_TECHNIQUE_ID, WAZUH_AGENT_ID, WAZUH_RULE_GROUP, WAZUH_RULE_ID } from './events.ts';
 
 export const RULE_LIMITS = {
+  // Not archived. Every enabled one runs queries every few seconds.
+  RULES: 100,
   NAME: 120,
   DESCRIPTION: 500,
   CONDITIONS: 5,
@@ -34,6 +36,8 @@ export const RULE_ENGINE = {
 const { EQUALS, IN, NOT_IN, CONTAINS, GTE, LTE, STARTS_WITH } = RuleOperator;
 const TEXT = [EQUALS, IN, NOT_IN] as const;
 
+// Values are compared exactly. So mitre_ids contains T1110 doesn't match an event tagged T1110.001,
+// as Wazuh tags its sshd rules.
 export const RULE_FIELDS: Readonly<Record<RuleSource, ReadonlyMap<string, IRuleField>>> = {
   [RuleSource.EVENTS]: new Map<string, IRuleField>([
     ['rule_id', { kind: 'text', operators: TEXT, pattern: WAZUH_RULE_ID }],

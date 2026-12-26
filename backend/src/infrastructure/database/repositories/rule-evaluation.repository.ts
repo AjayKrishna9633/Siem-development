@@ -2,19 +2,10 @@ import { injectable, inject } from 'inversify';
 import type { DataSource } from 'typeorm';
 import TYPES from '../../../domain/constants/types.ts';
 import { RULE_ENGINE } from '../../../domain/constants/detection-rules.ts';
-import type { AlertSeverity } from '../../../domain/enums/AlertSeverity.ts';
-import {
-  RuleSource,
-  type RuleGroupBy,
-  type RuleType,
-} from '../../../domain/enums/DetectionRule.ts';
+import { RuleSource } from '../../../domain/enums/DetectionRule.ts';
 import { microsOf, microsText } from '../../../domain/policies/micro-time.policy.ts';
 import { byTime } from '../../../domain/policies/rule-grouping.policy.ts';
-import type {
-  IHitSpan,
-  IRuleCondition,
-  IRuleHit,
-} from '../../../domain/types/detection-rule.types.ts';
+import type { IHitSpan, IRuleHit } from '../../../domain/types/detection-rule.types.ts';
 import type {
   IRuleBatch,
   IRuleEvaluationRepository,
@@ -34,23 +25,8 @@ import {
   type IRuleQuery,
 } from '../queries/rule-evaluation.query.ts';
 import type { ILockedRuleRow, IRuleHitRow, IRuleOpenAlertRow } from '../rows/detection-rule.row.ts';
+import { toLockedRule } from '../mappers/detection-rule.mapper.ts';
 import { PostgresNewAlertNotificationQueue } from './alert-notification-queue.ts';
-
-const toRule = (r: ILockedRuleRow): ILockedRule => ({
-  id: r.id,
-  name: r.name,
-  description: r.description,
-  type: r.type as RuleType,
-  source: r.source as RuleSource,
-  // Checked by buildRuleWhere before use.
-  conditions: r.conditions as IRuleCondition[],
-  groupBy: r.group_by as RuleGroupBy,
-  thresholdCount: r.threshold_count,
-  windowMinutes: r.window_minutes,
-  severity: r.severity as AlertSeverity,
-  mitreIds: r.mitre_ids,
-  lastError: r.last_error,
-});
 
 const toHit = (r: IRuleHitRow): IRuleHit => ({
   id: r.id,
@@ -81,7 +57,7 @@ class PostgresRuleBatch extends PostgresNewAlertNotificationQueue implements IRu
           FOR UPDATE`,
       [ruleId],
     );
-    return row ? toRule(row) : null;
+    return row ? toLockedRule(row) : null;
   }
 
   async nextRange(rule: IStoredRule): Promise<{ range: RuleRange; more: boolean } | null> {

@@ -113,6 +113,18 @@ import { SyncPendingAgentsUseCase } from '../../application/use-cases/agents/syn
 import { ReissueEnrollmentLinkUseCase } from '../../application/use-cases/agents/reissue-enrollment-link.usecase.ts';
 import { PendingAgentSyncJob } from '../jobs/pending-agent-sync.job.ts';
 import { AlertCreationJob } from '../jobs/alert-creation.job.ts';
+import { TypeOrmDetectionRuleRepository } from '../database/repositories/detection-rule.repository.ts';
+import {
+  GetDetectionRuleUseCase,
+  ListDetectionRulesUseCase,
+} from '../../application/use-cases/detection-rules/detection-rule-queries.usecases.ts';
+import {
+  ArchiveDetectionRuleUseCase,
+  CreateDetectionRuleUseCase,
+  SetDetectionRuleEnabledUseCase,
+  UpdateDetectionRuleUseCase,
+} from '../../application/use-cases/detection-rules/detection-rule-changes.usecases.ts';
+import { DetectionRulesController } from '../../presentation/controllers/detection-rules.controller.ts';
 import { DetectionRulesJob } from '../jobs/detection-rules.job.ts';
 import { PostgresRuleEvaluationRepository } from '../database/repositories/rule-evaluation.repository.ts';
 import { ProcessDetectionRulesUseCase } from '../../application/use-cases/detection-rules/process-detection-rules.usecase.ts';
@@ -398,6 +410,14 @@ container.bind(TYPES.ProcessAlertEventsUseCase).to(ProcessAlertEventsUseCase);
 container.bind(TYPES.AlertCreationJob).to(AlertCreationJob).inSingletonScope();
 container.bind(TYPES.RuleEvaluationRepository).to(PostgresRuleEvaluationRepository);
 container.bind(TYPES.ProcessDetectionRulesUseCase).to(ProcessDetectionRulesUseCase);
+container.bind(TYPES.DetectionRuleRepository).to(TypeOrmDetectionRuleRepository);
+container.bind(TYPES.ListDetectionRulesUseCase).to(ListDetectionRulesUseCase);
+container.bind(TYPES.GetDetectionRuleUseCase).to(GetDetectionRuleUseCase);
+container.bind(TYPES.CreateDetectionRuleUseCase).to(CreateDetectionRuleUseCase);
+container.bind(TYPES.UpdateDetectionRuleUseCase).to(UpdateDetectionRuleUseCase);
+container.bind(TYPES.SetDetectionRuleEnabledUseCase).to(SetDetectionRuleEnabledUseCase);
+container.bind(TYPES.ArchiveDetectionRuleUseCase).to(ArchiveDetectionRuleUseCase);
+container.bind(TYPES.DetectionRulesController).to(DetectionRulesController);
 container.bind(TYPES.DetectionRulesJob).to(DetectionRulesJob).inSingletonScope();
 container.bind(TYPES.AlertRepository).to(PostgresAlertRepository);
 container.bind(TYPES.ListAlertsUseCase).to(ListAlertsUseCase);
@@ -509,6 +529,9 @@ export const agentsController = container.get<AgentsController>(TYPES.AgentsCont
 export const pendingAgentSyncJob = container.get<PendingAgentSyncJob>(TYPES.PendingAgentSyncJob);
 export const alertCreationJob = container.get<AlertCreationJob>(TYPES.AlertCreationJob);
 export const detectionRulesJob = container.get<DetectionRulesJob>(TYPES.DetectionRulesJob);
+export const detectionRulesController = container.get<DetectionRulesController>(
+  TYPES.DetectionRulesController,
+);
 export const alertsController = container.get<AlertsController>(TYPES.AlertsController);
 export const alertSettingsController = container.get<AlertSettingsController>(
   TYPES.AlertSettingsController,
@@ -562,6 +585,7 @@ export const di = {
   agentScaController,
   fimSettingsController,
   alertsController,
+  detectionRulesController,
   alertSettingsController,
   setupController,
   authMiddleware,

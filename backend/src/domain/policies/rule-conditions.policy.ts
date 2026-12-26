@@ -12,10 +12,12 @@ import type {
 const isWithin = (value: unknown, min: number, max: number): boolean =>
   typeof value === 'number' && Number.isInteger(value) && value >= min && value <= max;
 
+// Postgres can't store it in text.
+const hasNull = (text: string): boolean => text.includes('\0');
+
 const textProblem = (field: IRuleField, value: unknown): string | null => {
   if (typeof value !== 'string' || value.trim() === '') return 'Enter a value';
-  // Postgres can't store it in text.
-  if (value.includes('\0')) return 'The value has a character that is not allowed';
+  if (hasNull(value)) return 'The value has a character that is not allowed';
   if (value.length > RULE_LIMITS.VALUE_LENGTH) {
     return `Use at most ${RULE_LIMITS.VALUE_LENGTH} characters`;
   }
@@ -92,6 +94,9 @@ export const ruleProblems = (rule: IRuleDefinition): IRuleProblem[] => {
       path: ['description'],
       message: `Use at most ${RULE_LIMITS.DESCRIPTION} characters`,
     });
+  }
+  if (hasNull(name) || hasNull(rule.description ?? '')) {
+    problems.push({ path: ['name'], message: 'The text has a character that is not allowed' });
   }
   if (!Object.values(RuleType).includes(rule.type)) {
     problems.push({ path: ['type'], message: 'Choose match or threshold' });
