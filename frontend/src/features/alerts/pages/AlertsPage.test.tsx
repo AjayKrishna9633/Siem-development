@@ -57,6 +57,36 @@ const signInAs = (permissions: Permission[]) =>
 
 afterEach(() => useAuthStore.setState({ user: null, isAuthenticated: false }));
 
+const RULE_ID = '00000000-0000-4000-8000-000000000042';
+
+const makeRuleAlert = (patch: Partial<IAlert> = {}): IAlert =>
+  makeAlert({
+    source: 'rule',
+    rule: {
+      id: RULE_ID,
+      ref: RULE_ID,
+      name: 'SSH password guessing',
+      level: null,
+      description: null,
+      mitre: ['T1110'],
+    },
+    agent: { id: null, name: null },
+    groupKey: '203.0.113.7',
+    lastEvent: null,
+    ...patch,
+  });
+
+const mockRule = (source: 'events' | 'audit') => {
+  const requested: string[] = [];
+  server.use(
+    http.get('*/api/rules/:id', ({ params }) => {
+      requested.push(String(params.id));
+      return ok({ id: params.id, source, version: 0 });
+    }),
+  );
+  return requested;
+};
+
 const mockApi = (alert: IAlert = makeAlert()) => {
   const state = { alert, lists: [] as URLSearchParams[], writes: [] as unknown[] };
   server.use(
@@ -114,23 +144,8 @@ describe('AlertsPage', () => {
 
   it("shows a SIEMple rule's alert by name, without a level, agent or rule id", async () => {
     signInAs(T1);
-    const ruleId = '00000000-0000-4000-8000-000000000042';
-    mockApi(
-      makeAlert({
-        source: 'rule',
-        rule: {
-          id: ruleId,
-          ref: ruleId,
-          name: 'SSH password guessing',
-          level: null,
-          description: null,
-          mitre: ['T1110'],
-        },
-        agent: { id: null, name: null },
-        groupKey: '203.0.113.7',
-        lastEvent: null,
-      }),
-    );
+    mockApi(makeRuleAlert());
+    mockRule('events');
     renderPage(`/alerts?alert=${ID}`);
 
     const drawer = await screen.findByRole('dialog');
@@ -141,8 +156,78 @@ describe('AlertsPage', () => {
     await waitFor(() => expect(table).toHaveTextContent('SSH password guessing'));
     expect(table).toHaveTextContent('203.0.113.7');
     expect(screen.queryByTitle('Wazuh rule level')).not.toBeInTheDocument();
-    expect(document.body).not.toHaveTextContent(ruleId);
+    expect(document.body).not.toHaveTextContent(RULE_ID);
     expect(drawer).not.toHaveTextContent(/level/);
+    expect(await within(drawer).findByText('No linked events.')).toBeInTheDocument();
+  });
+
+  it('links a SIEMple alert to its rule, and leaves a Wazuh rule as plain text', async () => {
+    signInAs(T1);
+    mockApi(makeRuleAlert());
+    mockRule('events');
+    const { unmount } = renderPage(`/alerts?alert=${ID}`);
+    const link = await screen.findByRole('link', { name: 'SSH password guessing' });
+    expect(link).toHaveAttribute('href', `/rules?rule=${RULE_ID}`);
+    unmount();
+
+    // Nothing asks for a rule here: an unmocked request would fail the test.
+    mockApi();
+    renderPage(`/alerts?alert=${ID}`);
+    const drawer = await screen.findByRole('dialog');
+    expect(await within(drawer).findByText('5712')).toBeInTheDocument();
+    expect(within(drawer).queryByRole('link', { name: '5712' })).not.toBeInTheDocument();
+  });
+
+  it('says how many audit entries an audit rule counted', async () => {
+    signInAs(T2);
+    mockApi(makeRuleAlert({ count: 5 }));
+    const requested = mockRule('audit');
+    renderPage(`/alerts?alert=${ID}`);
+    expect(await screen.findByText(/counts audit log entries/)).toHaveTextContent(
+      'there are no linked events: 5 entries counted.',
+    );
+    expect(requested).toEqual([RULE_ID]);
+    expect(screen.queryByText('No linked events.')).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /audit log/ })).not.toBeInTheDocument();
+  });
+
+  it('opens the audit log at the time of the alert for people who may read it', async () => {
+    signInAs([...T2, 'audit.view']);
+    mockApi(makeRuleAlert({ count: 1, lastSeen: '2026-12-12T09:00:00.000000Z' }));
+    mockRule('audit');
+    renderPage(`/alerts?alert=${ID}`);
+    const link = await screen.findByRole('link', { name: /audit log/ });
+    expect(screen.getByText(/1 entry counted/)).toBeInTheDocument();
+    const url = new URL(link.getAttribute('href') ?? '', 'http://siemple.test');
+    expect(url.pathname).toBe('/audit');
+    expect(Object.fromEntries(url.searchParams)).toEqual({
+      range: 'custom',
+      from: '2026-12-12T09:00:00.000Z',
+      to: '2026-12-12T09:00:01.000Z',
+    });
+  });
+
+  it('still shows the alert when its rule cannot be loaded', async () => {
+    signInAs(T1);
+    mockApi(makeRuleAlert());
+    server.use(http.get('*/api/rules/:id', () => new HttpResponse(null, { status: 500 })));
+    renderPage(`/alerts?alert=${ID}`);
+    expect(await screen.findByText('No linked events.')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'SSH password guessing' })).toBeInTheDocument();
+  });
+
+  it('shows the events of an event rule without asking for the rule', async () => {
+    signInAs(T1);
+    const alert = makeRuleAlert();
+    mockApi(alert);
+    const link = { id: '42', time: alert.lastSeen, expired: true, event: null };
+    server.use(
+      http.get(`*/api/alerts/${ID}`, () =>
+        ok({ alert, notes: [], events: { items: [link], nextCursor: null } }),
+      ),
+    );
+    renderPage(`/alerts?alert=${ID}`);
+    expect(await screen.findByText('Expired event 42')).toBeInTheDocument();
   });
 
   it('filters to the alerts assigned to me', async () => {

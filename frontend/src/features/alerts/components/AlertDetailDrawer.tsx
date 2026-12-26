@@ -10,8 +10,8 @@ import type { IAlert, IAlertDetail } from '../types/alert.types.ts';
 import { AlertStatusBadge, EscalatedBadge } from './AlertBadges.tsx';
 import { AlertActions } from './AlertActions.tsx';
 import { AlertNotes } from './AlertNotes.tsx';
-import { AlertEventsList } from './AlertEventsList.tsx';
 import { AlertHistory } from './AlertHistory.tsx';
+import { LinkedEvents } from './LinkedEvents.tsx';
 import { alertTitle, ruleLabel } from '../utils/workflow.ts';
 
 interface IAlertDetailDrawerProps {
@@ -99,7 +99,16 @@ const AlertDetails: React.FC<{ detail: IAlertDetail; onChanged: () => void }> = 
           )}
         </Row>
         <Row label="Rule">
-          {alert.rule.name ?? <CodeChip>{alert.rule.id}</CodeChip>}
+          {alert.source === 'rule' && alert.rule.ref ? (
+            <Link
+              to={`/rules?rule=${alert.rule.ref}`}
+              className="text-ink hover:text-accent hover:underline"
+            >
+              {ruleLabel(alert)}
+            </Link>
+          ) : (
+            <CodeChip>{alert.rule.id}</CodeChip>
+          )}
           {alert.rule.level !== null && (
             <span className="ml-2 text-xs text-muted">level {alert.rule.level}</span>
           )}
@@ -154,7 +163,7 @@ const AlertDetails: React.FC<{ detail: IAlertDetail; onChanged: () => void }> = 
       </Section>
 
       <Section title="Linked events">
-        <AlertEventsList key={`${alert.id}:${alert.count}`} alertId={alert.id} first={events} />
+        <LinkedEvents alert={alert} first={events} />
       </Section>
 
       <Section title="History">

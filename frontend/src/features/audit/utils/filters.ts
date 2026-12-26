@@ -59,6 +59,15 @@ export const filtersToParams = (filters: IAuditFilters): URLSearchParams => {
   return params;
 };
 
+// The page showing what happened between two moments, both included. Times are stored to the
+// microsecond and a Date cuts that off, so the end is moved past the last entry. That also keeps a
+// single moment a valid range.
+export const auditRangePath = (first: string, last: string): string => {
+  const to = new Date(new Date(last).getTime() + 1000).toISOString();
+  const params = filtersToParams({ range: 'custom', from: new Date(first).toISOString(), to });
+  return `/audit?${params.toString()}`;
+};
+
 export const toQuery = (filters: IAuditFilters, now: Date): IAuditQuery => {
   const range =
     filters.range === 'custom'

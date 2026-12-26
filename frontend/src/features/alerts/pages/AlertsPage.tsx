@@ -69,7 +69,7 @@ export const AlertsPage: React.FC = () => {
       <PageHeader
         crumbs={[{ label: 'Alerts' }]}
         title="Alerts"
-        description="Events at or above the alert threshold, grouped by rule and agent. Triage, assign and close them here."
+        description="Raised by Wazuh events at or above the alert threshold, and by SIEMple's detection rules. Triage, assign and close them here."
       />
 
       {can(user, 'settings.manage') && <DeliveryHealthBanner />}
