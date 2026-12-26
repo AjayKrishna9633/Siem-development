@@ -15,6 +15,7 @@ import { AddAgentPage, AgentDetailPage, AgentsPage } from '@/features/agents';
 import { EventsPage } from '@/features/events';
 import { AlertsPage } from '@/features/alerts';
 import { FimPage } from '@/features/fim';
+import { RulesPage } from '@/features/rules';
 import { AlertSettingsPage } from '@/features/alert-settings';
 import { EmailSettingsPage } from '@/features/email-settings';
 import { FimSettingsPage } from '@/features/fim-settings';
@@ -96,6 +97,14 @@ export const AppRoutes: React.FC = () => (
         element={
           <ProtectedRoute permission="alerts.view">
             <FimPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/rules"
+        element={
+          <ProtectedRoute permission="alerts.view">
+            <RulesPage />
           </ProtectedRoute>
         }
       />

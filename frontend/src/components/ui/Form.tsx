@@ -121,9 +121,19 @@ interface IToggleProps {
   onChange: (checked: boolean) => void;
   label?: React.ReactNode;
   className?: string;
+  disabled?: boolean;
+  // Names the switch where there is no visible label, as in a table.
+  'aria-label'?: string;
 }
 
-export const Toggle: React.FC<IToggleProps> = ({ checked, onChange, label, className }) => (
+export const Toggle: React.FC<IToggleProps> = ({
+  checked,
+  onChange,
+  label,
+  className,
+  disabled,
+  'aria-label': ariaLabel,
+}) => (
   <label
     className={cn('flex cursor-pointer items-center justify-between gap-3 select-none', className)}
   >
@@ -132,9 +142,11 @@ export const Toggle: React.FC<IToggleProps> = ({ checked, onChange, label, class
       type="button"
       role="switch"
       aria-checked={checked}
+      aria-label={ariaLabel}
+      disabled={disabled}
       onClick={() => onChange(!checked)}
       className={cn(
-        'relative h-4 w-7 shrink-0 rounded-full transition-colors',
+        'relative h-4 w-7 shrink-0 rounded-full transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-60',
         checked ? 'bg-accent' : 'bg-line-strong',
       )}
     >

@@ -372,6 +372,38 @@ You need a connected Linux agent with SSH (or a Windows agent with RDP), a Teleg
 
   _Expected:_ the alert still appears at once. The API log has "Alert notification not delivered" with the alert id and channel, never the token; it gives up after about 20 minutes.
 
+## 16. Detection rules
+
+You need a connected Linux agent with SSH and a real account on it, and a Tier 1, a Tier 2 and an admin account in SIEMple. Rule alerts are high, so they are announced on the channels that are on; turn those off in **Settings → Alerts** first if nobody should get messages.
+
+- [ ] **Slow SSH guessing.** From another machine, enter one wrong password for the real account every two minutes, five times: `ssh -o NumberOfPasswordPrompts=1 -o PubkeyAuthentication=no <user>@<agent-ip>`.
+
+  _Expected:_ within about 15 seconds of the fifth try, **Alerts** has one high alert, _SSH password guessing_, matched on the other machine's address, with five linked events (ten if the agent reads both `journald` and `auth.log`). Wazuh's own brute-force rules (5712, 5763) don't fire at this speed. With a made-up user name it takes three tries, because each one is logged twice.
+
+- [ ] **New user.** On the agent: `sudo useradd demo1`, then `sudo userdel demo1`.
+
+  _Expected:_ one high alert, _User account created or enabled_, matched on the agent's ID.
+
+- [ ] **SIEMple login guessing.** On the SIEMple sign-in page, use an email that has no account and enter a wrong password five times within five minutes.
+
+  _Expected:_ 10 to 20 seconds later there is one high alert, _SIEMple login guessing_, matched on your address, that says how many audit log entries were counted. The admin also gets **Open the audit log for that time**, which shows the five failures. Tier 1 and Tier 2 see only the count. On Docker Desktop the address is Docker's gateway.
+
+- [ ] **Make a rule.** As Tier 2, open **Detection rules → New rule**: _Wazuh rule is 5402_, every match, grouped by agent, one MITRE technique. Read the sentence at the end, create the rule and turn it on. Then run `sudo ls` on the agent.
+
+  _Expected:_ the rule is off until you turn it on, and raises an alert within about 15 seconds. As Tier 1, the page shows the rule without **New rule**, switches or buttons.
+
+- [ ] **Two people, one rule.** Open the rule's form in two browsers. Save a new severity in the first, then a new description in the second.
+
+  _Expected:_ the second is told who changed the rule and what, keeps its text, and can't save until it loads the newer version. Do it again, but turn the rule off and on in the first: the second is told the settings are the same as before.
+
+- [ ] **Built-in rule.** Edit _SSH password guessing_.
+
+  _Expected:_ only the count, the window and the severity can be changed; the rest is shown with the reason. There is no **Archive**.
+
+- [ ] **Archive.** Archive your own rule, then open its alert and click the rule's name.
+
+  _Expected:_ the dialog says it can't be undone. The alert is still open, and its link shows the rule as archived, with no buttons. **Audit Log** has every change to the rule.
+
 ## When you're done
 
 To uninstall the lab agents again: Settings → Apps → **Wazuh Agent** → Uninstall. Revoke any links still under **Pending links**.

@@ -174,6 +174,8 @@ export class ArchiveDetectionRuleUseCase implements IArchiveDetectionRuleUseCase
       (before) => {
         assertChangeable(before, version);
         if (before.builtin) throw ruleError('RULE_BUILTIN_LOCKED');
+        // Archiving is for good, so only someone who could write the rule again may do it.
+        assertMayWrite(actor, before.source);
         return { kind: 'archive' };
       },
       (before, after) =>
