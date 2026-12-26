@@ -81,3 +81,14 @@ export const thresholdAlerts = (
     alerts.push(alert);
   }
 };
+
+// The stretches of time within a window of any hit, overlapping ones merged.
+export const mergedSpans = (hits: readonly IRuleHit[], window: number): IHitSpan[] => {
+  const spans: IHitSpan[] = [];
+  for (const { at } of [...hits].sort(byTime)) {
+    const last = spans.at(-1);
+    if (last && at - window <= last.last) last.last = at + window;
+    else spans.push({ first: at - window, last: at + window });
+  }
+  return spans;
+};

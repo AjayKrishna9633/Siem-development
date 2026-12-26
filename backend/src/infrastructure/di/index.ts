@@ -113,6 +113,9 @@ import { SyncPendingAgentsUseCase } from '../../application/use-cases/agents/syn
 import { ReissueEnrollmentLinkUseCase } from '../../application/use-cases/agents/reissue-enrollment-link.usecase.ts';
 import { PendingAgentSyncJob } from '../jobs/pending-agent-sync.job.ts';
 import { AlertCreationJob } from '../jobs/alert-creation.job.ts';
+import { DetectionRulesJob } from '../jobs/detection-rules.job.ts';
+import { PostgresRuleEvaluationRepository } from '../database/repositories/rule-evaluation.repository.ts';
+import { ProcessDetectionRulesUseCase } from '../../application/use-cases/detection-rules/process-detection-rules.usecase.ts';
 import { PostgresAlertCreationRepository } from '../database/repositories/alert-creation.repository.ts';
 import { TypeOrmAlertSettingsRepository } from '../database/repositories/alert-settings.repository.ts';
 import { ProcessAlertEventsUseCase } from '../../application/use-cases/alerts/process-alert-events.usecase.ts';
@@ -393,6 +396,9 @@ container.bind(TYPES.AlertCreationRepository).to(PostgresAlertCreationRepository
 container.bind(TYPES.AlertSettingsRepository).to(TypeOrmAlertSettingsRepository);
 container.bind(TYPES.ProcessAlertEventsUseCase).to(ProcessAlertEventsUseCase);
 container.bind(TYPES.AlertCreationJob).to(AlertCreationJob).inSingletonScope();
+container.bind(TYPES.RuleEvaluationRepository).to(PostgresRuleEvaluationRepository);
+container.bind(TYPES.ProcessDetectionRulesUseCase).to(ProcessDetectionRulesUseCase);
+container.bind(TYPES.DetectionRulesJob).to(DetectionRulesJob).inSingletonScope();
 container.bind(TYPES.AlertRepository).to(PostgresAlertRepository);
 container.bind(TYPES.ListAlertsUseCase).to(ListAlertsUseCase);
 container.bind(TYPES.GetAlertSummaryUseCase).to(GetAlertSummaryUseCase);
@@ -502,6 +508,7 @@ export const healthController = container.get<HealthController>(TYPES.HealthCont
 export const agentsController = container.get<AgentsController>(TYPES.AgentsController);
 export const pendingAgentSyncJob = container.get<PendingAgentSyncJob>(TYPES.PendingAgentSyncJob);
 export const alertCreationJob = container.get<AlertCreationJob>(TYPES.AlertCreationJob);
+export const detectionRulesJob = container.get<DetectionRulesJob>(TYPES.DetectionRulesJob);
 export const alertsController = container.get<AlertsController>(TYPES.AlertsController);
 export const alertSettingsController = container.get<AlertSettingsController>(
   TYPES.AlertSettingsController,

@@ -7,6 +7,7 @@ import {
   mailTransports,
   pendingAgentSyncJob,
   alertCreationJob,
+  detectionRulesJob,
   alertNotificationJob,
   alertNotificationCleanupJob,
   channelHealthMonitorJob,
@@ -50,6 +51,8 @@ const server = app.listen(env.PORT, (err?: Error) => {
   pendingAgentSyncJob.start();
   // Turns new events at or above the alert threshold into alerts, grouping repeats.
   alertCreationJob.start();
+  // Raises alerts from SIEMple's own detection rules.
+  detectionRulesJob.start();
   // Sends queued alert notifications by email and Telegram, with retries.
   alertNotificationJob.start();
   // Removes sent and failed alert notifications older than ALERT_NOTIFICATION_RETENTION_DAYS.
@@ -77,6 +80,7 @@ const shutdown = async (signal: NodeJS.Signals) => {
 
   pendingAgentSyncJob.stop();
   alertCreationJob.stop();
+  detectionRulesJob.stop();
   alertNotificationJob.stop();
   alertNotificationCleanupJob.stop();
   channelHealthMonitorJob.stop();
