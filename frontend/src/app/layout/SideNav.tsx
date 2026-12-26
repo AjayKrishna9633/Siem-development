@@ -3,6 +3,7 @@ import { Link, NavLink } from 'react-router';
 import {
   FileDiff,
   MonitorSmartphone,
+  Radar,
   ScrollText,
   Settings,
   Users,
@@ -24,7 +25,10 @@ interface INavItem {
 // The modules. Alerts and Events sit in the header (TopNavBar), as in the Figma design.
 // Each group is separated by a divider in the rail.
 const GROUPS: INavItem[][] = [
-  [{ label: 'File integrity', to: '/fim', icon: FileDiff, permission: 'alerts.view' }],
+  [
+    { label: 'Detection rules', to: '/rules', icon: Radar, permission: 'alerts.view' },
+    { label: 'File integrity', to: '/fim', icon: FileDiff, permission: 'alerts.view' },
+  ],
   [
     { label: 'Agents', to: '/agents', icon: MonitorSmartphone, permission: 'agents.view' },
     { label: 'Users', to: '/users', icon: Users, permission: 'users.manage' },
