@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { AppDataSource } from '../../src/infrastructure/database/data-source.ts';
 import { closeDatabase, recreateDatabase } from '../helpers/database.ts';
+import { insertRule } from '../helpers/detection-rules.ts';
 
 const errorOf = async (run: () => Promise<unknown>): Promise<string> => {
   try {
@@ -110,6 +111,12 @@ describe('alert tables', () => {
     ).toMatch(/CHK_alert_settings_notify_severity/);
   });
 
+  it('refuses a rule alert whose rule does not exist', async () => {
+    expect(await errorOf(() => insertAlert(RULE_ALERT))).toMatch(/FK_alerts_rule_ref/);
+    await insertRule({ id: RULE_ALERT.rule_ref });
+    expect(await insertAlert(RULE_ALERT)).toMatch(/^[0-9a-f-]{36}$/);
+  });
+
   it('refuses alerts with an unknown status, severity or source, or a backwards span', async () => {
     expect(await errorOf(() => insertAlert({ status: 'closed' }))).toMatch(/CHK_alerts_status/);
     expect(await errorOf(() => insertAlert({ severity: 'urgent' }))).toMatch(/CHK_alerts_severity/);
@@ -124,7 +131,7 @@ describe('alert tables', () => {
     const id = await insertAlert({
       source: 'rule',
       rule_id: 'siemple-login-bruteforce',
-      rule_ref: '00000000-0000-4000-8000-000000000042',
+      rule_ref: RULE_ALERT.rule_ref,
       rule_name: 'SIEMple login guessing',
       group_key: '203.0.113.7',
       agent_id: null,
@@ -233,7 +240,12 @@ describe('alert tables', () => {
 
   // Last, since it leaves the tables without their rule alerts.
   it('refuses to go back while rule alerts exist, and restores the old schema without them', async () => {
-    await insertAlert(RULE_ALERT);
+    // The later migrations refuse too, so the rule alert is added once they are undone.
+    await AppDataSource.query(
+      `DELETE FROM alert_events WHERE alert_id IN (SELECT id FROM alerts WHERE source = 'rule')`,
+    );
+    await AppDataSource.query(`DELETE FROM alerts WHERE source = 'rule'`);
+    await AppDataSource.query('DELETE FROM detection_rules WHERE NOT builtin');
     const constraint = async () =>
       (
         await AppDataSource.query<unknown[]>(
@@ -247,6 +259,7 @@ describe('alert tables', () => {
     for (let i = 0; i < (row?.n ?? 0); i += 1)
       await AppDataSource.undoLastMigration({ transaction: 'each' });
 
+    await insertAlert(RULE_ALERT);
     const undo = () => AppDataSource.undoLastMigration({ transaction: 'each' });
     expect(await errorOf(undo)).toMatch(/Cannot undo PrepareRuleAlerts: \d+ alert\(s\) raised by/);
     expect(await constraint()).toBe(0);
