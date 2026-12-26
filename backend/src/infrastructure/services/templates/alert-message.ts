@@ -1,5 +1,4 @@
 import type { IAlertNotice } from '../../../application/types/use-case/alert-settings.types.ts';
-
 import { LIFECYCLE_PHRASES } from '../../../domain/constants/alerts.ts';
 import { AlertStatus } from '../../../domain/enums/AlertStatus.ts';
 import { MESSAGE_LAYOUT, SEVERITY_MARKERS } from '../../../domain/constants/message-layout.ts';

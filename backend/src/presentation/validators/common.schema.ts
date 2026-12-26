@@ -1,7 +1,6 @@
 import { z } from 'zod';
 import { PASSWORD_MAX_BYTES, PASSWORD_MIN_LENGTH } from '../../domain/constants/credentials.ts';
-
-export const LINK_TOKEN_PATTERN = /^[0-9a-f]{64}$/;
+import { LINK_TOKEN_PATTERN } from '../../domain/constants/security.ts';
 
 export const linkTokenField = z
   .string()

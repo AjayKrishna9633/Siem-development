@@ -1,13 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import {
-  AUDIT_CSV_HEADER,
-  auditCsvRow,
-  csvCell,
-  csvLine,
-} from '../../src/presentation/http/audit-csv.ts';
+import { auditCsvRow, csvCell, csvLine } from '../../src/presentation/http/audit-csv.ts';
 import type { IAuditLogEntry } from '../../src/application/types/use-case/audit.types.ts';
 import { AuditCategory } from '../../src/domain/enums/AuditCategory.ts';
 import { AuditOutcome } from '../../src/domain/enums/AuditOutcome.ts';
+import { AUDIT_CSV_HEADER } from '../../src/domain/constants/audit.ts';
 
 const entry = (overrides: Partial<IAuditLogEntry> = {}): IAuditLogEntry => ({
   id: 'id-1',

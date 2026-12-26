@@ -6,7 +6,6 @@ import { ApiResponse } from '../http/helpers/implementation/apiResponse.ts';
 import { HttpStatusCode } from '../../domain/enums/HttpStatusCode.ts';
 import { SuccessMessage } from '../../domain/enums/SuccessMessage.ts';
 import { toPasswordResetPreviewDto } from '../../application/dtos/password-reset/response/password-reset-response.dto.ts';
-import { LINK_TOKEN_PATTERN } from '../validators/common.schema.ts';
 import { AppError } from '../../domain/errors/AppError.ts';
 import { AppErrorCode } from '../../domain/enums/AppErrorCode.ts';
 import { ErrorMessage } from '../../domain/enums/ErrorMessage.ts';
@@ -15,6 +14,7 @@ import type {
   IRequestPasswordResetUseCase,
   IResetPasswordUseCase,
 } from '../../application/interfaces/use-cases/password-reset.interface.ts';
+import { LINK_TOKEN_PATTERN } from '../../domain/constants/security.ts';
 
 @injectable()
 export class PasswordResetController {

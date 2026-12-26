@@ -8,7 +8,7 @@ import type {
 } from '../../../application/interfaces/services/cache.service.interface.ts';
 import type { IInventoryPage } from '../../../domain/types/agent-inventory.types.ts';
 import type { IScaCheck, IScaPolicy } from '../../../domain/types/agent-sca.types.ts';
-import { INVENTORY_CACHE_TTL_SECONDS } from './cached-agent-inventory.ts';
+import { INVENTORY_CACHE_TTL_SECONDS } from './wazuh.constants.ts';
 
 // The same short cache as the inventory tabs. There is no scan marker: SCA has no "Scan now"
 // (Wazuh has no endpoint for it), so a page can only change when the agent finishes its own scan.

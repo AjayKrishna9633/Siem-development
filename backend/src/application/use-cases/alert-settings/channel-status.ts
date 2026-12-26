@@ -1,6 +1,5 @@
 import type { IAlertChannelCheckRepository } from '../../interfaces/repositories/alert-channel-check.repository.interface.ts';
 import type { IChannelDeliveryTotals } from '../../interfaces/repositories/alert-notification.repository.interface.ts';
-
 import type { AlertChannel, IAlertSettings } from '../../../domain/types/alert.types.ts';
 import { explainDeliveryError } from '../../../domain/policies/alert-delivery-error.policy.ts';
 import {

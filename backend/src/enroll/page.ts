@@ -1,8 +1,9 @@
 import { AgentArch, AgentOs } from '../domain/enums/AgentOs.ts';
-import { buildOneLiner, NO_TLS_PINNING } from '../shared/agent-install/one-liner.ts';
+import { buildOneLiner } from '../shared/agent-install/one-liner.ts';
 import { installScriptFileName } from '../shared/agent-install/install-script.ts';
 import type { IOneLinerTls } from '../shared/agent-install/agent-install.types.ts';
 import type { PageState } from './enroll.types.ts';
+import { NO_TLS_PINNING } from '../shared/agent-install/agent-install.constants.ts';
 
 export interface IPageInput {
   token: string;

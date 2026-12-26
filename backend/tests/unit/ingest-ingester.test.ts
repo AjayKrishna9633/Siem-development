@@ -14,7 +14,6 @@ import path from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { Ingester, type StepResult } from '../../src/ingest/ingester.ts';
-
 import type {
   ILogger,
   LogFields,

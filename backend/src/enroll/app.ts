@@ -16,12 +16,7 @@ import { EnrollmentStore } from './enrollment-store.ts';
 import { renderEnrollPage } from './page.ts';
 import type { IOneLinerTls } from '../shared/agent-install/agent-install.types.ts';
 import type { IEnrollLimits, IRateBudget, PageState } from './enroll.types.ts';
-
-export const DEFAULT_ENROLL_LIMITS: IEnrollLimits = {
-  status: { limit: 30, windowMs: 60_000 },
-  page: { limit: 120, windowMs: 5 * 60_000 },
-  script: { limit: 10, windowMs: 15 * 60_000 },
-};
+import { DEFAULT_ENROLL_LIMITS } from './enroll.constants.ts';
 
 export interface IEnrollAppDeps {
   db: DataSource;

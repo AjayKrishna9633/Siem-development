@@ -2,8 +2,7 @@ import { AgentOs } from '../../domain/enums/AgentOs.ts';
 import { quoteBash, quotePowerShell } from './shell-quote.ts';
 import { installScriptFileName } from './install-script.ts';
 import type { IOneLinerTls } from './agent-install.types.ts';
-
-export const NO_TLS_PINNING: IOneLinerTls = { curlArgs: [], powershellPrelude: [] };
+import { NO_TLS_PINNING } from './agent-install.constants.ts';
 
 // The copyable fallback: downloads the same one-time script, then runs it.
 export const buildOneLiner = (

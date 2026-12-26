@@ -66,3 +66,21 @@ export const AUDIT_QUERY_LIMITS = {
 } as const;
 
 export const REDACTED = '[REDACTED]';
+
+export const AUDIT_CSV_HEADER = [
+  'occurred_at',
+  'actor_username',
+  'actor_role',
+  'actor_id',
+  'action',
+  'category',
+  'outcome',
+  'target_type',
+  'target_id',
+  'target_label',
+  'ip_address',
+  'user_agent',
+  'request_id',
+  'metadata',
+  'id',
+] as const;
