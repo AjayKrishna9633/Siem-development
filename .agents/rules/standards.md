@@ -197,14 +197,14 @@ Sentinel feature folder names: `auth` · `user` · `company` · `agent` · `aler
 - Auth: Entra ID tokens verified in `entra-id-auth.service.ts`; app roles map to `Role`.
 - Cookies: httpOnly, secure in prod, sameSite from config. Rate-limit auth endpoints, set helmet, CORS.
 
-## 10. Frontend structure & naming (`client/`)
+## 10. Frontend structure & naming (`frontend/`)
 
 (Applies to the frontend Vite React app)
 
-- Global/shared state → Redux Toolkit slice; Server data that's page-local → custom hook.
-- Helper `getApiErrorMessage(err: unknown)` in `utils/api-error.utils.ts`.
+- Global/shared state → Zustand store; Server data that's page-local → custom hook.
+- Helper `apiErrorMessage(err: unknown, fallback: string)` in `src/lib/errors.ts`.
 - No `any`.
-- Severity colours live in one map (`utils/severity.utils.ts`). Render untrusted strings as text or sanitize with DOMPurify.
+- Severity colours live in one map (`src/lib/severity.ts`). Render untrusted strings as text or sanitize with DOMPurify.
 
 ## 11. Tooling, CI, git
 
