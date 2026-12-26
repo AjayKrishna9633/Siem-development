@@ -32,6 +32,7 @@ interface IFilterChipProps {
   field?: string;
   value: React.ReactNode;
   onRemove?: () => void;
+  removeLabel?: string;
   tone?: 'default' | 'critical' | 'high' | 'accent';
 }
 
@@ -46,6 +47,7 @@ export const FilterChip: React.FC<IFilterChipProps> = ({
   field,
   value,
   onRemove,
+  removeLabel = 'Remove filter',
   tone = 'default',
 }) => (
   <span
@@ -60,7 +62,7 @@ export const FilterChip: React.FC<IFilterChipProps> = ({
       <button
         type="button"
         onClick={onRemove}
-        aria-label="Remove filter"
+        aria-label={removeLabel}
         className="text-muted hover:text-ink"
       >
         <X className="size-3" />

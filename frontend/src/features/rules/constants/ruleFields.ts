@@ -112,3 +112,5 @@ export const GROUPS_BY_SOURCE: Readonly<Record<RuleSource, readonly RuleGroupBy[
 };
 
 export const isList = (op: RuleOperator): boolean => op === 'in' || op === 'not_in';
+
+export const capitalize = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);

@@ -3,6 +3,7 @@ import {
   MITRE_FIELD,
   OPERATOR_LABELS,
   RULE_FIELDS,
+  capitalize,
 } from '../constants/ruleFields.ts';
 import type { IRuleCondition, IRuleDefinition, RuleSource } from '../types/rule.types.ts';
 
@@ -40,9 +41,7 @@ export const ruleSentence = (rule: IRuleDefinition): string => {
   const which = tests.length > 0 ? tests.join(' and ') : `whose ${BLANK}`;
   // Every event has an agent; the other fields can be empty.
   const ignored =
-    rule.groupBy === 'agent_id'
-      ? ''
-      : ` ${noun.many.charAt(0).toUpperCase()}${noun.many.slice(1)} with no ${group} are ignored.`;
+    rule.groupBy === 'agent_id' ? '' : ` ${capitalize(noun.many)} with no ${group} are ignored.`;
   if (rule.type === 'match') {
     return (
       `Raise a ${rule.severity} alert for every ${noun.one} ${which}, grouped by ${group}: ` +
