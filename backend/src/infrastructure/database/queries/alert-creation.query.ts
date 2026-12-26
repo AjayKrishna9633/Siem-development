@@ -26,3 +26,13 @@ export const LINKED_KEYS_SQL = `
     FROM alert_events
    WHERE source = 'wazuh'
      AND (event_time, event_id) IN (SELECT * FROM unnest($1::timestamptz[], $2::bigint[]))`;
+
+// The notification cooldown. Two queries rather than one with OR, so each uses its own partial
+// index: IDX_alerts_notified ($1 rule, $2 agent) and IDX_alerts_rule_notified ($1 rule, $2 key).
+export const WAZUH_LAST_NOTIFIED_SQL = `
+  SELECT max(notified_at) AS at FROM alerts
+   WHERE source = 'wazuh' AND rule_id = $1 AND agent_id = $2 AND notified_at IS NOT NULL`;
+
+export const RULE_LAST_NOTIFIED_SQL = `
+  SELECT max(notified_at) AS at FROM alerts
+   WHERE source = 'rule' AND rule_ref = $1 AND group_key = $2 AND notified_at IS NOT NULL`;

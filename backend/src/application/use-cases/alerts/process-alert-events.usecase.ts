@@ -6,20 +6,15 @@ import type {
   IAlertCreationRepository,
 } from '../../interfaces/repositories/alert-creation.repository.interface.ts';
 import { eventKey } from '../../interfaces/repositories/alert-creation.repository.interface.ts';
-import type { IQueuedNotification } from '../../interfaces/repositories/alert-creation.repository.interface.ts';
-import { ALERT_DIGEST } from '../../../domain/constants/alerts.ts';
 import type { IAlertSettingsRepository } from '../../interfaces/repositories/alert-settings.repository.interface.ts';
 import type { IProcessAlertEventsUseCase } from '../../interfaces/use-cases/alerts.interface.ts';
 import type { IAlertCreationResult } from '../../types/use-case/alert.types.ts';
 import type { AlertChannel, IAlertSettings } from '../../../domain/types/alert.types.ts';
 import { severityForLevel } from '../../../domain/policies/alert-severity.policy.ts';
 import { groupEvents, windowMs } from '../../../domain/policies/alert-grouping.policy.ts';
-import {
-  enabledChannels,
-  isNotifiedSeverity,
-  isWithinCooldown,
-  shouldHoldForDigest,
-} from '../../../domain/policies/alert-notification.policy.ts';
+import { enabledChannels } from '../../../domain/policies/alert-notification.policy.ts';
+import { AlertSource } from '../../../domain/enums/AlertSource.ts';
+import { queueNewAlertNotification } from './queue-new-alert-notification.ts';
 
 // Ids read per batch; the cursor moves past them whether or not any qualified.
 export const ALERT_BATCH_SPAN = 5000;
@@ -42,6 +37,9 @@ const groupKey = (e: IAlertCandidateEvent) => `${e.ruleId}|${e.agentId}`;
 
 const newest = (events: readonly IAlertCandidateEvent[]): IAlertCandidateEvent =>
   events.reduce((a, b) => (b.eventTime >= a.eventTime ? b : a));
+
+const highestLevel = (events: readonly IAlertCandidateEvent[]): number =>
+  Math.max(...events.map((e) => e.ruleLevel));
 
 // Each batch, its links and the cursor move commit together: a crash re-reads, nothing double-counts.
 @injectable()
@@ -114,7 +112,20 @@ export class ProcessAlertEventsUseCase implements IProcessAlertEventsUseCase {
         const alertId = await this.create(batch, events);
         result.alertsCreated++;
         result.eventsLinked += events.length;
-        result.notificationsQueued += await this.notify(batch, alertId, events, settings, channels);
+        result.notificationsQueued += await queueNewAlertNotification(
+          batch,
+          {
+            alertId,
+            severity: severityForLevel(highestLevel(events)),
+            cooldownKey: {
+              source: AlertSource.WAZUH,
+              ruleId: first.ruleId,
+              agentId: first.agentId,
+            },
+          },
+          settings,
+          channels,
+        );
       }
     }
 
@@ -124,7 +135,7 @@ export class ProcessAlertEventsUseCase implements IProcessAlertEventsUseCase {
 
   private create(batch: IAlertCreationBatch, events: IAlertCandidateEvent[]): Promise<string> {
     const latest = newest(events);
-    const level = Math.max(...events.map((e) => e.ruleLevel));
+    const level = highestLevel(events);
     return batch.createAlert(
       {
         ruleId: latest.ruleId,
@@ -137,43 +148,5 @@ export class ProcessAlertEventsUseCase implements IProcessAlertEventsUseCase {
       },
       events,
     );
-  }
-
-  private async notify(
-    batch: IAlertCreationBatch,
-    alertId: string,
-    events: IAlertCandidateEvent[],
-    settings: IAlertSettings,
-    channels: readonly AlertChannel[],
-  ): Promise<number> {
-    const latest = newest(events);
-    const level = Math.max(...events.map((e) => e.ruleLevel));
-    if (
-      channels.length === 0 ||
-      !isNotifiedSeverity(severityForLevel(level), settings.notifyMinSeverity)
-    )
-      return 0;
-    const last = await batch.lastNotifiedAt(latest.ruleId, latest.agentId);
-    if (isWithinCooldown(last, new Date(), settings.notifyCooldownMinutes)) return 0;
-    const severity = severityForLevel(level);
-    const since = new Date(Date.now() - ALERT_DIGEST.WINDOW_MINUTES * 60_000);
-    const items: IQueuedNotification[] = [];
-    for (const channel of channels) {
-      // Counted in this same transaction, so a burst inside one batch is seen as it builds.
-      const queuedRecently = settings.notifyDigest
-        ? await batch.countQueuedSince(channel, since)
-        : 0;
-      items.push({
-        channel,
-        held: shouldHoldForDigest({
-          enabled: settings.notifyDigest,
-          severity,
-          queuedRecently,
-          threshold: settings.digestThreshold,
-        }),
-      });
-    }
-    await batch.queueNotifications(alertId, items);
-    return channels.length;
   }
 }

@@ -1,5 +1,5 @@
 import { injectable, inject } from 'inversify';
-import type { DataSource, EntityManager } from 'typeorm';
+import type { DataSource } from 'typeorm';
 import TYPES from '../../../domain/constants/types.ts';
 import type {
   IAlertCandidateEvent,
@@ -7,10 +7,8 @@ import type {
   IAlertCreationRepository,
   INewAlert,
   IOpenAlertSpan,
-  IQueuedNotification,
 } from '../../../application/interfaces/repositories/alert-creation.repository.interface.ts';
-import { ALERT_DIGEST } from '../../../domain/constants/alerts.ts';
-import type { AlertChannel } from '../../../domain/types/alert.types.ts';
+import { PostgresNewAlertNotificationQueue } from './alert-notification-queue.ts';
 import {
   ALERT_CANDIDATES_SQL,
   LINKED_KEYS_SQL,
@@ -35,9 +33,10 @@ const toCandidate = (r: ICandidateRow): IAlertCandidateEvent => ({
 const ids = (events: readonly IAlertCandidateEvent[]) => events.map((e) => e.id);
 const times = (events: readonly IAlertCandidateEvent[]) => events.map((e) => e.eventTimeText);
 
-class PostgresAlertCreationBatch implements IAlertCreationBatch {
-  constructor(private readonly _tx: EntityManager) {}
-
+class PostgresAlertCreationBatch
+  extends PostgresNewAlertNotificationQueue
+  implements IAlertCreationBatch
+{
   async lockCursor(): Promise<string> {
     const [row] = await this._tx.query<{ last_event_id: string }[]>(
       `SELECT last_event_id::text AS last_event_id FROM alert_checkpoints
@@ -147,39 +146,6 @@ class PostgresAlertCreationBatch implements IAlertCreationBatch {
     return inserted.length;
   }
 
-  async lastNotifiedAt(ruleId: string, agentId: string): Promise<Date | null> {
-    const [row] = await this._tx.query<{ at: Date | null }[]>(
-      `SELECT max(notified_at) AS at FROM alerts
-        WHERE source = 'wazuh' AND rule_id = $1 AND agent_id = $2 AND notified_at IS NOT NULL`,
-      [ruleId, agentId],
-    );
-    return row?.at ?? null;
-  }
-
-  async countQueuedSince(channel: AlertChannel, since: Date): Promise<number> {
-    const [row] = await this._tx.query<{ n: number }[]>(
-      `SELECT count(*)::int AS n FROM alert_notifications
-        WHERE channel = $1 AND event = 'created' AND created_at >= $2
-          AND COALESCE(context->>'digest', '') <> 'true'`,
-      [channel, since],
-    );
-    return row?.n ?? 0;
-  }
-
-  async queueNotifications(alertId: string, items: readonly IQueuedNotification[]): Promise<void> {
-    await this._tx.query('UPDATE alerts SET notified_at = now() WHERE id = $1', [alertId]);
-    for (const { channel, held } of items) {
-      if (held) {
-        await this._tx.query(HOLD_NOTIFICATION_SQL, [alertId, channel, ALERT_DIGEST.HOLD_MINUTES]);
-      } else {
-        await this._tx.query(
-          'INSERT INTO alert_notifications (alert_id, channel) VALUES ($1, $2)',
-          [alertId, channel],
-        );
-      }
-    }
-  }
-
   async moveCursor(to: string): Promise<void> {
     await this._tx.query(
       `UPDATE alert_checkpoints SET last_event_id = $2, updated_at = now() WHERE source = $1`,
@@ -203,16 +169,6 @@ class PostgresAlertCreationBatch implements IAlertCreationBatch {
     return events.filter((e) => insertedIds.has(e.id));
   }
 }
-
-// $1 alert, $2 channel, $3 minutes to hold. A burst's held notifications share the due time of the
-// first one, so they go out as one digest. Attempts 0 leaves out rows that already had a send.
-export const HOLD_NOTIFICATION_SQL = `
-  INSERT INTO alert_notifications (alert_id, channel, context, next_attempt_at)
-  VALUES ($1, $2::varchar, '{"digest": "true"}'::jsonb,
-          COALESCE((SELECT min(next_attempt_at) FROM alert_notifications
-                     WHERE channel = $2::varchar AND status = 'pending' AND attempts = 0
-                       AND context->>'digest' = 'true'),
-                   now() + make_interval(mins => $3)))`;
 
 @injectable()
 export class PostgresAlertCreationRepository implements IAlertCreationRepository {

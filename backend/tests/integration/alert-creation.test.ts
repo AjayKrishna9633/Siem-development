@@ -7,9 +7,13 @@ import type { IProcessAlertEventsUseCase } from '../../src/application/interface
 import {
   ALERT_CANDIDATES_SQL,
   LINKED_KEYS_SQL,
+  RULE_LAST_NOTIFIED_SQL,
+  WAZUH_LAST_NOTIFIED_SQL,
   OPEN_ALERT_SQL,
 } from '../../src/infrastructure/database/queries/alert-creation.query.ts';
 import type { IEventPartitionRepository } from '../../src/application/interfaces/repositories/event-partition.repository.interface.ts';
+import { PostgresNewAlertNotificationQueue } from '../../src/infrastructure/database/repositories/alert-notification-queue.ts';
+import { AlertSource } from '../../src/domain/enums/AlertSource.ts';
 import { closeDatabase, recreateDatabase } from '../helpers/database.ts';
 
 const processor = () => container.get<IProcessAlertEventsUseCase>(TYPES.ProcessAlertEventsUseCase);
@@ -397,6 +401,26 @@ describe('creating alerts from new events', () => {
 
   it('finds linked events by the index that covers Wazuh links only', async () => {
     expect(await explain(LINKED_KEYS_SQL, [[at(0)], ['1']])).toMatch(/UQ_alert_events_wazuh_event/);
+  });
+
+  it('keeps the cooldowns of Wazuh rules and SIEMple rules apart, each by its own index', async () => {
+    const ruleAlert = await insertRuleAlert();
+    await AppDataSource.query('UPDATE alerts SET notified_at = $2 WHERE id = $1', [
+      ruleAlert,
+      at(3),
+    ]);
+    const queue = new PostgresNewAlertNotificationQueue(AppDataSource.manager);
+    const rule = { source: AlertSource.RULE, ruleRef: RULE_REF } as const;
+    expect(await queue.lastNotifiedAt({ ...rule, groupKey: '203.0.113.7' })).toEqual(at(3));
+    expect(await queue.lastNotifiedAt({ ...rule, groupKey: '203.0.113.8' })).toBeNull();
+    expect(
+      await queue.lastNotifiedAt({ source: AlertSource.WAZUH, ruleId: RULE_REF, agentId: '001' }),
+    ).toBeNull();
+
+    expect(await explain(WAZUH_LAST_NOTIFIED_SQL, ['5712', '001'])).toMatch(/IDX_alerts_notified/);
+    expect(await explain(RULE_LAST_NOTIFIED_SQL, [RULE_REF, '203.0.113.7'])).toMatch(
+      /IDX_alerts_rule_notified/,
+    );
   });
 
   it('drops links to events past the retention, keeping the alert', async () => {
