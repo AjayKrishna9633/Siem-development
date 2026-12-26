@@ -1,9 +1,8 @@
-import React, { useEffect, useId } from 'react';
+import React from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import { cn } from '@/lib/cn.ts';
-
-const openStack: string[] = [];
+import { useDialogLayer } from './dialogStack.ts';
 
 interface IModalProps {
   title: string;
@@ -24,19 +23,9 @@ export const Modal: React.FC<IModalProps> = ({
   icon,
   size = 'md',
 }) => {
-  const id = useId();
-
-  useEffect(() => {
-    openStack.push(id);
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && openStack[openStack.length - 1] === id) onClose();
-    };
-    document.addEventListener('keydown', onKey);
-    return () => {
-      document.removeEventListener('keydown', onKey);
-      openStack.splice(openStack.indexOf(id), 1);
-    };
-  }, [id, onClose]);
+  useDialogLayer((e) => {
+    if (e.key === 'Escape') onClose();
+  });
 
   return createPortal(
     <div

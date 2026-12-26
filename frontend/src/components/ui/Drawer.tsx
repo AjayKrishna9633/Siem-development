@@ -1,9 +1,8 @@
-import React, { useEffect, useId, useRef } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import { cn } from '@/lib/cn.ts';
-
-const openStack: string[] = [];
+import { useDialogLayer } from './dialogStack.ts';
 
 const FOCUSABLE =
   'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
@@ -25,7 +24,6 @@ export const Drawer: React.FC<IDrawerProps> = ({
   children,
   className,
 }) => {
-  const id = useId();
   const panelRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -34,40 +32,31 @@ export const Drawer: React.FC<IDrawerProps> = ({
     return () => opener?.focus();
   }, []);
 
-  useEffect(() => {
-    openStack.push(id);
-    const onKey = (e: KeyboardEvent) => {
-      if (openStack[openStack.length - 1] !== id) return;
-      if (e.key === 'Escape') {
-        onClose();
-        return;
-      }
-      if (e.key !== 'Tab' || !panelRef.current) return;
+  useDialogLayer((e) => {
+    if (e.key === 'Escape') {
+      onClose();
+      return;
+    }
+    if (e.key !== 'Tab' || !panelRef.current) return;
 
-      const items = [...panelRef.current.querySelectorAll<HTMLElement>(FOCUSABLE)];
-      const first = items[0];
-      const last = items[items.length - 1];
-      if (!first || !last) {
-        e.preventDefault();
-        return;
-      }
-      if (
-        e.shiftKey &&
-        (document.activeElement === first || document.activeElement === panelRef.current)
-      ) {
-        e.preventDefault();
-        last.focus();
-      } else if (!e.shiftKey && document.activeElement === last) {
-        e.preventDefault();
-        first.focus();
-      }
-    };
-    document.addEventListener('keydown', onKey);
-    return () => {
-      document.removeEventListener('keydown', onKey);
-      openStack.splice(openStack.indexOf(id), 1);
-    };
-  }, [id, onClose]);
+    const items = [...panelRef.current.querySelectorAll<HTMLElement>(FOCUSABLE)];
+    const first = items[0];
+    const last = items[items.length - 1];
+    if (!first || !last) {
+      e.preventDefault();
+      return;
+    }
+    if (
+      e.shiftKey &&
+      (document.activeElement === first || document.activeElement === panelRef.current)
+    ) {
+      e.preventDefault();
+      last.focus();
+    } else if (!e.shiftKey && document.activeElement === last) {
+      e.preventDefault();
+      first.focus();
+    }
+  });
 
   return createPortal(
     <div
