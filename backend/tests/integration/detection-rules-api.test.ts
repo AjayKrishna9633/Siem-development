@@ -185,6 +185,19 @@ describe('detection rules API', () => {
       await put(id, { ...AUDIT_RULE, thresholdCount: 9, version }).expect(200);
     });
 
+    it('needs audit.view to archive a custom audit rule, but not to turn it on or off', async () => {
+      // Its own admin: this file is close to the limit on one person's changes a minute.
+      const author = await addActiveUser(app, admin, 'admin2@example.com', 'admin');
+      const { id } = await create(AUDIT_RULE, author);
+      await post(id, 'archive', 0, t2).expect(403);
+      expect(await audits(id)).toHaveLength(1);
+      await post(id, 'enable', 0, t2).expect(200);
+      await post(id, 'disable', 1, t2).expect(200);
+      await post(id, 'archive', 2, author).expect(200);
+      const events = await create(RULE, t2);
+      await post(events.id, 'archive', 0, t2).expect(200);
+    });
+
     it('lets Tier 2 write event rules and tune the built-in login rule', async () => {
       await create(RULE, t2);
       const login = await builtin('SIEMple login guessing');
