@@ -10,12 +10,14 @@ import type {
 import { AuditAction, AuditTargetType } from '../../../domain/enums/AuditAction.ts';
 import { SYSTEM_ACTOR } from '../../../domain/constants/audit.ts';
 import {
-  BASELINE_VERSION,
-  COLLECTION_BASELINE_GROUP,
   buildBaselineBlock,
   mergeBaseline,
 } from '../../../domain/policies/collection-baseline.policy.ts';
 import { usableFimExtras } from '../../../domain/policies/fim-paths.policy.ts';
+import {
+  BASELINE_VERSION,
+  COLLECTION_BASELINE_GROUP,
+} from '../../../domain/constants/fim-baseline.ts';
 
 // Keeps SIEMple's agent baseline (log collection and file watching, plus the paths administrators
 // add in Settings → File integrity) in the 'default' group's agent.conf: adds it when it's

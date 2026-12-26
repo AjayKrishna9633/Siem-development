@@ -14,12 +14,11 @@ import path from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { Ingester, type StepResult } from '../../src/ingest/ingester.ts';
-import type { ICheckpoint, IEventSink } from '../../src/ingest/event-sink.ts';
-import type { IEventRow } from '../../src/ingest/alert-parser.ts';
 import type {
   ILogger,
   LogFields,
 } from '../../src/application/interfaces/services/logger.interface.ts';
+import type { ICheckpoint, IEventRow, IEventSink } from '../../src/ingest/ingest.types.ts';
 
 const NOW = new Date('2026-12-05T12:00:00Z');
 

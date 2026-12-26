@@ -3,13 +3,8 @@ import { describe, expect, it } from 'vitest';
 import 'reflect-metadata';
 import {
   BASELINE_BLOCK,
-  BASELINE_END,
-  BASELINE_START,
-  BASELINE_VERSION,
   LINUX_FIM,
-  UPDATE_ORCHESTRATOR_TASKS,
   WINDOWS_FIM,
-  WINDOWS_IGNORE_PATTERN,
   mergeBaseline,
 } from '../../src/domain/policies/collection-baseline.policy.ts';
 import { fimExtrasProblems } from '../../src/domain/policies/fim-paths.policy.ts';
@@ -30,6 +25,13 @@ import type {
 } from '../../src/application/interfaces/services/logger.interface.ts';
 import { FakeAgentManager } from '../helpers/fake-agent-manager.ts';
 import { FakeFimSettingsRepository } from '../helpers/fake-fim-settings.ts';
+import {
+  BASELINE_END,
+  BASELINE_START,
+  BASELINE_VERSION,
+  UPDATE_ORCHESTRATOR_TASKS,
+  WINDOWS_IGNORE_PATTERN,
+} from '../../src/domain/constants/fim-baseline.ts';
 
 // What a fresh 4.14 manager has in the default group.
 const FRESH = '<agent_config>\n\n  <!-- Shared agent configuration here -->\n\n</agent_config>\n';

@@ -1,7 +1,7 @@
 import type { IChannelNotice } from '../../../application/types/use-case/alert-settings.types.ts';
 import type { AlertChannel } from '../../../domain/types/alert.types.ts';
 import { MESSAGE_LAYOUT } from '../../../domain/constants/message-layout.ts';
-import type { ISecurityEmailInput } from './security-email.ts';
+import type { ISecurityEmailInput } from './security-email.types.ts';
 
 const NAMES: Record<AlertChannel, string> = { email: 'Email', telegram: 'Telegram' };
 const NO_CAUSE = 'Open the Delivery panel in Settings → Alerts to see the error.';

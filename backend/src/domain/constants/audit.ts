@@ -64,3 +64,23 @@ export const AUDIT_QUERY_LIMITS = {
   EXPORT_MAX_ROWS: 100_000,
   EXPORT_BATCH_SIZE: 1_000,
 } as const;
+
+export const REDACTED = '[REDACTED]';
+
+export const AUDIT_CSV_HEADER = [
+  'occurred_at',
+  'actor_username',
+  'actor_role',
+  'actor_id',
+  'action',
+  'category',
+  'outcome',
+  'target_type',
+  'target_id',
+  'target_label',
+  'ip_address',
+  'user_agent',
+  'request_id',
+  'metadata',
+  'id',
+] as const;

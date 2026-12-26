@@ -8,7 +8,7 @@ import type {
 } from '../../../application/interfaces/services/cache.service.interface.ts';
 import type { IFimFile, IFimScan, IFimWatchedPath } from '../../../domain/types/agent-fim.types.ts';
 import type { IInventoryPage } from '../../../domain/types/agent-inventory.types.ts';
-import { INVENTORY_CACHE_TTL_SECONDS } from './cached-agent-inventory.ts';
+import { INVENTORY_CACHE_TTL_SECONDS } from './wazuh.constants.ts';
 
 // The same short cache as the inventory tabs. Every key carries the agent's scan marker: Scan now
 // sets a new one, so all of that agent's cached pages are bypassed at once and the next read

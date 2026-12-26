@@ -1,8 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import {
-  FIM_EXTRAS_LIMIT,
-  FIM_MESSAGES,
-  FIM_PATH_MAX_LENGTH,
   fimExtrasProblems,
   fimPathProblem,
   normalizeFimPath,
@@ -13,6 +10,11 @@ import {
   mergeBaseline,
 } from '../../src/domain/policies/collection-baseline.policy.ts';
 import { emptyFimExtras, type FimExtras } from '../../src/domain/types/fim-settings.types.ts';
+import {
+  FIM_EXTRAS_LIMIT,
+  FIM_MESSAGES,
+  FIM_PATH_MAX_LENGTH,
+} from '../../src/domain/constants/fim.ts';
 
 const extras = (patch: {
   linux?: Partial<FimExtras['linux']>;

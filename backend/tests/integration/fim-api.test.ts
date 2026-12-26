@@ -5,7 +5,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import app from '../../src/app.ts';
 import { AppDataSource } from '../../src/infrastructure/database/data-source.ts';
 import { PostgresEventSink } from '../../src/ingest/event-sink.ts';
-import { parseAlertLine, type IEventRow } from '../../src/ingest/alert-parser.ts';
+import { parseAlertLine } from '../../src/ingest/alert-parser.ts';
 import {
   FIM_CHANGE,
   FIM_PATH,
@@ -18,6 +18,7 @@ import {
 } from '../../src/infrastructure/database/migrations/1794787200000-AddFimChangeIndexes.ts';
 import { closeDatabase, recreateDatabase } from '../helpers/database.ts';
 import { addActiveUser, setupFirstAdmin, type ISignedInUser } from '../helpers/users.ts';
+import type { IEventRow } from '../../src/ingest/ingest.types.ts';
 
 const as = (user: ISignedInUser) => ({ Authorization: `Bearer ${user.token}` });
 const MINUTE = 60_000;

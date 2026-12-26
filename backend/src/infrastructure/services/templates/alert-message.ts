@@ -1,9 +1,9 @@
 import type { IAlertNotice } from '../../../application/types/use-case/alert-settings.types.ts';
-import type { ISecurityEmailInput } from './security-email.ts';
 import { LIFECYCLE_PHRASES } from '../../../domain/constants/alerts.ts';
 import { AlertStatus } from '../../../domain/enums/AlertStatus.ts';
 import { MESSAGE_LAYOUT, SEVERITY_MARKERS } from '../../../domain/constants/message-layout.ts';
 import { capitalize, formatUtc, trimText } from './format.ts';
+import type { ISecurityEmailInput } from './security-email.types.ts';
 
 // What happened to the alert, e.g. "escalated to Tier 2 by Alice". Empty for a new alert.
 const happened = (n: IAlertNotice): string => {

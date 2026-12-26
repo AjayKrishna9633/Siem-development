@@ -22,7 +22,7 @@ import {
   channelNoticeTelegramText,
 } from './templates/channel-notice-message.ts';
 import { digestEmail, digestSubject, digestTelegramText } from './templates/digest-message.ts';
-import type { ISecurityEmailInput } from './templates/security-email.ts';
+import type { ISecurityEmailInput } from './templates/security-email.types.ts';
 
 @injectable()
 export class AlertNotifier implements IAlertNotifier {

@@ -1,7 +1,7 @@
-export const AGENT_IDENTIFIER_PATTERN = /^[A-Za-z0-9._-]{1,64}$/;
-
-// Safe unquoted in msiexec arguments and inside single quotes in PowerShell and bash.
-export const ENROLLMENT_PASSWORD_PATTERN = /^[A-Za-z0-9\-_.:@+=!#,]{20,128}$/;
+import {
+  AGENT_IDENTIFIER_PATTERN,
+  ENROLLMENT_PASSWORD_PATTERN,
+} from '../constants/agent-identifier.ts';
 
 const VERSION_PATTERN = /^\d+\.\d+\.\d+$/;
 const IPV4_OCTET = /^(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)$/;

@@ -9,7 +9,6 @@ import { toSessionResponse } from '../../application/dtos/session/response/sessi
 import { toInvitePreviewDto } from '../../application/dtos/invite/response/invite-response.dto.ts';
 import { setRefreshCookie } from '../http/refresh-cookie.ts';
 import { requestContextFrom } from '../http/request-context.ts';
-import { LINK_TOKEN_PATTERN } from '../validators/common.schema.ts';
 import { AppError } from '../../domain/errors/AppError.ts';
 import { AppErrorCode } from '../../domain/enums/AppErrorCode.ts';
 import { ErrorMessage } from '../../domain/enums/ErrorMessage.ts';
@@ -17,6 +16,7 @@ import type {
   IAcceptInviteUseCase,
   IGetInviteUseCase,
 } from '../../application/interfaces/use-cases/invites.interface.ts';
+import { LINK_TOKEN_PATTERN } from '../../domain/constants/security.ts';
 
 @injectable()
 export class InviteController {

@@ -1,6 +1,6 @@
 import { X509Certificate, createHash } from 'node:crypto';
 import { quoteBash, quotePowerShell } from './shell-quote.ts';
-import type { IOneLinerTls } from './one-liner.ts';
+import type { IOneLinerTls } from './agent-install.types.ts';
 
 // The enrollment service uses its own self-signed certificate, so nothing can vouch for it the
 // usual way. Instead the copyable commands pin it: curl to the hash of its public key, Windows

@@ -9,11 +9,8 @@ import type { VerificationPurpose } from '../../application/interfaces/services/
 import { AppError } from '../../domain/errors/AppError.ts';
 import { AppErrorCode } from '../../domain/enums/AppErrorCode.ts';
 import { ErrorMessage } from '../../domain/enums/ErrorMessage.ts';
-import {
-  securityEmailHtml,
-  securityEmailText,
-  type ISecurityEmailInput,
-} from './templates/security-email.ts';
+import { securityEmailHtml, securityEmailText } from './templates/security-email.ts';
+import type { ISecurityEmailInput } from './templates/security-email.types.ts';
 
 const NOT_YOU =
   "Didn't request this? Ignore this email and your account stays as it is. If it keeps happening, change your password.";

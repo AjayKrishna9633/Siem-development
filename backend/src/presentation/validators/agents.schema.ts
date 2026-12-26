@@ -1,9 +1,10 @@
 import { z } from 'zod';
 import { AgentArch, AgentOs } from '../../domain/enums/AgentOs.ts';
 import { ErrorMessage } from '../../domain/enums/ErrorMessage.ts';
-import { AGENT_IDENTIFIER_PATTERN } from '../../domain/policies/agent-identifier.policy.ts';
+
 import { INVENTORY_SECTIONS } from '../../application/types/use-case/agent-inventory.types.ts';
 import { INVENTORY_PAGE_MAX } from '../../application/interfaces/services/agent-inventory.interface.ts';
+import { AGENT_IDENTIFIER_PATTERN } from '../../domain/constants/agent-identifier.ts';
 
 const optional = <T extends z.ZodType>(schema: T) =>
   z.preprocess((value) => (value === '' ? undefined : value), schema.optional());

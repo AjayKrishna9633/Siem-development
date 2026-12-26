@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
-  ENROLLMENT_LINK_TTL_MS,
   agentKeyAad,
   defaultEnrollPublicUrl,
   enrollmentLinkExpiry,
   enrollmentLinkUrl,
 } from '../../src/domain/policies/enrollment-link.policy.ts';
+import { ENROLLMENT_LINK_TTL_MS } from '../../src/domain/constants/enrollment.ts';
 
 describe('enrollment link policy', () => {
   it.each([

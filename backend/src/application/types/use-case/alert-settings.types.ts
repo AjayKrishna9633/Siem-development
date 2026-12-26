@@ -194,3 +194,11 @@ export interface IResendResult {
   // Missed ones left alone because their alert has been closed.
   skippedClosed: number;
 }
+
+export interface IChannelAssessment {
+  enabled: boolean;
+  // The resendable count isn't known from the outbox totals; the delivery status adds it.
+  delivery: Omit<IAlertChannelDelivery, 'resendable'>;
+  // The state from real notifications alone, without test notifications.
+  realDeliveryHealth: AlertChannelHealth;
+}

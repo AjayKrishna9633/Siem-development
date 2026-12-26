@@ -19,7 +19,6 @@ import type {
   IFimScan,
 } from '../../../domain/types/agent-fim.types.ts';
 import {
-  DIFF_PACKAGE,
   diffEvidenceOf,
   diffStateOf,
   whodataStateOf,
@@ -27,6 +26,7 @@ import {
 import { Permission } from '../../../domain/enums/Permission.ts';
 import { AuditAction, AuditTargetType } from '../../../domain/enums/AuditAction.ts';
 import { assertPermission } from '../shared/access.ts';
+import { DIFF_PACKAGE } from '../../../domain/constants/fim.ts';
 
 // The agent's Files tab: what Wazuh's FIM tracks now, read live (cached briefly). Viewing isn't
 // audited, like the other inventory tabs.

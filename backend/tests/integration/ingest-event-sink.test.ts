@@ -5,8 +5,9 @@ import { AppDataSource } from '../../src/infrastructure/database/data-source.ts'
 import { syncIngestRolePassword } from '../../src/infrastructure/database/ingest-role.ts';
 import { PinoLogger, createRootLogger } from '../../src/infrastructure/logging/pino-logger.ts';
 import { PostgresEventSink } from '../../src/ingest/event-sink.ts';
-import { parseAlertLine, type IEventRow } from '../../src/ingest/alert-parser.ts';
+import { parseAlertLine } from '../../src/ingest/alert-parser.ts';
 import { closeDatabase, recreateDatabase } from '../helpers/database.ts';
+import type { IEventRow } from '../../src/ingest/ingest.types.ts';
 
 const PASSWORD = 'test-ingest-password-0123456789';
 const silent = new PinoLogger(

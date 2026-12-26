@@ -16,7 +16,7 @@ import { assertPermission } from '../shared/access.ts';
 import { Permission } from '../../../domain/enums/Permission.ts';
 import { invalidCode, loadActiveUser } from './account-helpers.ts';
 import { startSession } from '../shared/user-views.ts';
-import type { IPendingEmailChange } from './request-email-change.usecase.ts';
+import type { IPendingEmailChange } from '../../types/use-case/account.types.ts';
 
 @injectable()
 export class ChangeEmailUseCase implements IChangeEmailUseCase {

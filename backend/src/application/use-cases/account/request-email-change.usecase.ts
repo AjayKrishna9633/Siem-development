@@ -5,7 +5,7 @@ import type { IHashService } from '../../interfaces/services/hash.service.interf
 import type { IVerificationCodeService } from '../../interfaces/services/verification-code.service.interface.ts';
 import type { ISecurityMailer } from '../../interfaces/services/security-mailer.interface.ts';
 import type { IRequestEmailChangeUseCase } from '../../interfaces/use-cases/account.interface.ts';
-import type { ICodeSentResponse } from '../../types/use-case/account.types.ts';
+import type { ICodeSentResponse, IPendingEmailChange } from '../../types/use-case/account.types.ts';
 import type { IRequestEmailChangeInput } from '../../dtos/account/request/account-request.dto.ts';
 import { AppError } from '../../../domain/errors/AppError.ts';
 import { AppErrorCode } from '../../../domain/enums/AppErrorCode.ts';
@@ -13,10 +13,6 @@ import { ErrorMessage } from '../../../domain/enums/ErrorMessage.ts';
 import { assertPermission } from '../shared/access.ts';
 import { Permission } from '../../../domain/enums/Permission.ts';
 import { loadActiveUser } from './account-helpers.ts';
-
-export interface IPendingEmailChange {
-  newEmail: string;
-}
 
 @injectable()
 export class RequestEmailChangeUseCase implements IRequestEmailChangeUseCase {

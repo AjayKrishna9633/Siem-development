@@ -1,18 +1,4 @@
 import {
-  LINUX_ACCOUNT_FILES,
-  LINUX_IGNORE,
-  LINUX_NO_DIFF,
-  LINUX_WATCH,
-  UPDATE_ORCHESTRATOR_TASKS,
-  WINDOWS_REGISTRY,
-  WINDOWS_WATCH,
-  type IFimWatchGroup,
-} from '../../../domain/policies/collection-baseline.policy.ts';
-import {
-  FIM_EXTRAS_LIMIT,
-  FIM_PATH_MAX_LENGTH,
-} from '../../../domain/policies/fim-paths.policy.ts';
-import {
   FIM_LIST_KINDS,
   FIM_OSES,
   type FimExtras,
@@ -24,6 +10,17 @@ import type {
   IFimDefaultsView,
   IFimSettingsView,
 } from '../../types/use-case/fim-settings.types.ts';
+import type { IFimWatchGroup } from '../../../domain/types/fim-settings.types.ts';
+import {
+  LINUX_ACCOUNT_FILES,
+  LINUX_IGNORE,
+  LINUX_NO_DIFF,
+  LINUX_WATCH,
+  UPDATE_ORCHESTRATOR_TASKS,
+  WINDOWS_REGISTRY,
+  WINDOWS_WATCH,
+} from '../../../domain/constants/fim-baseline.ts';
+import { FIM_EXTRAS_LIMIT, FIM_PATH_MAX_LENGTH } from '../../../domain/constants/fim.ts';
 
 const watched = (groups: readonly IFimWatchGroup[]) =>
   groups.flatMap((group) => group.paths.map((path) => ({ path, diffs: group.diffs })));

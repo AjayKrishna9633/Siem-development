@@ -1,9 +1,9 @@
 import { stat } from 'node:fs/promises';
 import type { ILogger } from '../application/interfaces/services/logger.interface.ts';
-import { parseAlertLine, type IEventRow } from './alert-parser.ts';
+import { parseAlertLine } from './alert-parser.ts';
 import { absolutePath, currentDatedFile, isDatedFilePath, nextDatedFile } from './alert-files.ts';
-import { GzipFileSource, PlainFileSource, type IChunkSource } from './chunk-source.ts';
-import type { IEventSink } from './event-sink.ts';
+import { GzipFileSource, PlainFileSource } from './chunk-source.ts';
+import type { IChunkSource, IEventRow, IEventSink } from './ingest.types.ts';
 
 const DAY_MS = 86_400_000;
 // security_events_ensure_partition() takes days up to a week ahead; a day's margin under that.

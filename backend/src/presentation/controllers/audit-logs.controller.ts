@@ -11,7 +11,7 @@ import {
   toAuditLogPageDto,
 } from '../../application/dtos/audit/response/audit-response.dto.ts';
 import { actorFrom, idParamFrom } from '../http/actor.ts';
-import { AUDIT_CSV_HEADER, auditCsvRow, csvLine } from '../http/audit-csv.ts';
+import { auditCsvRow, csvLine } from '../http/audit-csv.ts';
 import {
   exportAuditLogsQuerySchema,
   listAuditLogsQuerySchema,
@@ -21,6 +21,7 @@ import type {
   IGetAuditLogUseCase,
   IListAuditLogsUseCase,
 } from '../../application/interfaces/use-cases/audit-logs.interface.ts';
+import { AUDIT_CSV_HEADER } from '../../domain/constants/audit.ts';
 
 // BOM, so spreadsheets read UTF-8.
 const UTF8_BOM = '﻿';

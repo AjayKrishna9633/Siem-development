@@ -1,23 +1,5 @@
 import type { IAuditLogEntry } from '../../application/types/use-case/audit.types.ts';
 
-export const AUDIT_CSV_HEADER = [
-  'occurred_at',
-  'actor_username',
-  'actor_role',
-  'actor_id',
-  'action',
-  'category',
-  'outcome',
-  'target_type',
-  'target_id',
-  'target_label',
-  'ip_address',
-  'user_agent',
-  'request_id',
-  'metadata',
-  'id',
-] as const;
-
 // Cells starting with these run as formulas; a leading ' stops CSV injection.
 const FORMULA_TRIGGER = /^[=+\-@\t\r]/;
 

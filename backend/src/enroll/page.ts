@@ -1,16 +1,9 @@
 import { AgentArch, AgentOs } from '../domain/enums/AgentOs.ts';
-import {
-  buildOneLiner,
-  NO_TLS_PINNING,
-  type IOneLinerTls,
-} from '../shared/agent-install/one-liner.ts';
+import { buildOneLiner } from '../shared/agent-install/one-liner.ts';
 import { installScriptFileName } from '../shared/agent-install/install-script.ts';
-
-// The enrollment page: plain HTML that works without JavaScript (every download is a link), with
-// /e/assets/enroll.js adding OS detection, the switch, copy buttons and the live status. No inline
-// script or style, nothing from another origin, no login, no dashboard links, no organisation data.
-
-export type PageState = 'fresh' | 'used' | 'connected';
+import type { IOneLinerTls } from '../shared/agent-install/agent-install.types.ts';
+import type { PageState } from './enroll.types.ts';
+import { NO_TLS_PINNING } from '../shared/agent-install/agent-install.constants.ts';
 
 export interface IPageInput {
   token: string;

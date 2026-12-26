@@ -5,14 +5,15 @@ import http from 'node:http';
 import https from 'node:https';
 import { parseEnrollConfig } from './config.ts';
 import { createEnrollDataSource } from './data-source.ts';
-import { createEnrollApp, DEFAULT_ENROLL_LIMITS } from './app.ts';
+import { createEnrollApp } from './app.ts';
 import { readDefaultGateway } from './gateway.ts';
 import { connectWithRetry } from '../infrastructure/database/connect-with-retry.ts';
 import { createRootLogger, PinoLogger } from '../infrastructure/logging/pino-logger.ts';
 import { AesGcmSecretCipher } from '../infrastructure/services/aes-gcm-secret-cipher.service.ts';
 import { defaultEnrollPublicUrl } from '../domain/policies/enrollment-link.policy.ts';
 import { certificatePins, pinnedOneLinerTls } from '../shared/agent-install/tls-pin.ts';
-import { NO_TLS_PINNING } from '../shared/agent-install/one-liner.ts';
+import { NO_TLS_PINNING } from '../shared/agent-install/agent-install.constants.ts';
+import { DEFAULT_ENROLL_LIMITS } from './enroll.constants.ts';
 
 const result = parseEnrollConfig(process.env);
 if (!result.ok) {

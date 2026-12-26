@@ -14,8 +14,7 @@ import type {
 import { AppError } from '../../domain/errors/AppError.ts';
 import { AppErrorCode } from '../../domain/enums/AppErrorCode.ts';
 import { ErrorMessage } from '../../domain/enums/ErrorMessage.ts';
-
-export const REFRESH_TTL_SECONDS = 7 * 24 * 60 * 60;
+import { REFRESH_TTL_SECONDS } from '../../domain/constants/security.ts';
 
 const REUSE_GRACE_MS = 10_000;
 

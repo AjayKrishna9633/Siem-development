@@ -1,9 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { ICacheService } from '../../src/application/interfaces/services/cache.service.interface.ts';
-import {
-  CachedAgentInventory,
-  INVENTORY_CACHE_TTL_SECONDS,
-} from '../../src/infrastructure/integrations/wazuh/cached-agent-inventory.ts';
+import { CachedAgentInventory } from '../../src/infrastructure/integrations/wazuh/cached-agent-inventory.ts';
 import {
   FakeAgentInventory,
   SCANNED_AT,
@@ -11,6 +8,7 @@ import {
   makePackage,
   makeProcess,
 } from '../helpers/fake-agent-inventory.ts';
+import { INVENTORY_CACHE_TTL_SECONDS } from '../../src/infrastructure/integrations/wazuh/wazuh.constants.ts';
 
 // Stores JSON like Redis does, so dates come back as strings unless the wrapper revives them.
 class JsonCache implements ICacheService {

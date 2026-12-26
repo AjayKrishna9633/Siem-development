@@ -1,7 +1,7 @@
 import type { IAlertDigest } from '../../../application/types/use-case/alert-settings.types.ts';
 import { MESSAGE_LAYOUT } from '../../../domain/constants/message-layout.ts';
-import type { ISecurityEmailInput } from './security-email.ts';
 import { trimText, withoutFinalStop } from './format.ts';
+import type { ISecurityEmailInput } from './security-email.types.ts';
 
 const headline = (d: IAlertDigest): string =>
   `${d.count} more ${d.count === 1 ? 'alert' : 'alerts'} came in during a burst`;

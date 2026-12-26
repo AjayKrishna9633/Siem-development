@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { REDACTED, redactMetadata } from '../../src/domain/policies/audit-redaction.policy.ts';
+import { redactMetadata } from '../../src/domain/policies/audit-redaction.policy.ts';
 import type { AuditMetadata } from '../../src/domain/types/audit.types.ts';
+import { REDACTED } from '../../src/domain/constants/audit.ts';
 
 describe('redactMetadata', () => {
   it('blanks every key that looks like a secret, whatever its case', () => {
