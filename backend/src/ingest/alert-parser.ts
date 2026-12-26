@@ -1,27 +1,5 @@
 import { z } from 'zod';
-
-// One row of security_events, built from one line of alerts.json.
-export interface IEventRow {
-  eventTime: Date;
-  alertId: string;
-  ruleId: string;
-  ruleLevel: number;
-  ruleDescription: string | null;
-  ruleGroups: string[];
-  mitreIds: string[];
-  mitreTactics: string[];
-  agentId: string;
-  agentName: string;
-  agentIp: string | null;
-  managerName: string;
-  decoder: string;
-  location: string;
-  srcIp: string | null;
-  srcUser: string | null;
-  dstUser: string | null;
-  // The whole alert as Wazuh wrote it (minus NUL characters, which Postgres can't store).
-  event: Record<string, unknown>;
-}
+import type { IEventRow } from './ingest.types.ts';
 
 export type ParseResult = { ok: true; row: IEventRow } | { ok: false; reason: string };
 

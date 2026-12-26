@@ -1,20 +1,9 @@
 import { createReadStream } from 'node:fs';
 import { open, type FileHandle } from 'node:fs/promises';
 import { createGunzip } from 'node:zlib';
+import type { IChunkSource } from './ingest.types.ts';
 
 export const CHUNK_BYTES = 1024 * 1024;
-
-// Reads one alerts file from a byte offset. Offsets always count bytes of the uncompressed file,
-// so a checkpoint taken on the plain file still holds once Wazuh has gzipped it.
-export interface IChunkSource {
-  readonly path: string;
-  readonly ino: number;
-  // The next bytes, or null when there are none right now (a plain file may still grow).
-  read(): Promise<Buffer | null>;
-  // True once a .gz is fully read: it can't grow.
-  readonly finished: boolean;
-  close(): Promise<void>;
-}
 
 // A plain file, read with an open handle. The handle keeps working after Wazuh renames or removes
 // the file, so a rotated file can still be read to its end.

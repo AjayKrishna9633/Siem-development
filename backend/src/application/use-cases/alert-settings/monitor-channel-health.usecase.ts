@@ -10,6 +10,7 @@ import type { IClock } from '../../interfaces/services/clock.interface.ts';
 import type { ILogger } from '../../interfaces/services/logger.interface.ts';
 import type { IMonitorChannelHealthUseCase } from '../../interfaces/use-cases/alert-settings.interface.ts';
 import type {
+  IChannelAssessment,
   IChannelMonitorResult,
   IChannelNotice,
 } from '../../types/use-case/alert-settings.types.ts';
@@ -17,7 +18,7 @@ import type { AlertChannel, IAlertSettings } from '../../../domain/types/alert.t
 import { ALERT_DELIVERY } from '../../../domain/constants/alerts.ts';
 import { incidentStep, noticeRoute } from '../../../domain/policies/alert-notification.policy.ts';
 import { errorText } from '../alerts/alert-notice.ts';
-import { assessChannels, type IChannelAssessment } from './channel-status.ts';
+import { assessChannels } from './channel-status.ts';
 
 const HOUR_MS = 60 * 60 * 1000;
 const SETTINGS_PATH = '/settings/alerts';

@@ -1,27 +1,16 @@
 import type { IAlertChannelCheckRepository } from '../../interfaces/repositories/alert-channel-check.repository.interface.ts';
 import type { IChannelDeliveryTotals } from '../../interfaces/repositories/alert-notification.repository.interface.ts';
-import type { IAlertChannelDelivery } from '../../types/use-case/alert-settings.types.ts';
-import type {
-  AlertChannel,
-  AlertChannelHealth,
-  IAlertSettings,
-} from '../../../domain/types/alert.types.ts';
+
+import type { AlertChannel, IAlertSettings } from '../../../domain/types/alert.types.ts';
 import { explainDeliveryError } from '../../../domain/policies/alert-delivery-error.policy.ts';
 import {
   channelHealth,
   enabledChannels,
   withLatestCheck,
 } from '../../../domain/policies/alert-notification.policy.ts';
+import type { IChannelAssessment } from '../../types/use-case/alert-settings.types.ts';
 
 export const ALERT_CHANNELS: readonly AlertChannel[] = ['email', 'telegram'];
-
-export interface IChannelAssessment {
-  enabled: boolean;
-  // The resendable count isn't known from the outbox totals; the delivery status adds it.
-  delivery: Omit<IAlertChannelDelivery, 'resendable'>;
-  // The state from real notifications alone, without test notifications.
-  realDeliveryHealth: AlertChannelHealth;
-}
 
 // How each channel is doing, from the outbox and the test results. The Delivery panel and the
 // monitor that announces a broken channel both read this, so they always agree.

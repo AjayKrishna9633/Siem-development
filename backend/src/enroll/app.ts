@@ -13,21 +13,9 @@ import { ENROLL_ATTEMPTS, type EnrollAttemptAction } from '../domain/constants/e
 import { buildInstallScript } from '../shared/agent-install/install-script.ts';
 import { normalizeClientIp } from '../domain/policies/client-ip.policy.ts';
 import { EnrollmentStore } from './enrollment-store.ts';
-import { renderEnrollPage, type PageState } from './page.ts';
-import type { IOneLinerTls } from '../shared/agent-install/one-liner.ts';
-
-export interface IRateBudget {
-  limit: number;
-  windowMs: number;
-}
-
-// Separate budgets per client IP. Agents reach this service directly (no proxy), so the IP is the
-// real one. A page polling /status every 5 seconds uses 12 a minute.
-export interface IEnrollLimits {
-  status: IRateBudget;
-  page: IRateBudget;
-  script: IRateBudget;
-}
+import { renderEnrollPage } from './page.ts';
+import type { IOneLinerTls } from '../shared/agent-install/agent-install.types.ts';
+import type { IEnrollLimits, IRateBudget, PageState } from './enroll.types.ts';
 
 export const DEFAULT_ENROLL_LIMITS: IEnrollLimits = {
   status: { limit: 30, windowMs: 60_000 },

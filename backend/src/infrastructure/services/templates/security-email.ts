@@ -1,11 +1,4 @@
-export interface ISecurityEmailInput {
-  eyebrow: string;
-  heading: string;
-  paragraphs: string[];
-  code?: string;
-  action?: { label: string; url: string };
-  footnote: string;
-}
+import type { ISecurityEmailInput } from './security-email.types.ts';
 
 const escapeHtml = (value: string) =>
   value

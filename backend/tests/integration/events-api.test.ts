@@ -5,11 +5,12 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import app from '../../src/app.ts';
 import { AppDataSource } from '../../src/infrastructure/database/data-source.ts';
 import { PostgresEventSink } from '../../src/ingest/event-sink.ts';
-import { parseAlertLine, type IEventRow } from '../../src/ingest/alert-parser.ts';
+import { parseAlertLine } from '../../src/ingest/alert-parser.ts';
 import { EVENT_SEARCH_TEXT } from '../../src/infrastructure/database/queries/security-event.query.ts';
 import { EVENT_SEARCH_TEXT_V1 } from '../../src/infrastructure/database/migrations/1794700800000-AddSecurityEventSearch.ts';
 import { closeDatabase, recreateDatabase } from '../helpers/database.ts';
 import { addActiveUser, setupFirstAdmin, type ISignedInUser } from '../helpers/users.ts';
+import type { IEventRow } from '../../src/ingest/ingest.types.ts';
 
 const as = (user: ISignedInUser) => ({ Authorization: `Bearer ${user.token}` });
 const MINUTE = 60_000;
