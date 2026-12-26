@@ -1,11 +1,7 @@
 import { z } from 'zod';
-import {
-  FIM_EXTRAS_LIMIT,
-  FIM_MESSAGES,
-  fimExtrasProblems,
-  normalizeFimExtras,
-} from '../../domain/policies/fim-paths.policy.ts';
+import { fimExtrasProblems, normalizeFimExtras } from '../../domain/policies/fim-paths.policy.ts';
 import type { FimListKind } from '../../domain/types/fim-settings.types.ts';
+import { FIM_EXTRAS_LIMIT, FIM_MESSAGES } from '../../domain/constants/fim.ts';
 
 // Long enough for any path the policy accepts with spaces around it; the policy's own limit
 // gives the clearer message.

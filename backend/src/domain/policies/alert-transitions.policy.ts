@@ -1,6 +1,7 @@
 import { AlertStatus } from '../enums/AlertStatus.ts';
 import { Permission } from '../enums/Permission.ts';
 import { CLOSED_ALERT_STATUSES, OPEN_ALERT_STATUSES } from '../constants/alerts.ts';
+import type { AlertAction } from '../types/alert.types.ts';
 
 const OPEN_RANK: Readonly<Partial<Record<AlertStatus, number>>> = {
   [AlertStatus.NEW]: 0,
@@ -21,12 +22,6 @@ export const canTransition = (from: AlertStatus, to: AlertStatus): boolean => {
   const toRank = OPEN_RANK[to];
   return fromRank !== undefined && toRank !== undefined && toRank > fromRank;
 };
-
-export type AlertAction =
-  | { kind: 'status'; to: AlertStatus }
-  | { kind: 'assign' }
-  | { kind: 'note' }
-  | { kind: 'escalate' };
 
 // Tier 1 may escalate, but working an escalated alert needs alerts.work_escalated.
 export const requiredAlertPermissions = (action: AlertAction, escalated: boolean): Permission[] => {

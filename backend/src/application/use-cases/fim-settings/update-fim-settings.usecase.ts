@@ -15,7 +15,7 @@ import { AuditAction, AuditTargetType } from '../../../domain/enums/AuditAction.
 import { AppError } from '../../../domain/errors/AppError.ts';
 import { AppErrorCode } from '../../../domain/enums/AppErrorCode.ts';
 import { ErrorMessage } from '../../../domain/enums/ErrorMessage.ts';
-import { COLLECTION_BASELINE_GROUP } from '../../../domain/policies/collection-baseline.policy.ts';
+
 import {
   fimExtrasProblems,
   normalizeFimExtras,
@@ -24,6 +24,7 @@ import type { FimExtras } from '../../../domain/types/fim-settings.types.ts';
 import type { AuditJson } from '../../../domain/types/audit.types.ts';
 import { assertPermission } from '../shared/access.ts';
 import { fimExtrasChanges, toFimSettingsView } from './fim-settings-view.ts';
+import { COLLECTION_BASELINE_GROUP } from '../../../domain/constants/fim-baseline.ts';
 
 // The lists as plain JSON for the audit entry.
 const auditLists = (extras: FimExtras): AuditJson => ({

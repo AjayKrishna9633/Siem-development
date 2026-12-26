@@ -1,6 +1,5 @@
 import type { AuditJson, AuditMetadata } from '../types/audit.types.ts';
-
-export const REDACTED = '[REDACTED]';
+import { REDACTED } from '../constants/audit.ts';
 
 const SENSITIVE_KEY = /password|token|secret|authorization|cookie/i;
 

@@ -1,6 +1,6 @@
 import type { FimDiffState, FimWhodataState, IFimWatchedPath } from '../types/agent-fim.types.ts';
 import type { OsFamily } from '../types/agent-inventory.types.ts';
-import { LINUX_WATCH, WINDOWS_WATCH } from './collection-baseline.policy.ts';
+import { LINUX_WATCH, WINDOWS_WATCH } from '../constants/fim-baseline.ts';
 
 // What an agent can and can't record, worked out from what Wazuh reports. Checked against
 // Wazuh 4.14 (tests/fixtures/wazuh-syscheck/README.md):
@@ -99,8 +99,6 @@ export const diffEvidenceOf = (changes: readonly IFimContentChange[]): IDiffEvid
     ? { failed: !latest.hasDiff, eventTime: latest.eventTime, path: latest.path }
     : null;
 };
-
-export const DIFF_PACKAGE = 'diffutils';
 
 // Evidence beats the package list: a change that arrived with or without its lines says what
 // happened. Without one, the package list says whether diff is there at all.

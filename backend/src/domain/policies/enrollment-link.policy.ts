@@ -1,6 +1,4 @@
-export const ENROLLMENT_LINK_TTL_MS = 24 * 60 * 60_000;
-
-export const ENROLL_PORT = 8443;
+import { ENROLL_PORT, ENROLLMENT_LINK_TTL_MS } from '../constants/enrollment.ts';
 
 // The link is opened on the agent machine, which already reaches this server at
 // WAZUH_PUBLIC_ADDRESS. IPv6 literals need brackets inside a URL.

@@ -5,9 +5,10 @@ import {
   toEmailSettingsView,
   touchesConnection,
 } from '../../src/application/use-cases/email-settings/email-settings-view.ts';
-import { redactMetadata, REDACTED } from '../../src/domain/policies/audit-redaction.policy.ts';
+import { redactMetadata } from '../../src/domain/policies/audit-redaction.policy.ts';
 import type { IEmailSettings } from '../../src/domain/types/email-settings.types.ts';
 import { SmtpSecurity } from '../../src/domain/enums/SmtpSecurity.ts';
+import { REDACTED } from '../../src/domain/constants/audit.ts';
 
 const settings = (overrides: Partial<IEmailSettings> = {}): IEmailSettings => ({
   host: 'smtp.example.com',

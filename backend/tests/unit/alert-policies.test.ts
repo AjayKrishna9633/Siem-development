@@ -8,7 +8,6 @@ import { severityForLevel } from '../../src/domain/policies/alert-severity.polic
 import {
   canTransition,
   requiredAlertPermissions,
-  type AlertAction,
 } from '../../src/domain/policies/alert-transitions.policy.ts';
 import {
   groupEvents,
@@ -20,6 +19,7 @@ import {
   isWithinCooldown,
   nextAttemptAt,
 } from '../../src/domain/policies/alert-notification.policy.ts';
+import type { AlertAction } from '../../src/domain/types/alert.types.ts';
 
 const { NEW, ACKNOWLEDGED, INVESTIGATING, RESOLVED, FALSE_POSITIVE } = AlertStatus;
 

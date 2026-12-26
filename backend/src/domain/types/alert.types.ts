@@ -1,6 +1,7 @@
 import type { AlertSeverity } from '../enums/AlertSeverity.ts';
 
 import type { ALERT_LIFECYCLE_EVENTS } from '../constants/alerts.ts';
+import { AlertStatus } from '../enums/AlertStatus.ts';
 
 export type AlertChannel = 'email' | 'telegram';
 
@@ -38,3 +39,9 @@ export interface IDeliveryErrorExplanation {
   cause: string;
   hint: string;
 }
+
+export type AlertAction =
+  | { kind: 'status'; to: AlertStatus }
+  | { kind: 'assign' }
+  | { kind: 'note' }
+  | { kind: 'escalate' };

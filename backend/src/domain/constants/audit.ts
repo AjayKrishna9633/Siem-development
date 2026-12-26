@@ -64,3 +64,5 @@ export const AUDIT_QUERY_LIMITS = {
   EXPORT_MAX_ROWS: 100_000,
   EXPORT_BATCH_SIZE: 1_000,
 } as const;
+
+export const REDACTED = '[REDACTED]';
