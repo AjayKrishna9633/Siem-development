@@ -2,6 +2,7 @@ import type { IAlertNotice } from '../../../application/types/use-case/alert-set
 import { LIFECYCLE_PHRASES } from '../../../domain/constants/alerts.ts';
 import { AlertStatus } from '../../../domain/enums/AlertStatus.ts';
 import { MESSAGE_LAYOUT, SEVERITY_MARKERS } from '../../../domain/constants/message-layout.ts';
+import { alertRuleLabel } from '../../../domain/policies/alert-label.policy.ts';
 import { capitalize, formatUtc, trimText } from './format.ts';
 import type { ISecurityEmailInput } from './security-email.types.ts';
 
@@ -37,19 +38,36 @@ const headline = (n: IAlertNotice): string =>
 const agentText = (n: IAlertNotice): string =>
   n.agentName ? `${n.agentName}${n.agentId ? ` (${n.agentId})` : ''}` : (n.agentId ?? 'no agent');
 
+const isOnAgent = (n: IAlertNotice): boolean => n.agentId !== null || n.agentName !== null;
+
+// "rule 5712 on web-01 (001)", "SSH password guessing for 203.0.113.7"
+const ruleAndPlace = (n: IAlertNotice): string => {
+  const place = isOnAgent(n) || n.groupKey === null ? `on ${agentText(n)}` : `for ${n.groupKey}`;
+  return `${n.ruleName ?? `rule ${n.ruleId}`} ${place}`;
+};
+
+// Its agent, and what a SIEMple rule grouped on unless that is the agent itself.
+const placeLines = (n: IAlertNotice): string[] => [
+  ...(isOnAgent(n) || n.groupKey === null ? [`Agent: ${agentText(n)}`] : []),
+  ...(n.groupKey !== null && n.groupKey !== n.agentId ? [`Matched on: ${n.groupKey}`] : []),
+];
+
+const ruleLine = (n: IAlertNotice): string =>
+  n.ruleName === null ? alertRuleLabel(n) : `Rule: ${n.ruleName}`;
+
 export const alertSubject = (n: IAlertNotice, test: boolean): string =>
   test
     ? 'SIEMple: test alert notification'
     : n.event === 'created'
-      ? `SIEMple: ${n.severity} alert, rule ${n.ruleId} on ${agentText(n)}`
-      : `SIEMple: ${n.severity} alert ${happened(n)}, rule ${n.ruleId} on ${agentText(n)}`;
+      ? `SIEMple: ${n.severity} alert, ${ruleAndPlace(n)}`
+      : `SIEMple: ${n.severity} alert ${happened(n)}, ${ruleAndPlace(n)}`;
 
 const LATE = 'Sent late: it could not be delivered when it was raised.';
 
 const lines = (n: IAlertNotice): string[] => [
   // The description is the email's heading already; repeating it here only adds noise.
-  `Rule ${n.ruleId} (level ${n.ruleLevel})`,
-  `Agent: ${agentText(n)}`,
+  n.ruleLevel === null ? ruleLine(n) : `${ruleLine(n)} (level ${n.ruleLevel})`,
+  ...placeLines(n),
   `First seen: ${formatUtc(n.firstSeen)}. Events so far: ${n.count}.`,
   ...(n.mitreIds.length ? [`MITRE ATT&CK: ${n.mitreIds.join(', ')}`] : []),
   ...(n.context?.resent ? [LATE] : []),
@@ -85,8 +103,8 @@ export const alertTelegramText = (n: IAlertNotice, test: boolean): string => {
     ...(n.context?.resent ? [LATE] : []),
     ...(n.ruleDescription ? [trimText(n.ruleDescription)] : []),
     '',
-    `Rule ${n.ruleId}${sep}level ${n.ruleLevel}`,
-    `Agent: ${agentText(n)}`,
+    n.ruleLevel === null ? ruleLine(n) : `${ruleLine(n)}${sep}level ${n.ruleLevel}`,
+    ...placeLines(n),
     `Events: ${n.count}${sep}first seen ${formatUtc(n.firstSeen)}`,
     ...(n.mitreIds.length ? [`MITRE ATT&CK: ${n.mitreIds.join(', ')}`] : []),
     ...link,
@@ -107,7 +125,7 @@ export const alertEmail = (n: IAlertNotice, test: boolean): ISecurityEmailInput 
       }
     : {
         eyebrow: n.event === 'created' ? `New ${n.severity} alert` : `Alert ${happened(n)}`,
-        heading: n.ruleDescription ?? `Rule ${n.ruleId}`,
+        heading: n.ruleDescription ?? alertRuleLabel(n),
         paragraphs: lines(n),
         ...(n.url && { action: { label: 'Open the alert', url: n.url } }),
         footnote:

@@ -42,6 +42,8 @@ const toAlert = (r: IAlertRow): IAlert => ({
   source: r.source as AlertSource,
   ruleId: r.rule_id,
   ruleRef: r.rule_ref,
+  ruleName: r.rule_name,
+  groupKey: r.group_key,
   ruleLevel: r.rule_level,
   ruleDescription: r.rule_description,
   severity: r.severity as AlertSeverity,

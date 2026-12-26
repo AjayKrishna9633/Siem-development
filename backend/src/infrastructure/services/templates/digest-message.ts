@@ -1,5 +1,6 @@
 import type { IAlertDigest } from '../../../application/types/use-case/alert-settings.types.ts';
 import { MESSAGE_LAYOUT } from '../../../domain/constants/message-layout.ts';
+import { alertRuleLabel } from '../../../domain/policies/alert-label.policy.ts';
 import { trimText, withoutFinalStop } from './format.ts';
 import type { ISecurityEmailInput } from './security-email.types.ts';
 
@@ -22,7 +23,7 @@ const where = (r: DigestRule): string | null => {
 // Rule 5712 · sshd: brute force · 9 alerts on 9 agents
 const ruleText = (r: DigestRule): string =>
   [
-    `Rule ${r.ruleId}`,
+    alertRuleLabel(r),
     ...(r.ruleDescription ? [withoutFinalStop(trimText(r.ruleDescription, 80))] : []),
     ...(where(r) ? [where(r)!] : []),
   ].join(MESSAGE_LAYOUT.SEPARATOR);

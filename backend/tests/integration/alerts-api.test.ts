@@ -611,6 +611,37 @@ describe('alert queue API', () => {
     });
   });
 
+  it("lists, opens and works a SIEMple rule's alert that has no agent, level or event", async () => {
+    const ruleRef = '00000000-0000-4000-8000-000000000042';
+    const [row] = await AppDataSource.query<{ id: string }[]>(
+      `INSERT INTO alerts (source, rule_id, rule_ref, rule_name, group_key, severity, first_seen,
+                           last_seen)
+       VALUES ('rule', $1::text, $1::uuid, 'SIEMple login guessing', '203.0.113.7', 'high', $2, $2)
+       RETURNING id`,
+      [ruleRef, at(50)],
+    );
+    const id = row?.id ?? '';
+    const expected = {
+      id,
+      source: 'rule',
+      rule: { ref: ruleRef, name: 'SIEMple login guessing', level: null },
+      agent: { id: null, name: null },
+      groupKey: '203.0.113.7',
+      lastEvent: null,
+    };
+
+    const list = await request(app).get('/api/alerts?severity=high').set(as(t1)).expect(200);
+    const items = list.body.data.items as { id: string }[];
+    expect(items.find((i) => i.id === id)).toMatchObject(expected);
+
+    const detail = await request(app).get(`/api/alerts/${id}`).set(as(t1)).expect(200);
+    expect(detail.body.data).toMatchObject({ alert: expected, events: { items: [] } });
+
+    await request(app).post(`/api/alerts/${id}/notes`).set(as(t1)).send({ body: 'Seen' });
+    const [entry] = await auditFor(id, 'alert.note.added');
+    expect(entry?.target_label).toBe('SIEMple login guessing for 203.0.113.7');
+  });
+
   it('serves the default queue from IDX_alerts_open_last_seen', async () => {
     const runner = AppDataSource.createQueryRunner();
     await runner.connect();

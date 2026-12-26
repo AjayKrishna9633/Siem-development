@@ -28,6 +28,8 @@ const notice: IAlertNotice = {
   context: null,
   severity: AlertSeverity.CRITICAL,
   ruleId: '5712',
+  ruleName: null,
+  groupKey: null,
   ruleLevel: 15,
   ruleDescription: '<b>sshd</b>: brute force',
   agentId: '001',

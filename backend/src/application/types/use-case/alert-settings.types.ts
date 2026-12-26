@@ -67,10 +67,12 @@ export interface IAlertDigest {
   // One entry per rule, however many agents it fired on.
   topRules: {
     ruleId: string;
+    // Only for a SIEMple rule, which goes by its name.
+    ruleName?: string;
     ruleDescription: string | null;
     alerts: number;
     agents: number;
-    // The agent's name when the rule fired on just one.
+    // The agent's name when every alert of the rule is on that one agent.
     agentName: string | null;
   }[];
   url: string | null;
@@ -97,7 +99,10 @@ export interface IAlertNotice {
   context: IAlertNoticeContext | null;
   severity: AlertSeverity;
   ruleId: string;
-  ruleLevel: number;
+  // Set for SIEMple rules only, which have no level.
+  ruleName: string | null;
+  groupKey: string | null;
+  ruleLevel: number | null;
   ruleDescription: string | null;
   agentId: string | null;
   agentName: string | null;

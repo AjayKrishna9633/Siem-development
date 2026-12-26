@@ -5,7 +5,9 @@ export interface IAlertRow {
   source: string;
   rule_id: string;
   rule_ref: string | null;
-  rule_level: number;
+  rule_name: string | null;
+  group_key: string | null;
+  rule_level: number | null;
   rule_description: string | null;
   severity: string;
   agent_id: string | null;
@@ -14,8 +16,8 @@ export interface IAlertRow {
   count: number;
   first_seen: string;
   last_seen: string;
-  last_event_id: string;
-  last_event_time: string;
+  last_event_id: string | null;
+  last_event_time: string | null;
   status: string;
   assignee_id: string | null;
   assignee_name: string | null;

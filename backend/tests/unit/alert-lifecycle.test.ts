@@ -76,6 +76,8 @@ const notice = (patch: Partial<IAlertNotice>): IAlertNotice => ({
   context: null,
   severity: AlertSeverity.HIGH,
   ruleId: '5712',
+  ruleName: null,
+  groupKey: null,
   ruleLevel: 12,
   ruleDescription: 'sshd: brute force',
   agentId: '001',

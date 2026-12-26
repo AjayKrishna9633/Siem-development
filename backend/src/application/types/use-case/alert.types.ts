@@ -25,7 +25,11 @@ export interface IAlert {
   source: AlertSource;
   ruleId: string;
   ruleRef: string | null;
-  ruleLevel: number;
+  // Set for SIEMple rules only.
+  ruleName: string | null;
+  groupKey: string | null;
+  // Null for SIEMple rules, whose alerts may have no event either.
+  ruleLevel: number | null;
   ruleDescription: string | null;
   severity: AlertSeverity;
   agentId: string | null;
@@ -34,8 +38,8 @@ export interface IAlert {
   count: number;
   firstSeen: string;
   lastSeen: string;
-  lastEventId: string;
-  lastEventTime: string;
+  lastEventId: string | null;
+  lastEventTime: string | null;
   status: AlertStatus;
   assignee: IAlertUser | null;
   escalated: boolean;

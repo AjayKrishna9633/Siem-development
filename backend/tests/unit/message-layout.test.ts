@@ -6,6 +6,7 @@ import {
 } from '../../src/infrastructure/services/templates/format.ts';
 import {
   alertEmail,
+  alertSubject,
   alertTelegramText,
 } from '../../src/infrastructure/services/templates/alert-message.ts';
 import { digestTelegramText } from '../../src/infrastructure/services/templates/digest-message.ts';
@@ -65,6 +66,8 @@ const notice = (patch: Partial<IAlertNotice> = {}): IAlertNotice => ({
   context: null,
   severity: AlertSeverity.HIGH,
   ruleId: '5712',
+  ruleName: null,
+  groupKey: null,
   ruleLevel: 12,
   ruleDescription: 'sshd: brute force',
   agentId: '001',
@@ -74,6 +77,72 @@ const notice = (patch: Partial<IAlertNotice> = {}): IAlertNotice => ({
   mitreIds: ['T1110'],
   url: 'https://siem.test/alerts?alert=a1',
   ...patch,
+});
+
+describe("a SIEMple rule's alert", () => {
+  const RULE_UUID = '00000000-0000-4000-8000-000000000042';
+  const byRule = (patch: Partial<IAlertNotice> = {}) =>
+    notice({
+      ruleId: RULE_UUID,
+      ruleName: 'SSH password guessing',
+      ruleLevel: null,
+      ruleDescription: 'Many failed SSH logins from one address',
+      agentId: null,
+      agentName: null,
+      groupKey: '203.0.113.7',
+      ...patch,
+    });
+
+  it('goes by its name and what it matched on, on Telegram', () => {
+    expect(alertTelegramText(byRule(), false)).toBe(
+      [
+        '🟠 HIGH · New alert',
+        'Many failed SSH logins from one address',
+        '',
+        'Rule: SSH password guessing',
+        'Matched on: 203.0.113.7',
+        'Events: 7 · first seen 2026-12-12 09:00 UTC',
+        'MITRE ATT&CK: T1110',
+        '',
+        'Open: https://siem.test/alerts?alert=a1',
+      ].join('\n'),
+    );
+  });
+
+  it('shows the agent too when there is one, but not twice', () => {
+    const onAgent = { agentId: '001', agentName: 'web-01' };
+    const both = alertTelegramText(byRule(onAgent), false);
+    expect(both).toContain('Agent: web-01 (001)\nMatched on: 203.0.113.7');
+    const same = alertTelegramText(byRule({ ...onAgent, groupKey: '001' }), false);
+    expect(same).toContain('Agent: web-01 (001)');
+    expect(same).not.toContain('Matched on');
+  });
+
+  it('says it in the email subject and body', () => {
+    expect(alertSubject(byRule(), false)).toBe(
+      'SIEMple: high alert, SSH password guessing for 203.0.113.7',
+    );
+    expect(alertEmail(byRule(), false).paragraphs.slice(0, 2)).toEqual([
+      'Rule: SSH password guessing',
+      'Matched on: 203.0.113.7',
+    ]);
+    expect(alertEmail(byRule({ ruleDescription: null }), false).heading).toBe(
+      'SSH password guessing',
+    );
+  });
+
+  it('never shows the rule id or an empty level', () => {
+    for (const event of ['created', 'escalated', 'closed'] as const) {
+      const n = byRule({ event, ruleDescription: null });
+      const text = [
+        alertSubject(n, false),
+        alertTelegramText(n, false),
+        JSON.stringify(alertEmail(n, false)),
+      ].join('\n');
+      expect(text).not.toContain(RULE_UUID);
+      expect(text).not.toMatch(/null|level|no agent/);
+    }
+  });
 });
 
 describe('a new alert on Telegram', () => {
