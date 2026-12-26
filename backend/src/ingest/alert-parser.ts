@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { normalizeClientIp } from '../domain/policies/client-ip.policy.ts';
 import type { IEventRow } from './ingest.types.ts';
 
 export type ParseResult = { ok: true; row: IEventRow } | { ok: false; reason: string };
@@ -34,13 +35,32 @@ const alertSchema = z.object({
   decoder: z.object({ name: z.string().min(1) }),
   location: z.string(),
   data: z
-    .object({ srcip: optionalString, srcuser: optionalString, dstuser: optionalString })
+    .object({
+      srcip: optionalString,
+      srcuser: optionalString,
+      dstuser: optionalString,
+      // Windows events carry them here instead.
+      win: z
+        .object({
+          eventdata: z.object({
+            ipAddress: optionalString,
+            subjectUserName: optionalString,
+            targetUserName: optionalString,
+          }),
+        })
+        .optional()
+        .catch(undefined),
+    })
     .optional()
     .catch(undefined),
 });
 
 const cut = (value: string | undefined, max: number): string | null =>
   value === undefined || value === '' ? null : value.slice(0, max);
+
+// Windows writes "-" for a value it doesn't have.
+const windowsValue = (value: string | undefined): string | undefined =>
+  value?.trim() === '-' ? undefined : value;
 
 // Postgres text and jsonb can't hold U+0000. Logs occasionally contain it; replace it rather than
 // lose the alert.
@@ -71,6 +91,7 @@ export const parseAlertLine = (line: string): ParseResult => {
     return { ok: false, reason: `invalid ${issue?.path.join('.') || 'alert'}` };
   }
   const a = parsed.data;
+  const win = a.data?.win?.eventdata;
   const ms = Date.parse(a.timestamp);
   if (Number.isNaN(ms)) return { ok: false, reason: 'invalid timestamp' };
 
@@ -91,9 +112,9 @@ export const parseAlertLine = (line: string): ParseResult => {
       managerName: a.manager.name.slice(0, 255),
       decoder: a.decoder.name.slice(0, 255),
       location: a.location,
-      srcIp: cut(a.data?.srcip, 64),
-      srcUser: cut(a.data?.srcuser, 255),
-      dstUser: cut(a.data?.dstuser, 255),
+      srcIp: cut(a.data?.srcip, 64) ?? normalizeClientIp(cut(windowsValue(win?.ipAddress), 64)),
+      srcUser: cut(a.data?.srcuser, 255) ?? cut(windowsValue(win?.subjectUserName), 255),
+      dstUser: cut(a.data?.dstuser, 255) ?? cut(windowsValue(win?.targetUserName), 255),
       event,
     },
   };
