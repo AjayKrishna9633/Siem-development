@@ -3,13 +3,13 @@ import { describe, expect, it } from 'vitest';
 import { parseAlertLine, MAX_LINE_BYTES } from '../../src/ingest/alert-parser.ts';
 
 // The checkout may turn the fixture's line endings into CRLF.
-const fixtureLines = readFileSync(
-  new URL('../fixtures/wazuh-alerts/linux.jsonl', import.meta.url),
-  'utf8',
-)
-  .split('\n')
-  .map((l) => l.replace(/\r$/, ''))
-  .filter(Boolean);
+const linesOf = (file: string): string[] =>
+  readFileSync(new URL(`../fixtures/wazuh-alerts/${file}`, import.meta.url), 'utf8')
+    .split('\n')
+    .map((l) => l.replace(/\r$/, ''))
+    .filter(Boolean);
+
+const fixtureLines = linesOf('linux.jsonl');
 
 const byRule = (ruleId: string) => {
   const line = fixtureLines.find(
@@ -73,6 +73,25 @@ describe('parseAlertLine on real alerts', () => {
     const row = parseOk(byRule('19004'));
     expect(row.event).not.toHaveProperty('full_log');
     expect(row.ruleLevel).toBe(7);
+  });
+});
+
+describe('parseAlertLine on real Windows logon failures (4625)', () => {
+  const [loopback, noAddress] = linesOf('windows.jsonl').map(parseOk);
+
+  it('reads the source IP and users of a failure at the screen', () => {
+    expect(loopback).toMatchObject({
+      ruleId: '60122',
+      location: 'EventChannel',
+      srcIp: '127.0.0.1',
+      srcUser: 'WIN-LAB01$',
+      dstUser: 'WIN-LAB01',
+    });
+  });
+
+  it('stores no source IP when Windows gave none', () => {
+    expect(noAddress).toMatchObject({ ruleId: '60122', srcIp: null, dstUser: 'WIN-LAB01' });
+    expect(noAddress?.event).not.toHaveProperty('data.win.eventdata.ipAddress');
   });
 });
 

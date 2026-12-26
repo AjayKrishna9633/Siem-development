@@ -3,12 +3,21 @@
 Real lines from `/var/ossec/logs/alerts/alerts.json` on a Wazuh 4.14.10 manager: the file the
 ingest service tails. One JSON object per line, as Wazuh writes them.
 
-| File                     | Agents                                                                                                                                     | Captured        |
-| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------ | --------------- |
-| `linux.jsonl`            | `inv-ubuntu` (Ubuntu 24.04 container), `inv-rocky` (Rocky 9 container)                                                                     | lab, 2026-12-05 |
-| `fim-linux.jsonl`        | `inv-ubuntu`: file integrity (syscheck) alerts, one of each kind                                                                           | lab, 2026-12-08 |
-| `fim-diff-missing.jsonl` | `/etc/crontab` modified on `inv-ubuntu` (with its diff) and on `inv-rocky` with `diff` moved away (no `diff` field; the agent logged 6714) | lab, 2026-12-11 |
-| Windows                  | not captured yet: needs a Windows agent (lab PC)                                                                                           |                 |
+| File                     | Agents                                                                                                                                     | Captured                       |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------ |
+| `linux.jsonl`            | `inv-ubuntu` (Ubuntu 24.04 container), `inv-rocky` (Rocky 9 container)                                                                     | lab, 2026-12-05                |
+| `fim-linux.jsonl`        | `inv-ubuntu`: file integrity (syscheck) alerts, one of each kind                                                                           | lab, 2026-12-08                |
+| `fim-diff-missing.jsonl` | `/etc/crontab` modified on `inv-ubuntu` (with its diff) and on `inv-rocky` with `diff` moved away (no `diff` field; the agent logged 6714) | lab, 2026-12-11                |
+| `windows.jsonl`          | One Windows agent: two failed logons (event 4625, rule 60122), one with a source address and one without                                   | lab, 2026-12-13 and 2026-12-16 |
+
+## Windows logon failures (`windows.jsonl`)
+
+Taken from the stored events, so the keys are in Postgres's `jsonb` order, not Wazuh's. Redacted:
+the computer and account name (`WIN-LAB01`), the agent's name and IP, the account's SID and one
+program path. Everything else is as captured.
+
+Without a source address, Windows writes `-` in the message text and Wazuh leaves `ipAddress` out
+of `eventdata`.
 
 ## FIM alerts (`fim-linux.jsonl`)
 
