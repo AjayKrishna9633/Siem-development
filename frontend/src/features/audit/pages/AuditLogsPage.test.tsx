@@ -200,9 +200,9 @@ describe('AuditLogsPage', () => {
 
     await userEvent.selectOptions(screen.getAllByRole('combobox')[1]!, 'failure');
 
-    await screen.findByText('Page 1 · 1 entry');
+    await waitFor(() => expect(log.params.at(-1)!.get('outcome')).toBe('failure'));
     expect(log.params.at(-1)!.has('cursor')).toBe(false);
-    expect(log.params.at(-1)!.get('outcome')).toBe('failure');
+    expect(await screen.findByText('Page 1 · 1 entry')).toBeInTheDocument();
   });
 
   it('shows the failure with a retry when the request fails', async () => {

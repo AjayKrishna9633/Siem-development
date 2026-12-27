@@ -54,6 +54,7 @@ const settings: IAlertSettings = {
   telegramEnabled: true,
   telegramChatId: '-100123',
   telegramTokenSet: true,
+  telegramBotUsername: null,
   version: 1,
   updatedBy: null,
   updatedAt: new Date(),
@@ -179,7 +180,11 @@ describe('alert notifier, Telegram', () => {
   const build = (decrypt: () => string, sent: string[]) =>
     new AlertNotifier(
       {} as IEmailService,
-      { sendMessage: async (token: string) => void sent.push(token) },
+      {
+        sendMessage: async (token: string) => void sent.push(token),
+        getMe: () => Promise.reject(new Error('Not used here')),
+        getUpdates: () => Promise.reject(new Error('Not used here')),
+      },
       {
         getTelegramToken: async () => ({ ciphertext: 'c', iv: 'i', authTag: 't', keyVersion: 1 }),
       } as unknown as IAlertSettingsRepository,

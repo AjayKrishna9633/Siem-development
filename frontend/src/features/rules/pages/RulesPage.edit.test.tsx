@@ -95,8 +95,11 @@ const renderPage = (path = '/rules') =>
 
 const user = userEvent.setup({ delay: null });
 const button = (name: string | RegExp) => screen.getByRole('button', { name });
-const click = async (name: string | RegExp) =>
-  user.click(await screen.findByRole('button', { name }));
+// Some buttons are disabled until the page has loaded, and clicking them then does nothing.
+const click = async (name: string | RegExp) => {
+  await waitFor(() => expect(button(name)).toBeEnabled());
+  await user.click(button(name));
+};
 const retype = async (label: string | RegExp, text: string) => {
   const input = screen.getByLabelText(label);
   await user.clear(input);
@@ -385,6 +388,8 @@ describe('editing a rule', () => {
     expect(button('Save')).toBeDisabled();
     await retype(/^Matches/, '8');
     await click('Save');
+    // The form shows the same sentence, so finding it doesn't mean the rule was saved.
+    await waitFor(() => expect(state.writes).toHaveLength(1));
     expect(await screen.findByText(/when 8 events/)).toBeInTheDocument();
     expect(state.writes[0]?.body).toMatchObject({
       thresholdCount: 8,

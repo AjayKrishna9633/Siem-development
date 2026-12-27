@@ -115,8 +115,11 @@ describe('AgentScaPanel', () => {
       'https://www.cisecurity.org/cis-benchmarks/',
     );
 
+    // The table is there before its checks, which come from a second request.
     const table = await screen.findByRole('table', { name: 'Checks' });
-    expect(within(table).getByText('Ensure SSH root login is disabled.')).toBeInTheDocument();
+    expect(
+      await within(table).findByText('Ensure SSH root login is disabled.'),
+    ).toBeInTheDocument();
     const rows = within(table).getAllByRole('row');
     expect(within(rows[1]!).getByText('Failed')).toBeInTheDocument();
     expect(within(rows[1]!).getByText('5.1.1')).toBeInTheDocument();
@@ -269,7 +272,9 @@ describe('AgentScaPanel', () => {
     const api = serve({ policies: [UBUNTU, OTHER] });
     renderPanel();
     await screen.findByRole('heading', { name: UBUNTU.name });
-    expect(api.checkRequests.at(-1)?.pathname).toBe('/api/agents/001/sca/cis_ubuntu24-04/checks');
+    await waitFor(() =>
+      expect(api.checkRequests.at(-1)?.pathname).toBe('/api/agents/001/sca/cis_ubuntu24-04/checks'),
+    );
 
     await userEvent.click(screen.getByRole('button', { name: /^Failed/ }));
     await waitFor(() =>
