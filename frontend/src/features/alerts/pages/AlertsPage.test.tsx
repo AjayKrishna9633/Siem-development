@@ -302,9 +302,11 @@ describe('AlertsPage', () => {
     const drawer = await screen.findByRole('dialog', { name: 'Alert' });
     await userEvent.click(await within(drawer).findByRole('button', { name: 'Investigate' }));
 
-    expect(api.writes).toEqual([{ status: 'investigating', version: 0 }]);
-    expect(await within(drawer).findByRole('button', { name: 'Resolve' })).toBeInTheDocument();
-    expect(within(drawer).queryByRole('button', { name: 'Investigate' })).toBeNull();
+    await waitFor(() => expect(api.writes).toEqual([{ status: 'investigating', version: 0 }]));
+    await waitFor(() =>
+      expect(within(drawer).queryByRole('button', { name: 'Investigate' })).toBeNull(),
+    );
+    expect(within(drawer).getByRole('button', { name: 'Resolve' })).toBeInTheDocument();
   });
 
   it('explains a change made elsewhere and reloads the alert', async () => {
