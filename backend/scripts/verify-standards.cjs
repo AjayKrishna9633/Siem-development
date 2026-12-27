@@ -7,7 +7,7 @@ let errors = 0;
 
 function walkDir(dir, callback) {
   if (!fs.existsSync(dir)) return;
-  fs.readdirSync(dir).forEach(f => {
+  fs.readdirSync(dir).forEach((f) => {
     let dirPath = path.join(dir, f);
     let isDirectory = fs.statSync(dirPath).isDirectory();
     if (isDirectory) {
@@ -18,7 +18,7 @@ function walkDir(dir, callback) {
   });
 }
 
-console.log("Checking project standards...");
+console.log('Checking project standards...');
 
 const args = process.argv.slice(2);
 const filesToCheck = [];
@@ -31,7 +31,7 @@ if (args.length > 0) {
 
 filesToCheck.forEach((filePath) => {
   if (!filePath.endsWith('.ts')) return;
-  
+
   if (!fs.existsSync(filePath)) return;
 
   const content = fs.readFileSync(filePath, 'utf8');
@@ -47,7 +47,7 @@ filesToCheck.forEach((filePath) => {
 
   const interfaceMatches = content.match(/export interface ([a-zA-Z]+)/g);
   if (interfaceMatches) {
-    interfaceMatches.forEach(match => {
+    interfaceMatches.forEach((match) => {
       const name = match.split(' ')[2];
       if (name && name[0] !== 'I') {
         console.error(`[ERROR] Interface '${name}' must start with 'I' in ${filePath}`);
@@ -61,6 +61,6 @@ if (errors > 0) {
   console.error(`\nFailed with ${errors} standard violations. Please fix them.`);
   process.exit(1);
 } else {
-  console.log("\nAll custom standard checks passed! (ESLint will catch the rest)");
+  console.log('\nAll custom standard checks passed! (ESLint will catch the rest)');
   process.exit(0);
 }
