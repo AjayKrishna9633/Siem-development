@@ -111,7 +111,6 @@ export interface IAlertQuery {
   unassigned?: boolean;
   escalated?: boolean;
   from: string;
-  to: string;
 }
 
 export interface IAlertListParams extends IAlertQuery {

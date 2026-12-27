@@ -59,9 +59,11 @@ describe('FimPage', () => {
     expect(within(table).getByText('Content')).toBeInTheDocument();
     expect(within(table).getByText('Permissions')).toBeInTheDocument();
     expect(within(table).getAllByText('Added')).toHaveLength(2); // the badge and "what changed"
-    const span =
-      Date.parse(last(requests).get('to') ?? '') - Date.parse(last(requests).get('from') ?? '');
-    expect(span).toBe(24 * 3_600_000);
+    // No end is sent: this computer's clock may be behind.
+    expect(last(requests).has('to')).toBe(false);
+    const ago = Date.now() - Date.parse(last(requests).get('from') ?? '');
+    expect(ago).toBeGreaterThanOrEqual(24 * 3_600_000);
+    expect(ago).toBeLessThan(24 * 3_600_000 + 60_000);
   });
 
   it('filters by folder, or by one file, and keeps it in the URL', async () => {

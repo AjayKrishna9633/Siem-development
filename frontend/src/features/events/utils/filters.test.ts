@@ -44,11 +44,10 @@ describe('event filters in the URL', () => {
 });
 
 describe('toQuery', () => {
-  it('turns a preset into a range ending now', () => {
-    expect(toQuery({ range: '1h' }, NOW)).toMatchObject({
-      from: '2026-12-05T11:00:00.000Z',
-      to: '2026-12-05T12:00:00.000Z',
-    });
+  it('starts a preset back from now and leaves the end to the server', () => {
+    const query = toQuery({ range: '1h' }, NOW);
+    expect(query.from).toBe('2026-12-05T11:00:00.000Z');
+    expect(query.to).toBeUndefined();
     expect(toQuery({ range: '7d' }, NOW).from).toBe('2026-11-28T12:00:00.000Z');
   });
 

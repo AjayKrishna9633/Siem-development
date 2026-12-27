@@ -71,8 +71,11 @@ describe('EventsPage', () => {
     expect(await screen.findByText(/brute force trying/)).toBeInTheDocument();
     const params = last(requests);
     expect(params.get('limit')).toBe('50');
-    const span = Date.parse(params.get('to') ?? '') - Date.parse(params.get('from') ?? '');
-    expect(span).toBe(24 * 3_600_000);
+    // No end is sent: this computer's clock may be behind.
+    expect(params.has('to')).toBe(false);
+    const ago = Date.now() - Date.parse(params.get('from') ?? '');
+    expect(ago).toBeGreaterThanOrEqual(24 * 3_600_000);
+    expect(ago).toBeLessThan(24 * 3_600_000 + 60_000);
     expect(screen.getByText('medium')).toBeInTheDocument();
     expect(screen.getByText('T1110')).toBeInTheDocument();
     expect(screen.getByText('Page 1 · 1 event')).toBeInTheDocument();

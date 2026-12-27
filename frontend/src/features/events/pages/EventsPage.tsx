@@ -58,9 +58,9 @@ export const EventsPage: React.FC = () => {
   const updateFilters = (patch: Partial<IEventFilters>) => {
     const next = { ...filters, ...patch };
     if (patch.range === 'custom' && filters.range !== 'custom' && !patch.from && !patch.to) {
-      const { from, to } = toQuery(filters, new Date());
-      next.from = from;
-      next.to = to;
+      const now = new Date();
+      next.from = toQuery(filters, now).from;
+      next.to = now.toISOString();
     }
     setFilters(next);
   };

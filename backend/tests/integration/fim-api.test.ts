@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import pg from 'pg';
 import request from 'supertest';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import app from '../../src/app.ts';
 import { AppDataSource } from '../../src/infrastructure/database/data-source.ts';
 import { PostgresEventSink } from '../../src/ingest/event-sink.ts';
@@ -119,6 +119,16 @@ describe('FIM changes API', () => {
     expect([...times].sort().reverse()).toEqual(times);
     expect(items[0]?.path).toBe('/etc/siemple-fim-wd/watched.txt');
     expect((await request(app).get('/api/fim/changes')).status).toBe(401);
+  });
+
+  describe("when the Wazuh manager's clock is ahead of the API's", () => {
+    afterEach(() => vi.useRealTimers());
+
+    it('still lists the newest rows', async () => {
+      const newest = (await changes(admin, 'limit=1'))[0];
+      vi.useFakeTimers({ toFake: ['Date'], now: NOW - 10 * MINUTE });
+      expect((await changes(admin, 'limit=1'))[0]).toEqual(newest);
+    });
   });
 
   it('returns what changed, before and after', async () => {

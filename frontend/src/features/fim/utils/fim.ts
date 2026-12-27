@@ -60,9 +60,9 @@ export const filtersToParams = (f: IFimFilters): URLSearchParams => {
   return params;
 };
 
+// No end is sent: this computer's clock may be behind and would hide the newest changes.
 export const toQuery = (f: IFimFilters, now: Date): IFimChangeQuery => ({
   from: new Date(now.getTime() - PRESET_MS[f.range]).toISOString(),
-  to: now.toISOString(),
   agentId: f.agentId,
   change: f.change,
   ...(f.path && (f.pathMode === 'folder' ? { folder: f.path } : { path: f.path })),

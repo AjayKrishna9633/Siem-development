@@ -71,7 +71,6 @@ export interface IFimFilters {
 
 export interface IFimChangeQuery {
   from: string;
-  to: string;
   agentId?: string;
   change?: FimChangeType;
   path?: string;

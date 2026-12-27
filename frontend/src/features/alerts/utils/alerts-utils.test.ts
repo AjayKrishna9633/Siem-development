@@ -23,7 +23,8 @@ describe('alert filters', () => {
     expect(filtersToParams(filters).toString()).toBe('');
     const query = toQuery(filters, now);
     expect(query.status).toBeUndefined();
-    expect(Date.parse(query.to) - Date.parse(query.from)).toBe(30 * 86_400_000);
+    expect(query.from).toBe('2026-11-12T12:00:00.000Z');
+    expect(query).not.toHaveProperty('to');
   });
 
   it('round-trips the URL and drops what is not valid', () => {

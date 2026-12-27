@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import pg from 'pg';
 import request from 'supertest';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import app from '../../src/app.ts';
 import { AppDataSource } from '../../src/infrastructure/database/data-source.ts';
 import { PostgresEventSink } from '../../src/ingest/event-sink.ts';
@@ -182,6 +182,22 @@ describe('events API', () => {
     expect((await items(admin, 'q=Invalid user nobody')).length).toBeGreaterThan(0);
     // LIKE wildcards are searched for literally.
     expect(await items(admin, 'q=%25%25%25')).toEqual([]);
+  });
+
+  describe("when the Wazuh manager's clock is ahead of the API's", () => {
+    afterEach(() => vi.useRealTimers());
+
+    it('still lists the newest rows', async () => {
+      const newest = (await items(admin, 'limit=1'))[0];
+      vi.useFakeTimers({ toFake: ['Date'], now: NOW - 10 * MINUTE });
+      expect((await items(admin, 'limit=1'))[0]).toEqual(newest);
+    });
+
+    it('leaves them out when the range has an earlier end', async () => {
+      const to = new Date(NOW - 10 * MINUTE).toISOString();
+      const [first] = await items(admin, `limit=1&to=${to}`);
+      expect(Date.parse(first?.time ?? '')).toBe(NOW - 10 * MINUTE);
+    });
   });
 
   it('rejects bad filters with 400', async () => {

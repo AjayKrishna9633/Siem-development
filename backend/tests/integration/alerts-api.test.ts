@@ -1,6 +1,6 @@
 import request from 'supertest';
 import type { Express } from 'express';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
 const { default: app } = (await import('../../src/app.ts')) as { default: Express };
 const { closeDatabase, recreateDatabase } = await import('../helpers/database.ts');
@@ -116,6 +116,8 @@ describe('alert queue API', () => {
   afterAll(closeDatabase);
 
   describe('reading', () => {
+    afterEach(() => vi.useRealTimers());
+
     it('lists open alerts newest first by default, for every role', async () => {
       const agentId = nextAgent();
       const older = await insertAlert({ agentId, minute: 1 });
@@ -172,6 +174,21 @@ describe('alert queue API', () => {
       expect(ids(second)).toEqual([made[2], made[1]]);
       const bad = await request(app).get('/api/alerts?cursor=nope').set(as(t1)).expect(400);
       expect(bad.body.message).toMatch(/cursor is not valid/);
+    });
+
+    it("still lists the newest when the Wazuh manager's clock is ahead of the API's", async () => {
+      const agentId = nextAgent();
+      const newest = await insertAlert({ agentId, minute: 59 });
+      vi.useFakeTimers({ toFake: ['Date'], now: at(50) });
+      const res = await request(app).get(`/api/alerts?agentId=${agentId}`).set(as(t1)).expect(200);
+      expect(ids(res)).toEqual([newest]);
+    });
+
+    it('accepts the last 90 days from a computer whose clock is behind', async () => {
+      const from = new Date(Date.now() - 90 * 86_400_000 - 5 * 60_000).toISOString();
+      await request(app).get(`/api/alerts?from=${from}`).set(as(t1)).expect(200);
+      const to = new Date().toISOString();
+      await request(app).get(`/api/alerts?from=${from}&to=${to}`).set(as(t1)).expect(400);
     });
 
     it('validates the query', async () => {

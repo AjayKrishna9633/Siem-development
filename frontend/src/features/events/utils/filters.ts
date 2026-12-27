@@ -65,14 +65,12 @@ export const filtersToParams = (filters: IEventFilters): URLSearchParams => {
   return params;
 };
 
+// A preset has no end: this computer's clock may be behind and would hide the newest events.
 export const toQuery = (filters: IEventFilters, now: Date): IEventQuery => {
   const range =
     filters.range === 'custom'
       ? { from: filters.from, to: filters.to }
-      : {
-          from: new Date(now.getTime() - PRESET_MS[filters.range]).toISOString(),
-          to: now.toISOString(),
-        };
+      : { from: new Date(now.getTime() - PRESET_MS[filters.range]).toISOString() };
   return {
     ...range,
     ...(filters.severity && { minLevel: SEVERITY_MIN_LEVEL[filters.severity] }),
