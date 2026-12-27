@@ -167,4 +167,4 @@ export const WINDOWS_SCAN_FREQUENCY_SECONDS = 3600;
 // 3: noisy files ignored (account-file locks and other system rewrites on Linux, Windows
 //    Update's own scheduled tasks on Windows), and an administrator's extra paths.
 // 4: Windows agents scan hourly instead of every 12 hours.
-export const BASELINE_VERSION = 4;
+export const BASELINE_VERSION = 5;

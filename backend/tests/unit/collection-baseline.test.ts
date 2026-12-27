@@ -56,7 +56,7 @@ describe('mergeBaseline', () => {
     expect(merge.previous).toBe('absent');
     expect(merge.content.startsWith(FRESH.trimEnd())).toBe(true);
     expect(merge.content).toContain(BASELINE_BLOCK);
-    expect(merge.content).toContain('<location>/var/log/auth.log</location>');
+    expect(merge.content).toContain('<location>/var/log/audit/audit.log</location>');
     expect(merge.content).toContain('<location>Microsoft-Windows-Sysmon/Operational</location>');
   });
 
@@ -83,6 +83,14 @@ describe('mergeBaseline', () => {
     expect(merge.content).not.toContain('/var/log/old.log');
     expect(merge.content).toContain(BASELINE_BLOCK);
     expect(merge.content.split(BASELINE_START)).toHaveLength(2);
+  });
+
+  it('does not add the files that the systemd journal already covers', () => {
+    // Agents read the journal, or list these files themselves. Added here, each line came twice.
+    for (const file of ['auth.log', 'secure', 'syslog', 'messages']) {
+      expect(BASELINE_BLOCK).not.toContain(`/var/log/${file}<`);
+    }
+    expect(BASELINE_BLOCK).not.toContain('journald');
   });
 
   it('writes into an empty file', () => {
@@ -115,6 +123,8 @@ describe('mergeBaseline', () => {
     expect(merge.content).toContain('<!-- Shared agent configuration here -->');
     expect(merge.content).toContain(`<!-- Version ${BASELINE_VERSION}.`);
     expect(merge.content).toContain('<ignore>/etc/passwd.lock</ignore>');
+    expect(v2).toContain('<location>/var/log/auth.log</location>');
+    expect(merge.content).not.toContain('<location>/var/log/auth.log</location>');
     expect(merge.content).not.toContain('Version 2.');
     expect(merge.content.split(BASELINE_START)).toHaveLength(2);
     expect(mergeBaseline(asWazuhStores(merge.content))).toEqual({ status: 'unchanged' });
@@ -164,7 +174,7 @@ describe('the file integrity part of the baseline', () => {
 
   it('rewrites a version 3 block (no Windows frequency) by itself', () => {
     const v3 = asWazuhStores(
-      BASELINE_BLOCK.replace('Version 4.', 'Version 3.').replace(
+      BASELINE_BLOCK.replace(`Version ${BASELINE_VERSION}.`, 'Version 3.').replace(
         /\n\s*<frequency>3600<\/frequency>/,
         '',
       ),
