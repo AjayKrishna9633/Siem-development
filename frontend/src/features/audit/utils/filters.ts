@@ -68,14 +68,13 @@ export const auditRangePath = (first: string, last: string): string => {
   return `/audit?${params.toString()}`;
 };
 
+// A preset has no end: the server uses its own clock, and this computer's may be behind it and
+// hide the newest entries.
 export const toQuery = (filters: IAuditFilters, now: Date): IAuditQuery => {
   const range =
     filters.range === 'custom'
       ? { from: filters.from, to: filters.to }
-      : {
-          from: new Date(now.getTime() - PRESET_MS[filters.range]).toISOString(),
-          to: now.toISOString(),
-        };
+      : { from: new Date(now.getTime() - PRESET_MS[filters.range]).toISOString() };
 
   return {
     ...range,

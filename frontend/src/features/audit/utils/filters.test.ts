@@ -90,9 +90,9 @@ describe('toQuery', () => {
     ['24h', 1],
     ['7d', 7],
     ['30d', 30],
-  ] as const)('turns %s into concrete dates ending now', (range, spanDays) => {
+  ] as const)('starts %s back from now and leaves the end to the server', (range, spanDays) => {
     const query = toQuery({ range }, now);
-    expect(query.to).toBe(now.toISOString());
+    expect(query.to).toBeUndefined();
     expect(query.from).toBe(new Date(now.getTime() - days(spanDays)).toISOString());
   });
 

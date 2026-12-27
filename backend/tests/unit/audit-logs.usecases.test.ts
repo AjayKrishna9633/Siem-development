@@ -38,6 +38,7 @@ const entryAt = (n: number): IAuditLogEntry => ({
 const repositoryWith = (rows: IAuditLogEntry[], overrides: Partial<IAuditLogRepository> = {}) => {
   const repository: IAuditLogRepository = {
     insert: vi.fn(),
+    currentTime: async () => new Date(),
     findPage: vi.fn(async (_filter, _cursor, limit) => rows.slice(0, limit)),
     findById: vi.fn(async (id) => rows.find((r) => r.id === id) ?? null),
     countUpTo: vi.fn(async (_filter, cap) => Math.min(rows.length, cap)),

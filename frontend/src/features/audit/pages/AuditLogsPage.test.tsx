@@ -63,6 +63,14 @@ const mockApi = (
 
 const urlText = () => screen.getByTestId('url').textContent ?? '';
 
+// No end is sent: this computer's clock may be behind the server's.
+const expectSince = (params: URLSearchParams, days: number) => {
+  expect(params.has('to')).toBe(false);
+  const ago = Date.now() - new Date(params.get('from')!).getTime();
+  expect(ago).toBeGreaterThanOrEqual(days * 86_400_000);
+  expect(ago).toBeLessThan(days * 86_400_000 + 60_000);
+};
+
 describe('AuditLogsPage', () => {
   beforeEach(() => {
     vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);
@@ -82,8 +90,7 @@ describe('AuditLogsPage', () => {
     const params = log.params[0]!;
     expect(params.get('limit')).toBe('50');
     expect(params.has('cursor')).toBe(false);
-    const span = new Date(params.get('to')!).getTime() - new Date(params.get('from')!).getTime();
-    expect(span).toBe(7 * 86_400_000);
+    expectSince(params, 7);
   });
 
   it('shows the empty state, with a hint that filters may be the reason once any are set', async () => {
@@ -129,8 +136,7 @@ describe('AuditLogsPage', () => {
     const params = log.params[0]!;
     expect(params.get('outcome')).toBe('denied');
     expect(params.has('category')).toBe(false);
-    const span = new Date(params.get('to')!).getTime() - new Date(params.get('from')!).getTime();
-    expect(span).toBe(86_400_000);
+    expectSince(params, 1);
   });
 
   it('waits for a pause in typing before searching', async () => {

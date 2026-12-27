@@ -847,7 +847,7 @@ Two smaller choices: a rejected setup token is recorded **after** the transactio
 
 `GET /api/audit-logs` (Admin only):
 
-- Filters: `from`, `to`, `actorId`, `category`, `outcome`, `action` (exact), and `q` (free text over actor name, target label and action; metadata is not searched). The range may be at most **90 days**; with no dates it is the last 7 days.
+- Filters: `from`, `to`, `actorId`, `category`, `outcome`, `action` (exact), and `q` (free text over actor name, target label and action; metadata is not searched). The range may be at most **90 days**; with no dates it is the last 7 days. "Until now" is the database's clock, because that stamps the rows: another computer's clock can be behind it and would hide the newest entries. So the page sends no end time unless you choose one.
 - **Keyset pagination** on `(occurred_at, id)`, newest first. The cursor carries the exact timestamp as text, microseconds included. A JavaScript `Date` holds only milliseconds, so rounding it would skip or repeat rows written in the same millisecond. Rows written while you page never cause repeats or gaps. The cursor is validated like any other input.
 - `GET /api/audit-logs/:id` returns one entry.
 - `GET /api/audit-logs/export?format=csv` streams the same filters in batches of 1,000, so memory stays flat. An export over **100,000 rows** is refused with a 400 asking for a narrower range, _before_ any byte is sent, rather than cut short. It is rate-limited (10 per 15 minutes) and **is itself audited** (`audit.export`, written before streaming starts, so an interrupted export is still on record).

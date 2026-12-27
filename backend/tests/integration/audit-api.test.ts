@@ -1,5 +1,5 @@
 import request from 'supertest';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import app from '../../src/app.ts';
 import { AppDataSource } from '../../src/infrastructure/database/data-source.ts';
 import { closeDatabase, recreateDatabase } from '../helpers/database.ts';
@@ -252,6 +252,30 @@ describe('audit log API', () => {
       expect(missing.status).toBe(404);
       expect(missing.body.code).toBe('AUDIT_LOG_NOT_FOUND');
       await request(app).get('/api/audit-logs/not-a-uuid').set(as(admin)).expect(400);
+    });
+  });
+
+  // Rows carry the database's time, so that is what "until now" has to mean.
+  describe("when the API's clock is behind the database's", () => {
+    afterEach(() => vi.useRealTimers());
+
+    it('still lists and exports what was just written', async () => {
+      await AppDataSource.query(
+        `INSERT INTO audit_logs (action, category, outcome) VALUES ('test.clock', 'auth', 'failure')`,
+      );
+      vi.useFakeTimers({ toFake: ['Date'], now: Date.now() - 120_000 });
+
+      const list = await request(app)
+        .get('/api/audit-logs?action=test.clock')
+        .set(as(admin))
+        .expect(200);
+      expect((list.body as IPageBody).data.items).toHaveLength(1);
+
+      const csv = await request(app)
+        .get('/api/audit-logs/export?action=test.clock')
+        .set(as(admin))
+        .expect(200);
+      expect(csv.text).toContain(',test.clock,');
     });
   });
 

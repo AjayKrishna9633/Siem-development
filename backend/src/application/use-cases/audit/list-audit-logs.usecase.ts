@@ -16,7 +16,7 @@ export class ListAuditLogsUseCase implements IListAuditLogsUseCase {
   async execute(input: IListAuditLogsInput): Promise<IAuditLogPage> {
     assertPermission(input.actor, Permission.AUDIT_VIEW);
 
-    const { from, to } = resolveAuditRange(input.query, new Date());
+    const { from, to } = resolveAuditRange(input.query, await this._logs.currentTime());
     const cursor = input.cursor ? decodeAuditCursor(input.cursor) : null;
 
     const rows = await this._logs.findPage({ ...input.query, from, to }, cursor, input.limit + 1);

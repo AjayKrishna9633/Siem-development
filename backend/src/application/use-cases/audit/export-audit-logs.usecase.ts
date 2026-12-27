@@ -30,7 +30,7 @@ export class ExportAuditLogsUseCase implements IExportAuditLogsUseCase {
   async execute(input: IExportAuditLogsInput): Promise<IAuditLogExport> {
     assertPermission(input.actor, Permission.AUDIT_VIEW);
 
-    const { from, to } = resolveAuditRange(input.query, new Date());
+    const { from, to } = resolveAuditRange(input.query, await this._logs.currentTime());
     const filter: IAuditLogFilter = { ...input.query, from, to };
 
     // Refuse before streaming: the status can't change after the first byte.

@@ -34,6 +34,8 @@ export interface IAuditLogRepository {
     cursor: IAuditCursor | null,
     limit: number,
   ): Promise<IAuditLogEntry[]>;
+  // The clock that stamps the rows. Another machine's may be behind it and miss the newest.
+  currentTime(): Promise<Date>;
   findById(id: string): Promise<IAuditLogEntry | null>;
   countUpTo(filter: IAuditLogFilter, cap: number): Promise<number>;
 }

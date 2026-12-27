@@ -73,6 +73,15 @@ export class TypeOrmAuditLogRepository implements IAuditLogRepository {
     return rows.map(toEntry);
   }
 
+  // A JS Date holds milliseconds, so it is rounded up: down would leave out a row from the last one.
+  async currentTime(): Promise<Date> {
+    const [row] = await this._db.query<{ now: Date }[]>(
+      `SELECT date_trunc('milliseconds', clock_timestamp()) + interval '1 millisecond' AS now`,
+    );
+    if (!row) throw new Error('The database returned no time');
+    return row.now;
+  }
+
   async findById(id: string): Promise<IAuditLogEntry | null> {
     const [row] = await this._db.query<IAuditRow[]>(
       `SELECT ${SELECT_COLUMNS} FROM audit_logs WHERE id = $1`,
