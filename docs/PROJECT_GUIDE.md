@@ -990,6 +990,20 @@ The audit log's guarantees are tested at the database, not just in code: [audit-
 
 The concurrency guarantees each have a test: setup ([setup-race.test.ts](../backend/tests/integration/setup-race.test.ts), 10 simultaneous requests → exactly one admin), single-use invite and reset links (two simultaneous submissions → exactly one succeeds), and the last-admin lock ([admin-race.test.ts](../backend/tests/integration/admin-race.test.ts), which calls the use case directly so only the lock can decide).
 
+**In CI** ([tests.yml](../.github/workflows/tests.yml)), four checks run on every pull request:
+
+| Check         | Runs                                                                                  |
+| ------------- | ------------------------------------------------------------------------------------- |
+| `backend`     | `verify-standards.cjs`, ESLint, types (tests included), unit tests                    |
+| `integration` | The migrations on an empty Postgres 16, `migration:check`, then the integration tests |
+| `frontend`    | ESLint, build, tests                                                                  |
+| `format`      | `prettier --check .`                                                                  |
+
+- [docker.yml](../.github/workflows/docker.yml) runs the same four on `main` and on release tags, and publishes no image unless they pass.
+- They need no secrets and no `backend/.env`. The database is kept in memory, and there is no Redis, so the API uses its in-memory cache.
+- Nothing is retried. A test that fails now and then has a cause worth finding.
+- To run the integration tests the same way on your machine, use a throwaway database: `docker run --rm -p 127.0.0.1:55434:5432 --tmpfs /var/lib/postgresql/data -e POSTGRES_PASSWORD=test postgres:16-alpine`, with `TEST_DATABASE_URL=postgres://postgres:test@127.0.0.1:55434/postgres`. In Git Bash, put `MSYS_NO_PATHCONV=1` in front of the `docker` command.
+
 ---
 
 ## 18. Operating an install
