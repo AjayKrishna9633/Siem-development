@@ -27,6 +27,7 @@ const settings = (events: AlertLifecycleEvent[], min = AlertSeverity.HIGH): IAle
   telegramEnabled: false,
   telegramChatId: null,
   telegramTokenSet: false,
+  telegramBotUsername: null,
   version: 1,
   updatedBy: null,
   updatedAt: new Date('2026-12-01T10:00:00Z'),
