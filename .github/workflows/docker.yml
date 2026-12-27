@@ -89,8 +89,19 @@ jobs:
       - name: Check that Grafana loads and evaluates the monitoring alerts
         run: bash .github/scripts/check-grafana-monitoring.sh
 
+  # Pull requests run these on their own, from tests.yml.
+  tests:
+    if: github.event_name != 'pull_request'
+    uses: ./.github/workflows/tests.yml
+
   images:
-    needs: validate
+    needs: [validate, tests]
+    # Spelled out because a skipped job would skip this one too. Only a pull request, which
+    # publishes nothing, may build without the tests.
+    if: >-
+      !cancelled() && needs.validate.result == 'success' &&
+      (needs.tests.result == 'success' ||
+      (needs.tests.result == 'skipped' && github.event_name == 'pull_request'))
     runs-on: ubuntu-latest
     permissions:
       contents: read
