@@ -1,0 +1,159 @@
+name: Tests
+
+# No path filter: these checks are meant to be required for merging, and a required check that is
+# filtered out never reports, which would block the pull request for good.
+on:
+  pull_request:
+  # docker.yml runs these before it publishes images from main or a tag.
+  workflow_call:
+
+# Not named after the workflow: when called, github.workflow is the caller's name, and the two would
+# cancel each other.
+concurrency:
+  group: tests-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      # Required at startup. Nothing listens there: unit tests use fakes.
+      DATABASE_URL: postgresql://unused:unused@127.0.0.1:1/unused
+      REDIS_URL: redis://127.0.0.1:1
+      JWT_SECRET: ci-secret-that-is-at-least-32-characters
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+
+      - name: Install
+        run: npm ci --no-audit --no-fund
+
+      - name: Check the project standards
+        run: node scripts/verify-standards.cjs
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Check types, tests included
+        run: npm run typecheck:tests
+
+      - name: Unit tests
+        run: npx vitest run tests/unit
+
+  integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: backend
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: siemple
+          POSTGRES_PASSWORD: siemple
+          POSTGRES_DB: siemple_test
+        ports:
+          - 127.0.0.1:5432:5432
+        # In memory: the tests commit constantly and the data is thrown away.
+        options: >-
+          --tmpfs /var/lib/postgresql/data
+          --health-cmd "pg_isready -h 127.0.0.1 -U siemple -d siemple_test"
+          --health-interval 2s
+          --health-timeout 5s
+          --health-retries 30
+    env:
+      # Without Redis the API uses its in-memory cache.
+      REDIS_URL: redis://127.0.0.1:1
+      JWT_SECRET: ci-secret-that-is-at-least-32-characters
+      TEST_DATABASE_URL: postgresql://siemple:siemple@127.0.0.1:5432/siemple_test
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+
+      - name: Install
+        run: npm ci --no-audit --no-fund
+
+      - name: Check that the migrations build what the models describe
+        env:
+          DATABASE_URL: ${{ env.TEST_DATABASE_URL }}
+        run: |
+          npm run migration:run
+          npm run migration:check
+
+      - name: Integration tests
+        env:
+          # Must differ from TEST_DATABASE_URL, which the tests wipe.
+          DATABASE_URL: postgresql://unused:unused@127.0.0.1:1/unused
+        run: npx vitest run tests/integration
+
+  frontend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install
+        run: npm ci --no-audit --no-fund
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Check types and build
+        run: npm run build
+
+      - name: Tests
+        run: npx vitest run
+
+  format:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      # Without scripts: the only one sets up git hooks.
+      - name: Install
+        run: npm ci --no-audit --no-fund --ignore-scripts
+
+      - name: Check formatting
+        run: npx prettier --check .
