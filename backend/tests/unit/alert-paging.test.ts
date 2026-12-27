@@ -28,7 +28,7 @@ describe('alert paging', () => {
   it('defaults to the last 30 days and allows at most 90', () => {
     const now = new Date('2026-12-12T00:00:00Z');
     const range = resolveAlertRange({}, now);
-    expect(range.to).toEqual(now);
+    expect(range.to).toBeUndefined();
     expect(now.getTime() - range.from.getTime()).toBe(30 * DAY);
     expect(() => resolveAlertRange({ from: new Date(now.getTime() - 91 * DAY) }, now)).toThrow(
       /at most 90 days/,

@@ -13,7 +13,8 @@ export interface IPartitionMaintenanceResult {
 // Filters for the events list. from and to are always set by the use case.
 export interface IEventFilter {
   from: Date;
-  to: Date;
+  // None: up to the newest.
+  to?: Date;
   agentId?: string;
   minLevel?: number;
   ruleId?: string;

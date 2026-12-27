@@ -67,7 +67,8 @@ export interface IFimChangeDetail extends IFimChange {
 
 export interface IFimChangeFilter {
   from: Date;
-  to: Date;
+  // None: up to the newest.
+  to?: Date;
   agentId?: string;
   change?: FimChangeType;
   // Exact path, or everything under a folder (ending in / or \).

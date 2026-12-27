@@ -81,9 +81,9 @@ export const filtersToParams = (filters: IAlertFilters): URLSearchParams => {
   return params;
 };
 
+// No end is sent: this computer's clock may be behind and would hide the newest alerts.
 export const toQuery = (filters: IAlertFilters, now: Date): IAlertQuery => ({
   from: new Date(now.getTime() - RANGE_DAYS[filters.range] * DAY_MS).toISOString(),
-  to: now.toISOString(),
   ...(STATUS_QUERY[filters.status] && { status: STATUS_QUERY[filters.status] }),
   ...(filters.severity && { severity: filters.severity }),
   ...(filters.agentId && { agentId: filters.agentId }),

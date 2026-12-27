@@ -27,9 +27,9 @@ export const buildEventWhere = (
     return `$${params.length}`;
   };
 
-  // The time range comes first and is always there: it limits the partitions scanned.
+  // The start of the range comes first and is always there: it limits the partitions scanned.
   clauses.push(`event_time >= ${param(filter.from)}`);
-  clauses.push(`event_time <= ${param(filter.to)}`);
+  if (filter.to) clauses.push(`event_time <= ${param(filter.to)}`);
   if (filter.agentId) clauses.push(`agent_id = ${param(filter.agentId)}`);
   if (filter.minLevel !== undefined) clauses.push(`rule_level >= ${param(filter.minLevel)}`);
   if (filter.ruleId) clauses.push(`rule_id = ${param(filter.ruleId)}`);

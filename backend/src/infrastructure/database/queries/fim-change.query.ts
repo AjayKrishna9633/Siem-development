@@ -43,11 +43,8 @@ export const buildFimWhere = (
     params.push(value);
     return `$${params.length}`;
   };
-  const clauses = [
-    FIM_PREDICATE,
-    `event_time >= ${param(filter.from)}`,
-    `event_time <= ${param(filter.to)}`,
-  ];
+  const clauses = [FIM_PREDICATE, `event_time >= ${param(filter.from)}`];
+  if (filter.to) clauses.push(`event_time <= ${param(filter.to)}`);
   if (filter.agentId) clauses.push(`agent_id = ${param(filter.agentId)}`);
   if (filter.change) {
     const change = options.useChangeIndex ? FIM_CHANGE : `(${FIM_CHANGE} || '')`;

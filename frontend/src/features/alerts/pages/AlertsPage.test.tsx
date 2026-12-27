@@ -137,9 +137,11 @@ describe('AlertsPage', () => {
     const params = api.lists.at(-1) as URLSearchParams;
     expect(params.get('status')).toBeNull();
     expect(params.get('limit')).toBe('50');
-    expect(Date.parse(params.get('to') ?? '') - Date.parse(params.get('from') ?? '')).toBe(
-      30 * 86_400_000,
-    );
+    // No end is sent: this computer's clock may be behind.
+    expect(params.has('to')).toBe(false);
+    const ago = Date.now() - Date.parse(params.get('from') ?? '');
+    expect(ago).toBeGreaterThanOrEqual(30 * 86_400_000);
+    expect(ago).toBeLessThan(30 * 86_400_000 + 60_000);
   });
 
   it("shows a SIEMple rule's alert by name, without a level, agent or rule id", async () => {

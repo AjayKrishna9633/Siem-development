@@ -57,7 +57,8 @@ export interface IAlertFilter {
   unassigned?: boolean;
   escalated?: boolean;
   from: Date;
-  to: Date;
+  // None: up to the newest.
+  to?: Date;
 }
 
 export interface IAlertCursor {

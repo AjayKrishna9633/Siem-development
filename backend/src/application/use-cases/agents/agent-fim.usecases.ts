@@ -79,7 +79,6 @@ export class GetAgentFimCapabilitiesUseCase implements IGetAgentFimCapabilitiesU
       this._changes.findPage(
         {
           from: new Date(Date.now() - DIFF_EVIDENCE_DAYS * DAY_MS),
-          to: new Date(),
           agentId: wazuhId,
           change: 'modified',
         },

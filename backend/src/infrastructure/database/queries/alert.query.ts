@@ -45,7 +45,7 @@ export const buildAlertPageQuery = (
 
   clauses.push(`a.status IN (${statusList(filter.statuses)})`);
   clauses.push(`a.last_seen >= ${param(filter.from)}`);
-  clauses.push(`a.last_seen <= ${param(filter.to)}`);
+  if (filter.to) clauses.push(`a.last_seen <= ${param(filter.to)}`);
   if (filter.severities.length)
     clauses.push(`a.severity = ANY(${param(filter.severities)}::text[])`);
   if (filter.agentId) clauses.push(`a.agent_id = ${param(filter.agentId)}`);

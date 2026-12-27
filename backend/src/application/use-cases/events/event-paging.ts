@@ -3,9 +3,9 @@ import { EVENT_QUERY_LIMITS } from '../../../domain/constants/events.ts';
 import { AppError } from '../../../domain/errors/AppError.ts';
 import { AppErrorCode } from '../../../domain/enums/AppErrorCode.ts';
 import { ErrorMessage } from '../../../domain/enums/ErrorMessage.ts';
+import { resolveTimeRange, type ITimeRange } from '../shared/time-range.ts';
 
 const HOUR_MS = 3_600_000;
-const DAY_MS = 86_400_000;
 const TIMESTAMP = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{6}Z$/;
 const BIGINT = /^\d{1,19}$/;
 
@@ -31,18 +31,8 @@ export const decodeEventCursor = (raw: string): IEventCursor => {
 
 // The last 24 hours unless asked otherwise; never more than 90 days, so a query only ever touches
 // a bounded number of daily partitions.
-export const resolveEventRange = (
-  query: { from?: Date; to?: Date },
-  now: Date,
-): { from: Date; to: Date } => {
-  const to = query.to ?? now;
-  const from =
-    query.from ?? new Date(to.getTime() - EVENT_QUERY_LIMITS.DEFAULT_RANGE_HOURS * HOUR_MS);
-  if (from.getTime() >= to.getTime()) {
-    throw new AppError(AppErrorCode.VALIDATION_ERROR, ErrorMessage.EVENT_RANGE_INVALID);
-  }
-  if (to.getTime() - from.getTime() > EVENT_QUERY_LIMITS.MAX_RANGE_DAYS * DAY_MS) {
-    throw new AppError(AppErrorCode.VALIDATION_ERROR, ErrorMessage.EVENT_RANGE_TOO_LONG);
-  }
-  return { from, to };
-};
+export const resolveEventRange = (query: { from?: Date; to?: Date }, now: Date): ITimeRange =>
+  resolveTimeRange(query, now, {
+    defaultMs: EVENT_QUERY_LIMITS.DEFAULT_RANGE_HOURS * HOUR_MS,
+    maxDays: EVENT_QUERY_LIMITS.MAX_RANGE_DAYS,
+  });

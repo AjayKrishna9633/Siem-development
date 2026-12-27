@@ -3,6 +3,7 @@ import { ALERT_LIMITS } from '../../../domain/constants/alerts.ts';
 import { AppError } from '../../../domain/errors/AppError.ts';
 import { AppErrorCode } from '../../../domain/enums/AppErrorCode.ts';
 import { ErrorMessage } from '../../../domain/enums/ErrorMessage.ts';
+import { resolveTimeRange, type ITimeRange } from '../shared/time-range.ts';
 
 const DAY_MS = 86_400_000;
 const TIMESTAMP = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{6}Z$/;
@@ -29,17 +30,8 @@ export const decodeAlertCursor = (raw: string): IAlertCursor => {
 };
 
 // Last activity in the past 30 days unless asked otherwise; 90 days at most.
-export const resolveAlertRange = (
-  query: { from?: Date; to?: Date },
-  now: Date,
-): { from: Date; to: Date } => {
-  const to = query.to ?? now;
-  const from = query.from ?? new Date(to.getTime() - ALERT_LIMITS.DEFAULT_RANGE_DAYS * DAY_MS);
-  if (from.getTime() >= to.getTime()) {
-    throw new AppError(AppErrorCode.VALIDATION_ERROR, ErrorMessage.EVENT_RANGE_INVALID);
-  }
-  if (to.getTime() - from.getTime() > ALERT_LIMITS.MAX_RANGE_DAYS * DAY_MS) {
-    throw new AppError(AppErrorCode.VALIDATION_ERROR, ErrorMessage.EVENT_RANGE_TOO_LONG);
-  }
-  return { from, to };
-};
+export const resolveAlertRange = (query: { from?: Date; to?: Date }, now: Date): ITimeRange =>
+  resolveTimeRange(query, now, {
+    defaultMs: ALERT_LIMITS.DEFAULT_RANGE_DAYS * DAY_MS,
+    maxDays: ALERT_LIMITS.MAX_RANGE_DAYS,
+  });
