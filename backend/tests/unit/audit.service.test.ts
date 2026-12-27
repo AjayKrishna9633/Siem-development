@@ -14,7 +14,12 @@ import type { IRequestScope } from '../../src/application/interfaces/services/re
 
 const admin = { userId: 'u1', username: 'Ann', role: 'admin' };
 
-const readsNotUsed = { findPage: vi.fn(), findById: vi.fn(), countUpTo: vi.fn() };
+const readsNotUsed = {
+  currentTime: vi.fn(),
+  findPage: vi.fn(),
+  findById: vi.fn(),
+  countUpTo: vi.fn(),
+};
 
 const setup = (options: { insertFails?: boolean } = {}) => {
   const inserted: IAuditRecord[] = [];
