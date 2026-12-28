@@ -378,7 +378,7 @@ You need a connected Linux agent with SSH and a real account on it, and a Tier 1
 
 - [ ] **Slow SSH guessing.** From another machine, enter one wrong password for the real account every two minutes, five times: `ssh -o NumberOfPasswordPrompts=1 -o PubkeyAuthentication=no <user>@<agent-ip>`.
 
-  _Expected:_ within about 15 seconds of the fifth try, **Alerts** has one high alert, _SSH password guessing_, matched on the other machine's address, with five linked events (ten if the agent reads both `journald` and `auth.log`). Wazuh's own brute-force rules (5712, 5763) don't fire at this speed. With a made-up user name it takes three tries, because each one is logged twice.
+  _Expected:_ within about 15 seconds of the fifth try, **Alerts** has one high alert, _SSH password guessing_, matched on the other machine's address, with five linked events. Ten means the agent reads the same lines from two logs: check that baseline version 5 reached it, and that nobody added `auth.log` or `secure` to its configuration by hand. Wazuh's own brute-force rules (5712, 5763) don't fire at this speed. With a made-up user name it takes three tries, because each one is logged twice.
 
 - [ ] **New user.** On the agent: `sudo useradd demo1`, then `sudo userdel demo1`.
 

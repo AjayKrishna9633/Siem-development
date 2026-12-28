@@ -5,10 +5,15 @@
 // agent.conf is the admin's and is never changed. Wazuh reformats the file when it saves it
 // (indents it, drops blank lines) but keeps comments, so the markers survive.
 //
-// Why it's needed: the Wazuh installer only adds log files that exist at install time, so an
-// agent on a minimal host may collect almost nothing (tests/fixtures/wazuh-alerts/README.md). A
-// file listed both here and in the agent's own ossec.conf is read once (Wazuh logs "is
-// duplicated" and keeps one reader), and a file a host doesn't have is skipped.
+// Why it's needed: the Wazuh installer only adds log files that exist at install time, so logs
+// that appear later, such as auditd's, are never read. A file listed both here and in the agent's
+// own ossec.conf is read once (Wazuh logs "is duplicated" and keeps one reader), and a file a
+// host doesn't have is skipped.
+//
+// auth.log, secure, syslog and messages must stay out. Since 4.9 the installer makes the agent read
+// the systemd journal instead, which has the same lines, so listing the files stored every login
+// twice and let Wazuh's brute-force rules fire at half the tries. Without a journal it adds them
+// itself. Journald doesn't belong here either: agents upgraded from before 4.9 still read the files.
 
 import { emptyFimExtras, type FimExtras, type IFimPathLists } from '../types/fim-settings.types.ts';
 import {
@@ -96,13 +101,9 @@ export const buildBaselineBlock = (extras: FimExtras = emptyFimExtras()): string
   [
     START_LINE,
     `<!-- Version ${BASELINE_VERSION}. To change what agents collect or watch, add your own <agent_config> outside this block. -->`,
-    // Logins, sudo, SSH and service messages (Debian/Ubuntu and RHEL-family names), the kernel
-    // audit log, and package changes.
+    // Package changes and the kernel audit log. Logins, sudo, SSH and service messages come from
+    // the agent's own configuration (see the top of this file).
     '<agent_config os="Linux">',
-    syslogFile('/var/log/auth.log'),
-    syslogFile('/var/log/secure'),
-    syslogFile('/var/log/syslog'),
-    syslogFile('/var/log/messages'),
     syslogFile('/var/log/dpkg.log'),
     `    <localfile>
       <log_format>audit</log_format>
