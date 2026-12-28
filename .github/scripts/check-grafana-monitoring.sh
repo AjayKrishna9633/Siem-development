@@ -15,6 +15,13 @@ fail() {
   compose logs grafana | tail -50
   exit 1
 }
+# Reads the whole log before searching. "compose logs | grep -q" stops reading at the first match,
+# which can break compose's next write, and pipefail then reports a line that is there as missing.
+grafana_logged() {
+  local logs
+  logs="$(compose logs grafana)" || fail "couldn't read Grafana's log"
+  grep -q "$1" <<< "$logs"
+}
 wait_healthy() {
   for _ in $(seq 1 100); do
     [ "$(docker inspect -f '{{.State.Health.Status}}' "$(compose ps -q grafana)")" = healthy ] && return
@@ -32,7 +39,7 @@ echo "== monitoring on, both channels, with the pipeline test rule"
 export SIEMPLE_ALERT_TEST=1
 "${on_env[@]}" docker compose up -d --no-deps loki prometheus blackbox grafana
 wait_healthy
-compose logs grafana | grep -q 'siemple: monitoring is on; alerts go to: email Telegram' \
+grafana_logged 'siemple: monitoring is on; alerts go to: email Telegram' \
   || fail "start.sh didn't set up both channels"
 
 [ "$(api /api/v1/provisioning/alert-rules | jq length)" = 12 ] || fail "expected 11 alert rules and the test rule"
@@ -58,7 +65,7 @@ for _ in $(seq 1 30); do
 done
 echo "$rules"
 [ "$(grep -c '^ok|' <<< "$rules")" = 12 ] || fail "not every alert rule evaluates cleanly (see above)"
-if compose logs grafana | grep -q 'Error in expanding template'; then fail "an alert annotation template doesn't expand"; fi
+if grafana_logged 'Error in expanding template'; then fail "an alert annotation template doesn't expand"; fi
 
 echo "== test rule off again"
 unset SIEMPLE_ALERT_TEST
