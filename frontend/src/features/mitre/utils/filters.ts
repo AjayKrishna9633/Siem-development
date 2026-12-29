@@ -24,18 +24,21 @@ export interface IMatrixState {
   technique: string | null;
 }
 
+const viewFrom = (value: string | null): MatrixView =>
+  value === 'all' || value === 'rules' ? value : 'seen';
+
 export const stateFromParams = (params: URLSearchParams): IMatrixState => {
   const { status, severity, agentId, range, technique } = alertFiltersFromParams(params);
   return {
     filters: { status, range, ...(severity && { severity }), ...(agentId && { agentId }) },
-    view: params.get(VIEW_PARAM) === 'all' ? 'all' : 'seen',
+    view: viewFrom(params.get(VIEW_PARAM)),
     technique: technique?.split('.')[0] ?? null,
   };
 };
 
 export const stateToParams = ({ filters, view, technique }: IMatrixState): URLSearchParams => {
   const params = alertFiltersToParams(toAlertFilters(filters));
-  if (view === 'all') params.set(VIEW_PARAM, view);
+  if (view !== 'seen') params.set(VIEW_PARAM, view);
   if (technique) params.set(TECHNIQUE_PARAM, technique);
   return params;
 };

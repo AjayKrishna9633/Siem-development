@@ -43,7 +43,34 @@ export interface IMatrix {
   seen: number;
 }
 
-export type MatrixView = 'seen' | 'all';
+export type MatrixView = 'seen' | 'all' | 'rules';
+
+// What the rules can do about a technique.
+export type CoverageState = 'alerts' | 'events' | 'unknown' | 'none';
+
+// GET /api/rules/mitre, by main technique.
+export interface IRuleCoverage {
+  alertLevel: number;
+  wazuhAvailable: boolean;
+  techniques: {
+    id: string;
+    rules: { id: string; name: string; enabled: boolean }[];
+    // Null when Wazuh didn't answer.
+    wazuh: { alerting: number; eventsOnly: number } | null;
+  }[];
+}
+
+export interface ICoverageCell {
+  id: string;
+  name: string | null;
+  state: CoverageState;
+}
+
+export interface ICoverageMatrix {
+  columns: { id: string; name: string; cells: ICoverageCell[] }[];
+  other: ICoverageCell[];
+  totals: Record<CoverageState, number>;
+}
 
 // The part of the alert filters this page offers.
 export interface IMatrixFilters {

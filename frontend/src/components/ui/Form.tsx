@@ -165,6 +165,8 @@ interface ISegmentedProps<T extends string> {
   value: T;
   onChange: (value: T) => void;
   className?: string;
+  // Extra classes for single options, for example to hide one on a phone.
+  optionClassName?: Partial<Record<T, string>>;
 }
 
 export const Segmented = <T extends string>({
@@ -172,6 +174,7 @@ export const Segmented = <T extends string>({
   value,
   onChange,
   className,
+  optionClassName,
 }: ISegmentedProps<T>) => (
   <div className={cn('inline-flex gap-1', className)}>
     {options.map((option) => (
@@ -185,6 +188,7 @@ export const Segmented = <T extends string>({
           option === value
             ? 'border-accent/50 bg-line-strong text-ink'
             : 'border-control bg-canvas text-muted hover:text-ink',
+          optionClassName?.[option],
         )}
       >
         {option}
