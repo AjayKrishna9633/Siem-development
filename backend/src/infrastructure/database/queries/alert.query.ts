@@ -106,6 +106,12 @@ export const ALERT_SUMMARY_SQL = `
    WHERE status IN ('new', 'acknowledged', 'investigating')
    GROUP BY severity`;
 
+export const OPEN_ALERTS_BY_AGENT_SQL = `
+  SELECT agent_id, severity, count(*)::int AS count
+    FROM alerts
+   WHERE status IN ('new', 'acknowledged', 'investigating')
+   GROUP BY agent_id, severity`;
+
 // $1 alert, then optionally $2 time and $3 id of the cursor; the limit last.
 export const alertEventsSql = (withCursor: boolean): string => `
   SELECT ae.event_id::text AS link_id, ${utcText('ae.event_time')} AS link_time,

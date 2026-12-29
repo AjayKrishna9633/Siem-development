@@ -12,4 +12,5 @@ export type CacheKey =
   | 'wazuh:api-token'
   | 'wazuh:technique-rules'
   | `agent-inventory:${string}`
+  | 'agent-overview:event-counts'
   | `lock:${string}`;

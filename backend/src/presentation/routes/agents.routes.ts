@@ -2,6 +2,7 @@ import { Router, type RequestHandler } from 'express';
 import type { AgentsController } from '../controllers/agents.controller.ts';
 import type { AgentFimController } from '../controllers/agent-fim.controller.ts';
 import type { AgentScaController } from '../controllers/agent-sca.controller.ts';
+import type { AgentOverviewController } from '../controllers/agent-overview.controller.ts';
 import { authorize } from '../middlewares/auth.middleware.ts';
 import { createUserRateLimiter } from '../http/rate-limit.ts';
 import { Permission } from '../../domain/enums/Permission.ts';
@@ -12,6 +13,7 @@ export function agentsRoutes(
   authMiddleware: RequestHandler,
   fim: AgentFimController,
   sca: AgentScaController,
+  overview: AgentOverviewController,
 ): Router {
   const router = Router();
   router.use(authMiddleware);
@@ -22,6 +24,18 @@ export function agentsRoutes(
   const addressLimiter = createUserRateLimiter(20, 60, ErrorMessage.TOO_MANY_ADDRESS_CHECKS);
 
   router.get('/', authorize(Permission.AGENTS_VIEW), controller.list);
+  const overviewLimiter = createUserRateLimiter(
+    120,
+    60,
+    ErrorMessage.TOO_MANY_AGENT_OVERVIEW_REQUESTS,
+  );
+  router.get(
+    '/overview',
+    authorize(Permission.AGENTS_VIEW),
+    authorize(Permission.ALERTS_VIEW),
+    overviewLimiter,
+    overview.get,
+  );
   router.get('/groups', authorize(Permission.AGENTS_MANAGE), controller.groups);
   router.get('/server-address', canManage, addressLimiter, controller.serverAddress);
   router.post('/enroll-command', authorize(Permission.AGENTS_MANAGE), controller.enrollCommand);

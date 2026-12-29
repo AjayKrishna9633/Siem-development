@@ -35,6 +35,12 @@ export interface IScaScore {
   lastScanAt: Date;
 }
 
+// A saved result of a policy the agent still has.
+export interface ICurrentScaScore extends IScaScore {
+  agentId: string;
+  checkedAt: Date;
+}
+
 // The tags one framework gives a check. `framework` is Wazuh's key unchanged ("pci_dss_v4.0");
 // `label` is for display.
 export interface IScaCompliance {

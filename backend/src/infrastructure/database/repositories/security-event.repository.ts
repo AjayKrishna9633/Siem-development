@@ -63,6 +63,15 @@ export class PostgresSecurityEventRepository implements ISecurityEventRepository
     return rows.map(toEvent);
   }
 
+  async countByAgent(since: Date): Promise<Map<string, number>> {
+    const rows = await this._db.query<{ agent_id: string; count: number }[]>(
+      `SELECT agent_id, count(*)::int AS count FROM security_events
+        WHERE event_time >= $1 GROUP BY agent_id`,
+      [since],
+    );
+    return new Map(rows.map((r) => [r.agent_id, r.count]));
+  }
+
   async findById(id: string): Promise<ISecurityEventDetail | null> {
     const [row] = await this._db.query<ISecurityEventDetailRow[]>(
       `SELECT ${LIST_COLUMNS}, ${utcText('received_at')} AS received_at, manager_name, event

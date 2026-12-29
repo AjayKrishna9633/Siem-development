@@ -60,6 +60,7 @@ app.use(
     di.authMiddleware,
     di.agentFimController,
     di.agentScaController,
+    di.agentOverviewController,
   ),
 );
 app.use('/api/events', eventsRoutes(di.eventsController, di.authMiddleware));

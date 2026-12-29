@@ -97,6 +97,8 @@ const TYPES = {
   FindTelegramChatsUseCase: Symbol.for('FindTelegramChatsUseCase'),
   CheckTelegramTokenUseCase: Symbol.for('CheckTelegramTokenUseCase'),
   AlertChannelStateRepository: Symbol.for('AlertChannelStateRepository'),
+  GetAgentOverviewUseCase: Symbol.for('GetAgentOverviewUseCase'),
+  AgentOverviewController: Symbol.for('AgentOverviewController'),
   ScaScoreRepository: Symbol.for('ScaScoreRepository'),
   ScaSyncPacing: Symbol.for('ScaSyncPacing'),
   SyncScaScoresUseCase: Symbol.for('SyncScaScoresUseCase'),

@@ -81,6 +81,13 @@ export interface IAlertSummary {
   assignedToMe: number;
 }
 
+// Open alerts of one severity on one agent; null for alerts that aren't about an agent.
+export interface IAgentAlertCount {
+  agentId: string | null;
+  severity: AlertSeverity;
+  count: number;
+}
+
 // Alerts with the same technique ids, as stored, and severity.
 export interface IAlertTechniqueGroup {
   mitreIds: string[];
