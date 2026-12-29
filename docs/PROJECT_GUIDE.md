@@ -178,6 +178,7 @@ components/profile/       Change password / change email dialogs
 features/audit/           The audit log page: api, table, filters, detail drawer, URL filter state
 features/events/          The Events page and the agent Events tab: api, table, filters, drawer
 features/rules/           The Detection rules page: table, drawer, form, the rule as a sentence
+features/mitre/           MITRE ATT&CK names, tactics and version (generated data)
 features/fim/             The File integrity page and the agent Files tab: api, table, filters,
                           change drawer with before/after and diff, Scan now, the notices
                           on what the agent can't record
@@ -769,7 +770,24 @@ All four raise high alerts.
 - **Docker Desktop hides client addresses.** Every SIEMple sign-in seems to come from Docker's gateway there, so the login rule counts everyone together. It is only meaningful on Linux Docker Engine.
 - More limits are in section 21: exact technique ids, late events, and agents that reconnect.
 
-**MITRE ATT&CK names.** The form suggests techniques from a copy in [mitreTechniques.ts](../frontend/src/features/rules/constants/mitreTechniques.ts): **ATT&CK Enterprise 20.2**, 706 techniques and sub-techniques, id and name only. It comes from `enterprise-attack.json` in [attack-stix-data](https://github.com/mitre-attack/attack-stix-data). SIEMple never calls MITRE. A newer technique can still be typed by its id. To update, generate the file again from a newer release, and change the version here and in the file. MITRE's license asks for its copyright notice and the license itself with every copy:
+**MITRE ATT&CK names.** SIEMple keeps a copy of **ATT&CK Enterprise 20.2** and never calls MITRE. The rule form suggests techniques from it; a newer technique can still be typed by its id. Three files are generated:
+
+| File                                                                              | Holds                                                                                                                                                 |
+| --------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [mitreTechniques.ts](../frontend/src/features/mitre/constants/mitreTechniques.ts) | Id and name of the 706 techniques and sub-techniques in use                                                                                           |
+| [mitreTactics.ts](../frontend/src/features/mitre/constants/mitreTactics.ts)       | The version, the 15 tactics in matrix order, and the tactics of each of the 227 main techniques. A sub-technique belongs to its main technique's cell |
+| [mitre-replaced.ts](../backend/src/domain/constants/mitre-replaced.ts)            | The 149 ids that MITRE has replaced, each with the id in use now                                                                                      |
+
+**To update them:**
+
+1. Download `enterprise-attack.json` (about 55 MB) from [attack-stix-data](https://github.com/mitre-attack/attack-stix-data). Keep it outside the repository.
+2. Run `node backend/scripts/generate-mitre.mjs <path to the file>`. It writes nothing if the data doesn't add up, and says why.
+3. Check the year in MITRE's [LICENSE.txt](https://github.com/mitre-attack/attack-stix-data/blob/master/LICENSE.txt) against `COPYRIGHT` in the script.
+4. Change the version and counts here and in the tests.
+
+**Old ids are translated on reading.** Wazuh still sends ids that MITRE has replaced: `T1562.001` is now `T1685`. Events, alerts and rules keep the id they were stored with, because it is what Wazuh reported, rules match ids exactly, and MITRE can change them again. Code that groups by technique uses [mitre.policy.ts](../backend/src/domain/policies/mitre.policy.ts), which gives the current id and its main technique. An id it doesn't know comes back as it is (or as its main technique). That includes the 12 ids MITRE retired without a replacement, such as `T1043`.
+
+MITRE's license asks for its copyright notice and the license itself with every copy:
 
 > © 2026 The MITRE Corporation. This work is reproduced and distributed with the permission of The MITRE Corporation.
 >

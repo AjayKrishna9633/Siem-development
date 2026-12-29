@@ -5,10 +5,10 @@ import { Button } from '@/components/ui/Button.tsx';
 import { Field, Input, Select, Toggle } from '@/components/ui/Form.tsx';
 import { FormSection } from '@/components/common/FormSection.tsx';
 import { can, useAuthStore } from '@/features/auth';
+import { MITRE_TECHNIQUES } from '@/features/mitre';
 import { apiErrorMessage } from '@/lib/errors.ts';
 import type { Severity } from '@/lib/severity.ts';
 import { rulesService } from '../api/rulesApi.ts';
-import { MITRE_TECHNIQUES } from '../constants/mitreTechniques.ts';
 import {
   GROUPS_BY_SOURCE,
   GROUP_LABELS,

@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { AxiosError, type AxiosResponse } from 'axios';
+import { MITRE_TECHNIQUES } from '@/features/mitre';
 import { CUSTOM_RULE } from '../test-fixtures.ts';
 import type { IRule } from '../types/rule.types.ts';
-import { MITRE_TECHNIQUES } from '../constants/mitreTechniques.ts';
 import { fieldErrorsFrom } from './errors.ts';
 import {
   definitionOf,
