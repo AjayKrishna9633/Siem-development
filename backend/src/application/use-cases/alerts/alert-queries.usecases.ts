@@ -27,11 +27,13 @@ import type {
 } from '../../interfaces/use-cases/alerts.interface.ts';
 import { Permission } from '../../../domain/enums/Permission.ts';
 import { UserStatus } from '../../../domain/enums/UserStatus.ts';
-import { ALERT_LIMITS, OPEN_ALERT_STATUSES } from '../../../domain/constants/alerts.ts';
+import { ALERT_LIMITS } from '../../../domain/constants/alerts.ts';
+import { techniqueMatch } from '../../../domain/policies/mitre.policy.ts';
 import { hasPermission } from '../../../domain/policies/permissions.policy.ts';
 import { assertPermission } from '../shared/access.ts';
 import { decodeEventCursor, encodeEventCursor } from '../events/event-paging.ts';
-import { decodeAlertCursor, encodeAlertCursor, resolveAlertRange } from './alert-paging.ts';
+import { alertFilter } from './alert-filter.ts';
+import { decodeAlertCursor, encodeAlertCursor } from './alert-paging.ts';
 import { loadAlert } from './alert-access.ts';
 
 const eventPage = async (
@@ -68,19 +70,10 @@ export class ListAlertsUseCase implements IListAlertsUseCase {
   async execute(input: IListAlertsInput): Promise<IAlertPage> {
     assertPermission(input.actor, Permission.ALERTS_VIEW);
     const { query } = input;
-    const { from, to } = resolveAlertRange(query, this._clock.now());
+    const filter = alertFilter(query, input.actor, this._clock.now());
     const cursor = input.cursor ? decodeAlertCursor(input.cursor) : null;
     const rows = await this._alerts.findPage(
-      {
-        statuses: query.status?.length ? query.status : [...OPEN_ALERT_STATUSES],
-        severities: query.severity ?? [],
-        agentId: query.agentId,
-        assigneeId: query.mine ? input.actor.userId : query.assigneeId,
-        unassigned: query.unassigned,
-        escalated: query.escalated,
-        from,
-        to,
-      },
+      { ...filter, ...(query.mitre && { technique: techniqueMatch(query.mitre) }) },
       cursor,
       input.limit + 1,
     );

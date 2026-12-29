@@ -9,12 +9,14 @@ import type {
   IAlertNote,
   IAlertPage,
   IAlertSummary,
+  IAlertTechniqueCounts,
 } from '../../types/use-case/alert.types.ts';
 import type {
   IAddAlertNoteInput,
   IAlertIdInput,
   IAssignAlertInput,
   IChangeAlertStatusInput,
+  ICountAlertTechniquesInput,
   IEscalateAlertInput,
   IListAlertEventsInput,
   IListAlertsInput,
@@ -26,6 +28,10 @@ export interface IProcessAlertEventsUseCase {
 
 export interface IListAlertsUseCase {
   execute(input: IListAlertsInput): Promise<IAlertPage>;
+}
+
+export interface ICountAlertTechniquesUseCase {
+  execute(input: ICountAlertTechniquesInput): Promise<IAlertTechniqueCounts>;
 }
 
 export interface IGetAlertSummaryUseCase {

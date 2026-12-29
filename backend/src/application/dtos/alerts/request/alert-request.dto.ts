@@ -2,7 +2,7 @@ import type { IActor } from '../../../types/use-case/actor.types.ts';
 import type { AlertSeverity } from '../../../../domain/enums/AlertSeverity.ts';
 import type { AlertStatus } from '../../../../domain/enums/AlertStatus.ts';
 
-export interface IAlertQuery {
+export interface IAlertFilterQuery {
   status?: AlertStatus[];
   severity?: AlertSeverity[];
   agentId?: string;
@@ -14,11 +14,21 @@ export interface IAlertQuery {
   to?: Date;
 }
 
+export interface IAlertQuery extends IAlertFilterQuery {
+  // A MITRE technique id: T1110 also finds T1110.001 and the ids it replaced.
+  mitre?: string;
+}
+
 export interface IListAlertsInput {
   actor: IActor;
   query: IAlertQuery;
   limit: number;
   cursor?: string;
+}
+
+export interface ICountAlertTechniquesInput {
+  actor: IActor;
+  query: IAlertFilterQuery;
 }
 
 export interface IAlertIdInput {

@@ -30,6 +30,7 @@ interface IAlertInput {
   escalated?: boolean;
   assigneeId?: string | null;
   version?: number;
+  mitre?: string[];
 }
 
 const insertAlert = async (a: IAlertInput): Promise<string> => {
@@ -38,7 +39,7 @@ const insertAlert = async (a: IAlertInput): Promise<string> => {
     `INSERT INTO alerts (rule_id, rule_level, rule_description, severity, agent_id, agent_name,
        mitre_ids, first_seen, last_seen, last_event_id, last_event_time, status, escalated,
        assignee_id, version)
-     VALUES ($1, $2, 'sshd: brute force', $3, $4, $5, '{T1110}', $6, $6, 1, $6, $7, $8, $9, $10)
+     VALUES ($1, $2, 'sshd: brute force', $3, $4, $5, $11, $6, $6, 1, $6, $7, $8, $9, $10)
      RETURNING id`,
     [
       a.ruleId ?? '5712',
@@ -51,6 +52,7 @@ const insertAlert = async (a: IAlertInput): Promise<string> => {
       a.escalated ?? false,
       a.assigneeId ?? null,
       a.version ?? 0,
+      a.mitre ?? ['T1110'],
     ],
   );
   if (!row) throw new Error('alert not inserted');
@@ -158,6 +160,132 @@ describe('alert queue API', () => {
       expect(await get('status=resolved')).toEqual([resolved]);
     });
 
+    it('filters by MITRE technique, with its sub-techniques and the ids it replaced', async () => {
+      const agentId = nextAgent();
+      const add = (minute: number, ...mitre: string[]) => insertAlert({ agentId, minute, mitre });
+      const brute = await add(1, 'T1110');
+      const guessing = await add(2, 'T1078', 'T1110.001');
+      const cleared = await add(3, 'T1070.004');
+      const moved = await add(4, 'T1070.001'); // T1685.005 now, though T1070 is still in use
+      const disabled = await add(5, 'T1562.001');
+      const unlisted = await add(6, 'T1562.099');
+      await add(7);
+      const get = async (query: string) =>
+        ids(
+          await request(app).get(`/api/alerts?agentId=${agentId}&${query}`).set(as(t1)).expect(200),
+        );
+
+      expect(await get('mitre=T1110')).toEqual([guessing, brute]);
+      expect(await get('mitre=T1110.001')).toEqual([guessing]);
+      expect(await get('mitre=T1070')).toEqual([cleared]);
+      expect(await get('mitre=T1685')).toEqual([unlisted, disabled, moved]);
+      expect(await get('mitre=T1562.001')).toEqual([unlisted, disabled, moved]);
+      expect(await get('mitre=T1685.005')).toEqual([moved]);
+      expect(await get('mitre=T1110&severity=high')).toEqual([]);
+      expect(await get('mitre=T9999')).toEqual([]);
+      const first = await request(app)
+        .get(`/api/alerts?agentId=${agentId}&mitre=T1110&limit=1`)
+        .set(as(t1))
+        .expect(200);
+      expect(await get(`mitre=T1110&limit=1&cursor=${first.body.data.nextCursor}`)).toEqual([
+        brute,
+      ]);
+      await request(app).get('/api/alerts?mitre=brute').set(as(t1)).expect(400);
+    });
+
+    it('counts alerts by technique, matching what the technique filter lists', async () => {
+      const agentId = nextAgent();
+      const stored = [
+        ['T1110'],
+        ['T1110', 'T1110.001'],
+        ['T1078', 'T1110.003'],
+        ['T1070.001'],
+        ['T1070.004'],
+        ['T1562.001', 'T1685'],
+        ['T1562.099'],
+        ['T1004'],
+        ['T1043'],
+        ['T9999.001'],
+        [],
+      ];
+      const made: string[] = [];
+      for (const [minute, mitre] of stored.entries()) {
+        const severity = minute === 0 ? 'high' : 'medium';
+        made.push(await insertAlert({ agentId, minute, mitre, severity }));
+      }
+      const resolved = await insertAlert({ agentId, mitre: ['T1110'], status: 'resolved' });
+      const ruleRef = await insertRule({ name: 'Technique counts' });
+      await AppDataSource.query(
+        `INSERT INTO alerts (source, rule_id, rule_ref, rule_name, group_key, severity, agent_id,
+                             mitre_ids, first_seen, last_seen)
+         VALUES ('rule', $1::text, $1::uuid, 'SSH', '203.0.113.7', 'high', $2, '{T1110}', $3, $3)`,
+        [ruleRef, agentId, at(20)],
+      );
+      interface ICounts {
+        total: number;
+        untagged: number;
+        techniques: {
+          id: string;
+          count: number;
+          severities: Record<string, number>;
+          subTechniques: { id: string; count: number }[];
+        }[];
+      }
+      const get = async (path: string, query = '', user = t1) =>
+        (await request(app).get(`${path}?agentId=${agentId}${query}`).set(as(user)).expect(200))
+          .body.data;
+      const counts = async (query = '', user = t1): Promise<ICounts> =>
+        get('/api/alerts/mitre', query, user);
+
+      const open = await counts();
+      expect(await counts('', t2)).toEqual(open);
+      expect(await counts('', admin)).toEqual(open);
+      expect(open.total).toBe(made.length + 1);
+      expect(open.untagged).toBe(1);
+      expect(Object.fromEntries(open.techniques.map((t) => [t.id, t.count]))).toEqual({
+        T1043: 1,
+        T1070: 1,
+        T1078: 1,
+        T1110: 4,
+        T1547: 1,
+        T1685: 3,
+        T9999: 1,
+      });
+      expect(open.techniques.find((t) => t.id === 'T1110')).toMatchObject({
+        severities: { low: 0, medium: 2, high: 2, critical: 0 },
+        subTechniques: [
+          { id: 'T1110.001', count: 1 },
+          { id: 'T1110.003', count: 1 },
+        ],
+      });
+
+      for (const query of [
+        '',
+        '&severity=high',
+        '&status=new,resolved',
+        `&to=${at(5).toISOString()}`,
+      ]) {
+        for (const technique of (await counts(query)).techniques) {
+          for (const { id, count } of [technique, ...technique.subTechniques]) {
+            const page = await get('/api/alerts', `${query}&mitre=${id}`);
+            expect([query, id, page.items.length]).toEqual([query, id, count]);
+          }
+        }
+      }
+      const closed = await counts('&status=resolved');
+      expect(closed.techniques.map((t) => [t.id, t.count])).toEqual([['T1110', 1]]);
+
+      const kept = await AppDataSource.query<{ mitre_ids: string[] }[]>(
+        'SELECT mitre_ids FROM alerts WHERE agent_id = $1 AND source = $2 AND id <> $3 ORDER BY last_seen',
+        [agentId, 'wazuh', resolved],
+      );
+      expect(kept.map((row) => row.mitre_ids)).toEqual(stored);
+
+      for (const bad of ['severity=urgent', 'mine=true&unassigned=true', 'from=yesterday']) {
+        await request(app).get(`/api/alerts/mitre?${bad}`).set(as(t1)).expect(400);
+      }
+    });
+
     it('pages with a cursor and refuses a bad one', async () => {
       const agentId = nextAgent();
       const made = [];
@@ -205,6 +333,7 @@ describe('alert queue API', () => {
 
     it('needs a signed-in user', async () => {
       await request(app).get('/api/alerts').expect(401);
+      await request(app).get('/api/alerts/mitre').expect(401);
     });
 
     it('summarises open alerts by severity', async () => {

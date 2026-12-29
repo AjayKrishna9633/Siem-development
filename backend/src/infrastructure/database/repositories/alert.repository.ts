@@ -17,6 +17,7 @@ import type {
   IAlertNote,
   IAlertPatch,
   IAlertSummary,
+  IAlertTechniqueGroup,
   ILifecycleNotice,
 } from '../../../application/types/use-case/alert.types.ts';
 import { AlertSeverity } from '../../../domain/enums/AlertSeverity.ts';
@@ -34,6 +35,7 @@ import {
   NOTE_COLUMNS,
   alertEventsSql,
   buildAlertPageQuery,
+  buildAlertTechniquesQuery,
 } from '../queries/alert.query.ts';
 import type { AlertLinkRow, IAlertRow, INoteRow } from '../rows/alert.row.ts';
 
@@ -105,6 +107,14 @@ export class PostgresAlertRepository implements IAlertRepository {
     const query = buildAlertPageQuery(filter, cursor, limit);
     const rows = await this._db.query<IAlertRow[]>(query.sql, query.params);
     return rows.map(toAlert);
+  }
+
+  async countByTechniques(filter: IAlertFilter): Promise<IAlertTechniqueGroup[]> {
+    const query = buildAlertTechniquesQuery(filter);
+    const rows = await this._db.query<
+      { mitre_ids: string[]; severity: AlertSeverity; count: number }[]
+    >(query.sql, query.params);
+    return rows.map((r) => ({ mitreIds: r.mitre_ids, severity: r.severity, count: r.count }));
   }
 
   async summary(userId: string): Promise<IAlertSummary> {

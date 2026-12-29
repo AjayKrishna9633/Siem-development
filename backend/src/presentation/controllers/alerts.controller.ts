@@ -10,6 +10,7 @@ import {
   addAlertNoteSchema,
   assignAlertSchema,
   changeAlertStatusSchema,
+  countAlertTechniquesQuerySchema,
   escalateAlertSchema,
   listAlertEventsQuerySchema,
   listAlertsQuerySchema,
@@ -25,6 +26,7 @@ import type {
   IAddAlertNoteUseCase,
   IAssignAlertUseCase,
   IChangeAlertStatusUseCase,
+  ICountAlertTechniquesUseCase,
   IEscalateAlertUseCase,
   IGetAlertHistoryUseCase,
   IGetAlertSummaryUseCase,
@@ -42,6 +44,8 @@ const send = (res: Response, status: HttpStatusCode, data: unknown, message: Suc
 export class AlertsController {
   constructor(
     @inject(TYPES.ListAlertsUseCase) private readonly _list: IListAlertsUseCase,
+    @inject(TYPES.CountAlertTechniquesUseCase)
+    private readonly _techniques: ICountAlertTechniquesUseCase,
     @inject(TYPES.GetAlertSummaryUseCase) private readonly _summary: IGetAlertSummaryUseCase,
     @inject(TYPES.GetAlertUseCase) private readonly _get: IGetAlertUseCase,
     @inject(TYPES.ListAlertEventsUseCase) private readonly _events: IListAlertEventsUseCase,
@@ -58,6 +62,12 @@ export class AlertsController {
     const { limit, cursor, ...query } = listAlertsQuerySchema.parse(req.query);
     const page = await this._list.execute({ actor: actorFrom(req), query, limit, cursor });
     send(res, HttpStatusCode.OK, toAlertPageDto(page), SuccessMessage.ALERTS_FETCHED);
+  });
+
+  techniques = catchAsync(async (req: Request, res: Response): Promise<void> => {
+    const query = countAlertTechniquesQuerySchema.parse(req.query);
+    const counts = await this._techniques.execute({ actor: actorFrom(req), query });
+    send(res, HttpStatusCode.OK, counts, SuccessMessage.ALERT_TECHNIQUES_FETCHED);
   });
 
   summary = catchAsync(async (req: Request, res: Response): Promise<void> => {
