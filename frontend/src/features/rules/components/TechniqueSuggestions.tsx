@@ -1,5 +1,5 @@
 import React from 'react';
-import { MITRE_TECHNIQUES } from '../constants/mitreTechniques.ts';
+import { MITRE_TECHNIQUES } from '@/features/mitre';
 
 const MAX = 30;
 
