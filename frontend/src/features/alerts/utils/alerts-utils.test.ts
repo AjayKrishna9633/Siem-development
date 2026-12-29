@@ -29,7 +29,7 @@ describe('alert filters', () => {
 
   it('round-trips the URL and drops what is not valid', () => {
     const params = new URLSearchParams(
-      'status=closed&severity=high&agent=001&owner=mine&escalated=true&range=7d',
+      'status=closed&severity=high&agent=001&owner=mine&escalated=true&technique=T1110.001&range=7d',
     );
     const filters = filtersFromParams(params);
     expect(filtersToParams(filters).toString()).toBe(params.toString());
@@ -39,9 +39,10 @@ describe('alert filters', () => {
       agentId: '001',
       mine: true,
       escalated: true,
+      mitre: 'T1110.001',
     });
     const junk = filtersFromParams(
-      new URLSearchParams('status=done&severity=x&agent=../1&owner=me'),
+      new URLSearchParams('status=done&severity=x&agent=../1&owner=me&technique=brute'),
     );
     expect(filtersToParams(junk).toString()).toBe('');
   });
