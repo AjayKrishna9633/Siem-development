@@ -3,6 +3,7 @@ import type { AlertSource } from '../../../domain/enums/AlertSource.ts';
 import type { AlertStatus } from '../../../domain/enums/AlertStatus.ts';
 import type { AuditMetadata } from '../../../domain/types/audit.types.ts';
 import type { AlertChannel, AlertLifecycleEvent } from '../../../domain/types/alert.types.ts';
+import type { ITechniqueMatch } from '../../../domain/types/mitre.types.ts';
 import type { IAlertNoticeContext } from './alert-settings.types.ts';
 import type { ISecurityEvent } from './event.types.ts';
 
@@ -56,6 +57,7 @@ export interface IAlertFilter {
   assigneeId?: string;
   unassigned?: boolean;
   escalated?: boolean;
+  technique?: ITechniqueMatch;
   from: Date;
   // None: up to the newest.
   to?: Date;

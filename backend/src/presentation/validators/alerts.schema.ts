@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { ALERT_LIMITS } from '../../domain/constants/alerts.ts';
 import { AlertSeverity } from '../../domain/enums/AlertSeverity.ts';
 import { AlertStatus } from '../../domain/enums/AlertStatus.ts';
-import { WAZUH_AGENT_ID } from '../../domain/constants/events.ts';
+import { MITRE_TECHNIQUE_ID, WAZUH_AGENT_ID } from '../../domain/constants/events.ts';
 
 const blankToUndefined = (value: unknown) =>
   typeof value === 'string' && value.trim() === '' ? undefined : value;
@@ -37,6 +37,11 @@ const versionField = z.number('version is required').int().min(0);
 
 export const listAlertsQuerySchema = z
   .object({
+    mitre: optional(
+      z
+        .string()
+        .regex(MITRE_TECHNIQUE_ID, 'mitre is a MITRE technique id, e.g. T1110 or T1110.001'),
+    ),
     status: listOf(statusField),
     severity: listOf(severityField),
     agentId: optional(z.string().regex(WAZUH_AGENT_ID, 'agentId is a Wazuh agent id, e.g. 001')),

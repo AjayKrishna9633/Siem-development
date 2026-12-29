@@ -30,6 +30,7 @@ interface IAlertInput {
   escalated?: boolean;
   assigneeId?: string | null;
   version?: number;
+  mitre?: string[];
 }
 
 const insertAlert = async (a: IAlertInput): Promise<string> => {
@@ -38,7 +39,7 @@ const insertAlert = async (a: IAlertInput): Promise<string> => {
     `INSERT INTO alerts (rule_id, rule_level, rule_description, severity, agent_id, agent_name,
        mitre_ids, first_seen, last_seen, last_event_id, last_event_time, status, escalated,
        assignee_id, version)
-     VALUES ($1, $2, 'sshd: brute force', $3, $4, $5, '{T1110}', $6, $6, 1, $6, $7, $8, $9, $10)
+     VALUES ($1, $2, 'sshd: brute force', $3, $4, $5, $11, $6, $6, 1, $6, $7, $8, $9, $10)
      RETURNING id`,
     [
       a.ruleId ?? '5712',
@@ -51,6 +52,7 @@ const insertAlert = async (a: IAlertInput): Promise<string> => {
       a.escalated ?? false,
       a.assigneeId ?? null,
       a.version ?? 0,
+      a.mitre ?? ['T1110'],
     ],
   );
   if (!row) throw new Error('alert not inserted');
@@ -156,6 +158,39 @@ describe('alert queue API', () => {
       expect(await get('severity=high,critical')).toEqual([loose, mine]);
       expect(await get('status=resolved&status=false_positive')).toEqual([fp, resolved]);
       expect(await get('status=resolved')).toEqual([resolved]);
+    });
+
+    it('filters by MITRE technique, with its sub-techniques and the ids it replaced', async () => {
+      const agentId = nextAgent();
+      const add = (minute: number, ...mitre: string[]) => insertAlert({ agentId, minute, mitre });
+      const brute = await add(1, 'T1110');
+      const guessing = await add(2, 'T1078', 'T1110.001');
+      const cleared = await add(3, 'T1070.004');
+      const moved = await add(4, 'T1070.001'); // T1685.005 now, though T1070 is still in use
+      const disabled = await add(5, 'T1562.001');
+      const unlisted = await add(6, 'T1562.099');
+      await add(7);
+      const get = async (query: string) =>
+        ids(
+          await request(app).get(`/api/alerts?agentId=${agentId}&${query}`).set(as(t1)).expect(200),
+        );
+
+      expect(await get('mitre=T1110')).toEqual([guessing, brute]);
+      expect(await get('mitre=T1110.001')).toEqual([guessing]);
+      expect(await get('mitre=T1070')).toEqual([cleared]);
+      expect(await get('mitre=T1685')).toEqual([unlisted, disabled, moved]);
+      expect(await get('mitre=T1562.001')).toEqual([unlisted, disabled, moved]);
+      expect(await get('mitre=T1685.005')).toEqual([moved]);
+      expect(await get('mitre=T1110&severity=high')).toEqual([]);
+      expect(await get('mitre=T9999')).toEqual([]);
+      const first = await request(app)
+        .get(`/api/alerts?agentId=${agentId}&mitre=T1110&limit=1`)
+        .set(as(t1))
+        .expect(200);
+      expect(await get(`mitre=T1110&limit=1&cursor=${first.body.data.nextCursor}`)).toEqual([
+        brute,
+      ]);
+      await request(app).get('/api/alerts?mitre=brute').set(as(t1)).expect(400);
     });
 
     it('pages with a cursor and refuses a bad one', async () => {

@@ -31,18 +31,17 @@ export interface IAlertSql {
   params: unknown[];
 }
 
-export const buildAlertPageQuery = (
-  filter: IAlertFilter,
-  cursor: IAlertCursor | null,
-  limit: number,
-): IAlertSql => {
-  const clauses: string[] = [];
+const bindParams = () => {
   const params: unknown[] = [];
   const param = (value: unknown): string => {
     params.push(value);
     return `$${params.length}`;
   };
+  return { params, param };
+};
 
+const filterClauses = (filter: IAlertFilter, param: (value: unknown) => string): string[] => {
+  const clauses: string[] = [];
   clauses.push(`a.status IN (${statusList(filter.statuses)})`);
   clauses.push(`a.last_seen >= ${param(filter.from)}`);
   if (filter.to) clauses.push(`a.last_seen <= ${param(filter.to)}`);
@@ -52,6 +51,25 @@ export const buildAlertPageQuery = (
   if (filter.assigneeId) clauses.push(`a.assignee_id = ${param(filter.assigneeId)}`);
   if (filter.unassigned) clauses.push(`a.assignee_id IS NULL`);
   if (filter.escalated !== undefined) clauses.push(`a.escalated = ${param(filter.escalated)}`);
+  if (filter.technique) {
+    const { ids, parents, except } = filter.technique;
+    clauses.push(`EXISTS (
+      SELECT 1 FROM unnest(a.mitre_ids) AS m(id)
+       WHERE m.id = ANY(${param(ids)}::text[])
+          OR (m.id ~ '^T[0-9]{4}[.][0-9]{3}$'
+              AND split_part(m.id, '.', 1) = ANY(${param(parents)}::text[])
+              AND m.id <> ALL(${param(except)}::text[])))`);
+  }
+  return clauses;
+};
+
+export const buildAlertPageQuery = (
+  filter: IAlertFilter,
+  cursor: IAlertCursor | null,
+  limit: number,
+): IAlertSql => {
+  const { params, param } = bindParams();
+  const clauses = filterClauses(filter, param);
   if (cursor) {
     clauses.push(
       `(a.last_seen, a.id) < (${param(cursor.lastSeen)}::timestamptz, ${param(cursor.id)}::uuid)`,
