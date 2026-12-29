@@ -3,7 +3,7 @@ import { MonoLabel, Panel } from '../ui/Panel.tsx';
 import { cn } from '@/lib/cn.ts';
 
 export const StatTiles: React.FC<{
-  stats: { label: string; value: number }[];
+  stats: { label: string; value: number | string }[];
   loading: boolean;
   // Three tiles to a row unless the caller sets its own columns ("sm:grid-cols-4").
   className?: string;

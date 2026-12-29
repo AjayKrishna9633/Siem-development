@@ -1,9 +1,11 @@
 import React from 'react';
-import { RefreshCw } from 'lucide-react';
+import { RefreshCw, X } from 'lucide-react';
 import { Button } from '@/components/ui/Button.tsx';
 import { Checkbox, Segmented } from '@/components/ui/Form.tsx';
 import { MonoLabel } from '@/components/ui/Panel.tsx';
 import { FilterSelect } from '@/components/common/ListToolbar.tsx';
+import type { IAgentOption } from '@/features/agents';
+import { MITRE_TECHNIQUES } from '@/features/mitre';
 import { cn } from '@/lib/cn.ts';
 import type { Severity } from '@/lib/severity.ts';
 import type { AlertOwnerFilter, AlertStatusFilter, IAlertFilters } from '../types/alert.types.ts';
@@ -14,11 +16,6 @@ import {
   SEVERITY_FILTER_OPTIONS,
   STATUS_FILTER_OPTIONS,
 } from '../utils/filters.ts';
-
-export interface IAgentOption {
-  id: string;
-  label: string;
-}
 
 interface IAlertFiltersProps {
   filters: IAlertFilters;
@@ -69,10 +66,11 @@ export const AlertFilters: React.FC<IAlertFiltersProps> = ({
         <FilterSelect
           label="Status"
           allLabel="Open"
-          value={filters.status === 'open' ? 'all' : filters.status}
+          allValue="open"
+          value={filters.status}
           options={STATUS_FILTER_OPTIONS}
           className="w-44"
-          onChange={(v) => onChange({ status: v === 'all' ? 'open' : (v as AlertStatusFilter) })}
+          onChange={(status: AlertStatusFilter) => onChange({ status })}
         />
         <FilterSelect
           label="Severity"
@@ -95,6 +93,18 @@ export const AlertFilters: React.FC<IAlertFiltersProps> = ({
           onChange={(checked) => onChange({ escalated: checked || undefined })}
           label="Escalated only"
         />
+        {filters.technique && (
+          <button
+            type="button"
+            onClick={() => onChange({ technique: undefined })}
+            aria-label={`Remove technique ${filters.technique}`}
+            className="inline-flex h-8 items-center gap-2 rounded border border-accent/50 bg-accent/10 px-2.5 text-xs text-ink hover:bg-accent/20"
+          >
+            <span className="font-mono">{filters.technique}</span>
+            {MITRE_TECHNIQUES[filters.technique]}
+            <X className="size-3.5 text-muted" />
+          </button>
+        )}
         {hasActiveFilters && (
           <Button size="sm" variant="ghost" onClick={onClear}>
             Clear filters

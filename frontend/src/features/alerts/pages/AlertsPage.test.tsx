@@ -126,6 +126,40 @@ const renderPage = (url = '/alerts') =>
   );
 
 describe('AlertsPage', () => {
+  it('can show alerts of every status', async () => {
+    signInAs(T1);
+    const api = mockApi();
+    renderPage();
+    const status = await screen.findByLabelText('Status:');
+    await userEvent.selectOptions(status, 'All statuses');
+    await waitFor(() =>
+      expect(api.lists.at(-1)?.get('status')).toBe(
+        'new,acknowledged,investigating,resolved,false_positive',
+      ),
+    );
+    expect(screen.getByRole('option', { name: 'All statuses', selected: true })).toBeVisible();
+
+    await userEvent.selectOptions(status, 'Open');
+    await waitFor(() => expect(api.lists.at(-1)?.has('status')).toBe(false));
+  });
+
+  it('opens on one MITRE technique, and shows all again when it is removed', async () => {
+    signInAs(T1);
+    const api = mockApi();
+    renderPage('/alerts?severity=high&technique=T1110');
+
+    const chip = await screen.findByRole('button', { name: 'Remove technique T1110' });
+    expect(chip).toHaveTextContent('T1110Brute Force');
+    expect(await screen.findByText('sshd: brute force')).toBeInTheDocument();
+    expect(api.lists.at(-1)?.get('mitre')).toBe('T1110');
+    expect(api.lists.at(-1)?.get('severity')).toBe('high');
+
+    await userEvent.click(chip);
+    await waitFor(() => expect(api.lists.at(-1)?.has('mitre')).toBe(false));
+    expect(api.lists.at(-1)?.get('severity')).toBe('high');
+    expect(screen.queryByRole('button', { name: /Remove technique/ })).not.toBeInTheDocument();
+  });
+
   it('shows the KPI row and open alerts of the last 30 days', async () => {
     signInAs(T1);
     const api = mockApi();

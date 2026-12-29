@@ -99,6 +99,8 @@ export interface IAlertFilters {
   agentId?: string;
   owner: AlertOwnerFilter;
   escalated?: boolean;
+  // A MITRE technique id; a main technique includes its sub-techniques.
+  technique?: string;
   range: AlertRange;
 }
 
@@ -110,6 +112,7 @@ export interface IAlertQuery {
   mine?: boolean;
   unassigned?: boolean;
   escalated?: boolean;
+  mitre?: string;
   from: string;
 }
 

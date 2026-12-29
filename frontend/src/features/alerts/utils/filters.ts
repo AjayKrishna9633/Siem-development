@@ -50,6 +50,9 @@ const STATUS_QUERY: Record<AlertStatusFilter, string | undefined> = {
 };
 
 const AGENT_ID = /^\d{3,16}$/;
+const TECHNIQUE_ID = /^T\d{4}(\.\d{3})?$/;
+
+export const isTechniqueId = (value: string): boolean => TECHNIQUE_ID.test(value);
 
 const oneOf = <T extends string>(value: string | null, options: readonly T[]): T | undefined =>
   options.find((o) => o === value);
@@ -57,6 +60,7 @@ const oneOf = <T extends string>(value: string | null, options: readonly T[]): T
 // Anything in the URL that isn't valid is dropped rather than sent to the API.
 export const filtersFromParams = (params: URLSearchParams): IAlertFilters => {
   const agentId = params.get('agent');
+  const technique = params.get('technique');
   return {
     status: oneOf(params.get('status'), Object.keys(STATUS_QUERY) as AlertStatusFilter[]) ?? 'open',
     severity: oneOf(
@@ -66,6 +70,7 @@ export const filtersFromParams = (params: URLSearchParams): IAlertFilters => {
     ...(agentId && AGENT_ID.test(agentId) && { agentId }),
     owner: oneOf(params.get('owner'), OWNER_OPTIONS) ?? 'everyone',
     ...(params.get('escalated') === 'true' && { escalated: true }),
+    ...(technique && isTechniqueId(technique) && { technique }),
     range: oneOf(params.get('range'), RANGE_OPTIONS) ?? DEFAULT_RANGE,
   };
 };
@@ -77,6 +82,7 @@ export const filtersToParams = (filters: IAlertFilters): URLSearchParams => {
   if (filters.agentId) params.set('agent', filters.agentId);
   if (filters.owner !== 'everyone') params.set('owner', filters.owner);
   if (filters.escalated) params.set('escalated', 'true');
+  if (filters.technique) params.set('technique', filters.technique);
   if (filters.range !== DEFAULT_RANGE) params.set('range', filters.range);
   return params;
 };
@@ -90,6 +96,7 @@ export const toQuery = (filters: IAlertFilters, now: Date): IAlertQuery => ({
   ...(filters.owner === 'mine' && { mine: true }),
   ...(filters.owner === 'unassigned' && { unassigned: true }),
   ...(filters.escalated && { escalated: true }),
+  ...(filters.technique && { mitre: filters.technique }),
 });
 
 export const hasActiveFilters = (filters: IAlertFilters): boolean =>
