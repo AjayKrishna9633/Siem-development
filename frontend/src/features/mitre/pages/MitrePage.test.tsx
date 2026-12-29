@@ -5,7 +5,7 @@ import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import { http, HttpResponse } from 'msw';
 import { server } from '@/test/server.ts';
 import { MitrePage } from '@/features/mitre';
-import type { ITechniqueCounts } from '../types/mitre.types.ts';
+import type { IRuleCoverage, ITechniqueCounts } from '../types/mitre.types.ts';
 
 const ok = <T,>(data: T) => HttpResponse.json({ statusCode: 200, message: 'ok', data });
 
@@ -36,8 +36,39 @@ const COUNTS: ITechniqueCounts = {
 const NONE: ITechniqueCounts = { total: 0, untagged: 0, techniques: [] };
 const BRUTE = 'Brute Force, T1110: 12 alerts, worst severity high';
 
+const COVERAGE: IRuleCoverage = {
+  alertLevel: 10,
+  wazuhAvailable: true,
+  techniques: [
+    {
+      id: 'T1003',
+      rules: [{ id: 'r2', name: 'LSASS access', enabled: false }],
+      wazuh: { alerting: 0, eventsOnly: 0 },
+    },
+    { id: 'T1040', rules: [], wazuh: { alerting: 0, eventsOnly: 1 } },
+    {
+      id: 'T1110',
+      rules: [{ id: 'r1', name: 'SSH password guessing', enabled: true }],
+      wazuh: { alerting: 75, eventsOnly: 22 },
+    },
+  ],
+};
+const WAZUH_DOWN: IRuleCoverage = {
+  ...COVERAGE,
+  wazuhAvailable: false,
+  techniques: COVERAGE.techniques
+    .filter(({ rules }) => rules.length > 0)
+    .map((technique) => ({ ...technique, wazuh: null })),
+};
+
 const mockApi = (counts: ITechniqueCounts = COUNTS) => {
-  const state = { counts, failing: false, requests: [] as URLSearchParams[] };
+  const state = {
+    counts,
+    coverage: COVERAGE,
+    failing: false,
+    rulesFailing: false,
+    requests: [] as URLSearchParams[],
+  };
   server.use(
     http.get('*/api/alerts/mitre', ({ request }) => {
       state.requests.push(new URL(request.url).searchParams);
@@ -45,6 +76,11 @@ const mockApi = (counts: ITechniqueCounts = COUNTS) => {
         ? HttpResponse.json({ statusCode: 500, message: 'Something broke' }, { status: 500 })
         : ok(state.counts);
     }),
+    http.get('*/api/rules/mitre', () =>
+      state.rulesFailing
+        ? HttpResponse.json({ statusCode: 500, message: 'Rules broke' }, { status: 500 })
+        : ok(state.coverage),
+    ),
     http.get('*/api/agents', () => ok([])),
   );
   return state;
@@ -62,6 +98,7 @@ const renderPage = (url = '/mitre') =>
       <Routes>
         <Route path="/mitre" element={<MitrePage />} />
         <Route path="/alerts" element={<p>Alerts page</p>} />
+        <Route path="/rules" element={<p>Rules page</p>} />
       </Routes>
       <Location />
     </MemoryRouter>,
@@ -163,7 +200,9 @@ describe('MitrePage', () => {
     mockApi();
     const first = renderPage('/mitre?technique=T1486');
     const drawer = await screen.findByRole('dialog');
-    expect(await within(drawer).findByText('No alerts match these filters.')).toBeInTheDocument();
+    expect(
+      await within(drawer).findByText('No open alerts in the last 30 days.'),
+    ).toBeInTheDocument();
     expect(within(drawer).queryByRole('link', { name: /Show/ })).not.toBeInTheDocument();
     first.unmount();
 
@@ -196,5 +235,87 @@ describe('MitrePage', () => {
     api.failing = false;
     await userEvent.click(within(alert).getByRole('button', { name: 'Try again' }));
     expect(await screen.findByRole('button', { name: BRUTE })).toBeInTheDocument();
+  });
+});
+
+describe('MitrePage rules view', () => {
+  it('shows in words what the rules can do, without the alert filters, and keeps those', async () => {
+    mockApi();
+    renderPage('/mitre?severity=high');
+    await screen.findByRole('button', { name: BRUTE });
+    await userEvent.click(screen.getByRole('button', { name: 'Rules' }));
+    expect(location()).toBe('/mitre?severity=high&view=rules');
+
+    const credentials = await screen.findByRole('region', { name: 'Credential Access' });
+    const names = within(credentials)
+      .getAllByRole('button')
+      .map((button) => button.getAttribute('aria-label'));
+    expect(names).toHaveLength(18);
+    expect(names.slice(0, 3)).toEqual([
+      'Brute Force, T1110: Raises alerts',
+      'Network Sniffing, T1040: Events only',
+      'OS Credential Dumping, T1003: No rule',
+    ]);
+    expect(within(credentials).getByText('1 of 18 can alert')).toBeInTheDocument();
+    expect(tile('Alert level')).toHaveTextContent('10');
+    expect(screen.queryByLabelText('Severity:')).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: 'With alerts' }));
+    expect(screen.getByLabelText('Severity:')).toHaveDisplayValue('High');
+  });
+
+  it('names the rules of a technique in every view, and leads to them', async () => {
+    mockApi();
+    const first = renderPage('/mitre?view=rules&technique=T1003');
+    const section = await screen.findByRole('region', { name: /^Rules/ });
+    expect(await within(section).findByText('No rule')).toBeInTheDocument();
+    expect(within(section).getByText('Off')).toBeInTheDocument();
+    expect(within(section).getByText('No Wazuh rule.')).toBeInTheDocument();
+    first.unmount();
+
+    renderPage('/mitre?technique=T1110');
+    expect(
+      await screen.findByText(
+        '75 Wazuh rules raise alerts (level 10 or higher). 22 Wazuh rules record events only.',
+      ),
+    ).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('link', { name: 'SSH password guessing' }));
+    expect(location()).toBe('/rules?rule=r1');
+  });
+
+  it("says so when Wazuh's rules are missing, instead of 'no rule'", async () => {
+    const api = mockApi();
+    api.coverage = WAZUH_DOWN;
+    renderPage('/mitre?view=rules');
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent("Wazuh's rules couldn't be read");
+    expect(tile('No rule')).toHaveTextContent('—');
+    expect(screen.queryByRole('button', { name: /: No rule$/ })).not.toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'OS Credential Dumping, T1003: Unknown' }),
+    ).toBeInTheDocument();
+
+    api.coverage = COVERAGE;
+    await userEvent.click(within(alert).getByRole('button', { name: 'Try again' }));
+    await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument());
+    expect(screen.getAllByRole('button', { name: /: No rule$/ }).length).toBeGreaterThan(200);
+  });
+
+  it('keeps the alert views working when the rules fail to load', async () => {
+    const api = mockApi();
+    api.rulesFailing = true;
+    renderPage('/mitre?technique=T1110');
+    expect(await screen.findByText('Rules broke')).toBeInTheDocument();
+    expect(await screen.findByRole('link', { name: 'Show these 12 alerts' })).toBeInTheDocument();
+    await userEvent.keyboard('{Escape}');
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Rules' }));
+    api.rulesFailing = false;
+    const alert = screen.getByRole('alert');
+    await userEvent.click(within(alert).getByRole('button', { name: 'Try again' }));
+    expect(
+      await screen.findByRole('button', { name: 'Brute Force, T1110: Raises alerts' }),
+    ).toBeInTheDocument();
   });
 });

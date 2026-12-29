@@ -2,6 +2,7 @@ import type { IActor } from '../../types/use-case/actor.types.ts';
 import type {
   ICreateRuleInput,
   IDetectionRulesResult,
+  IRuleCoverage,
   IRuleIdInput,
   IRuleVersionInput,
   IRuleView,
@@ -14,6 +15,10 @@ export interface IProcessDetectionRulesUseCase {
 
 export interface IListDetectionRulesUseCase {
   execute(input: { actor: IActor; archived: boolean }): Promise<IRuleView[]>;
+}
+
+export interface IGetRuleCoverageUseCase {
+  execute(input: { actor: IActor }): Promise<IRuleCoverage>;
 }
 
 export interface IGetDetectionRuleUseCase {

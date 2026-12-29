@@ -6,8 +6,9 @@ import { Drawer } from '@/components/ui/Drawer.tsx';
 import { MonoLabel } from '@/components/ui/Panel.tsx';
 import { mitreUrl } from '@/features/events/utils/filters.ts';
 import { MITRE_TECHNIQUES } from '../constants/mitreTechniques.ts';
-import type { IMatrixFilters, ITechniqueCount } from '../types/mitre.types.ts';
+import type { IMatrixFilters, IRuleCoverage, ITechniqueCount } from '../types/mitre.types.ts';
 import { alertsPath } from '../utils/filters.ts';
+import { TechniqueRules } from './TechniqueRules.tsx';
 import { alertCount, SEVERITIES, tacticNames } from '../utils/matrix.ts';
 
 interface ITechniqueDrawerProps {
@@ -17,6 +18,9 @@ interface ITechniqueDrawerProps {
   loading: boolean;
   error: string | null;
   filters: IMatrixFilters;
+  noAlertsText: string;
+  coverage: IRuleCoverage | null;
+  coverageError: string | null;
   onClose: () => void;
 }
 
@@ -87,6 +91,9 @@ export const TechniqueDrawer: React.FC<ITechniqueDrawerProps> = ({
   loading,
   error,
   filters,
+  noAlertsText,
+  coverage,
+  coverageError,
   onClose,
 }) => {
   const url = mitreUrl(id);
@@ -117,10 +124,9 @@ export const TechniqueDrawer: React.FC<ITechniqueDrawerProps> = ({
         {technique ? (
           <Counts technique={technique} filters={filters} />
         ) : (
-          <p className="text-sm text-muted">
-            {loading ? 'Loading…' : (error ?? 'No alerts match these filters.')}
-          </p>
+          <p className="text-sm text-muted">{loading ? 'Loading…' : (error ?? noAlertsText)}</p>
         )}
+        <TechniqueRules id={id} coverage={coverage} error={coverageError} />
         {tactics.length > 0 && (
           <section>
             <MonoLabel>{tactics.length === 1 ? 'Tactic' : 'Tactics'}</MonoLabel>

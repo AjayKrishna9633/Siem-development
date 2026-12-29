@@ -17,6 +17,7 @@ export function detectionRulesRoutes(
   router.use(authMiddleware, authorize(Permission.ALERTS_VIEW));
 
   router.get('/', reads, controller.list);
+  router.get('/mitre', reads, controller.coverage);
   router.get('/:id', reads, controller.get);
   router.post('/', edit, writes, controller.create);
   router.put('/:id', edit, writes, controller.update);

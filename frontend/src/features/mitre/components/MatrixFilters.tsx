@@ -14,8 +14,16 @@ import {
 import { cn } from '@/lib/cn.ts';
 import type { IMatrixFilters, MatrixView } from '../types/mitre.types.ts';
 
-const VIEWS: Record<MatrixView, string> = { seen: 'With alerts', all: 'All techniques' };
+const VIEWS: Record<MatrixView, string> = {
+  seen: 'With alerts',
+  all: 'All techniques',
+  rules: 'Rules',
+};
 const VIEW_LABELS = Object.values(VIEWS);
+const viewOf = (label: string): MatrixView =>
+  (Object.keys(VIEWS) as MatrixView[]).find((view) => VIEWS[view] === label) ?? 'seen';
+// A phone lists only the techniques with alerts.
+const NOT_ON_PHONE = { [VIEWS.all]: 'max-md:hidden' };
 
 interface IMatrixFiltersProps {
   filters: IMatrixFilters;
@@ -41,52 +49,57 @@ export const MatrixFilters: React.FC<IMatrixFiltersProps> = ({
   onRefresh,
 }) => (
   <div className="flex flex-wrap items-center gap-3 border-b border-line p-3">
-    <div className="flex items-center gap-2" role="group" aria-label="Last activity">
-      <MonoLabel>Active in:</MonoLabel>
-      <Segmented
-        options={RANGE_OPTIONS}
-        value={filters.range}
-        onChange={(range) => onChange({ range })}
-      />
-    </div>
-    <FilterSelect
-      label="Status"
-      allLabel="Open"
-      allValue="open"
-      value={filters.status}
-      options={STATUS_FILTER_OPTIONS}
-      className="w-40"
-      onChange={(status: AlertStatusFilter) => onChange({ status })}
-    />
-    <FilterSelect
-      label="Severity"
-      allLabel="All"
-      value={filters.severity ?? 'all'}
-      options={SEVERITY_FILTER_OPTIONS}
-      className="w-32"
-      onChange={(severity) => onChange({ severity: severity === 'all' ? undefined : severity })}
-    />
-    <FilterSelect
-      label="Agent"
-      allLabel="All agents"
-      value={filters.agentId ?? 'all'}
-      options={agents.map(({ id, label }) => ({ value: id, label }))}
-      className="w-44"
-      onChange={(agentId) => onChange({ agentId: agentId === 'all' ? undefined : agentId })}
-    />
-    {hasActiveFilters && (
-      <Button size="sm" variant="ghost" onClick={onClear}>
-        Clear filters
-      </Button>
+    {/* Rules don't depend on time, status or agent. */}
+    {view !== 'rules' && (
+      <>
+        <div className="flex items-center gap-2" role="group" aria-label="Last activity">
+          <MonoLabel>Active in:</MonoLabel>
+          <Segmented
+            options={RANGE_OPTIONS}
+            value={filters.range}
+            onChange={(range) => onChange({ range })}
+          />
+        </div>
+        <FilterSelect
+          label="Status"
+          allLabel="Open"
+          allValue="open"
+          value={filters.status}
+          options={STATUS_FILTER_OPTIONS}
+          className="w-40"
+          onChange={(status: AlertStatusFilter) => onChange({ status })}
+        />
+        <FilterSelect
+          label="Severity"
+          allLabel="All"
+          value={filters.severity ?? 'all'}
+          options={SEVERITY_FILTER_OPTIONS}
+          className="w-32"
+          onChange={(severity) => onChange({ severity: severity === 'all' ? undefined : severity })}
+        />
+        <FilterSelect
+          label="Agent"
+          allLabel="All agents"
+          value={filters.agentId ?? 'all'}
+          options={agents.map(({ id, label }) => ({ value: id, label }))}
+          className="w-44"
+          onChange={(agentId) => onChange({ agentId: agentId === 'all' ? undefined : agentId })}
+        />
+        {hasActiveFilters && (
+          <Button size="sm" variant="ghost" onClick={onClear}>
+            Clear filters
+          </Button>
+        )}
+      </>
     )}
     <div className="ml-auto flex items-center gap-3">
-      {/* A phone lists only the techniques with alerts. */}
-      <div className="flex items-center gap-2 max-md:hidden" role="group" aria-label="Techniques">
+      <div className="flex items-center gap-2" role="group" aria-label="Techniques">
         <MonoLabel>Show:</MonoLabel>
         <Segmented
           options={VIEW_LABELS}
           value={VIEWS[view]}
-          onChange={(label) => onView(label === VIEWS.all ? 'all' : 'seen')}
+          optionClassName={NOT_ON_PHONE}
+          onChange={(label) => onView(viewOf(label))}
         />
       </div>
       <button

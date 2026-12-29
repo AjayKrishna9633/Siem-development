@@ -495,6 +495,7 @@ Short-lived session data stays in Redis ([cache.service.interface.ts](../backend
 | `lock:alert-notifications`                                                            | 9 s      | One replica sends queued alert notifications each tick                                    |
 | `lock:alert-notification-cleanup`                                                     | 23 h     | One replica removes old sent and failed alert notifications each day                      |
 | `lock:channel-health`                                                                 | 55 s     | One replica checks channel health each minute                                             |
+| `wazuh:technique-rules`                                                               | 10 min   | Level and MITRE techniques of Wazuh's rules, for the MITRE page (never an error)          |
 | `agent-inventory:<id>:<section>[:<page>]`                                             | 60 s     | One answer from Wazuh's inventory for the agent detail page (never an error)              |
 | `agent-inventory:<id>:fim:<marker>:<part>`                                            | 60 s     | One page of the agent's monitored files (the last scan is never cached)                   |
 | `agent-inventory:<id>:fim-scan-marker`                                                | 60 s     | Set by Scan now; part of the file keys, so the list after a scan is fresh                 |
@@ -801,12 +802,26 @@ MITRE ATT&CK and ATT&CK are registered trademarks of The MITRE Corporation. The 
 
 [MitrePage.tsx](../frontend/src/features/mitre/pages/MitrePage.tsx) at `/mitre`, in the side bar for `alerts.view`, shows which attack techniques the alerts point to: one column per tactic, one cell per main technique. The numbers come from `GET /api/alerts/mitre` (section 13.12), the names and columns from the generated data (section 13.13).
 
-- **It shows alerts, not protection.** An empty cell means no alert, not that a rule covers the technique.
-- **Two views.** **With alerts** (the default) shows only the tactics and techniques that have alerts, and names the other tactics in one line. **All techniques** shows all 15 tactics and 227 main techniques. On a phone the page is always a list of what has alerts.
+- **It shows alerts, not protection.** An empty cell means no alert. The Rules view below tells whether any rule looks for the technique.
+- **Two alert views.** **With alerts** (the default) shows only the tactics and techniques that have alerts, and names the other tactics in one line. **All techniques** shows all 15 tactics and 227 main techniques. On a phone the page is always a list of what has alerts.
 - **Cells.** The number is alerts, including those of the sub-techniques. The color is the worst severity among them. A technique that belongs to several tactics appears in each, with the same count, so columns don't add up to a total.
 - **Other techniques**, below the matrix, holds ids with no place in this version: retired without a replacement, or newer than SIEMple's copy.
 - **Filters**: time range, status, severity and agent, with the same defaults as the alert list (open, last 30 days). They live in the URL with the view and the open technique.
 - **The drawer** shows a technique's alerts by severity, its sub-techniques and its tactics, and links to MITRE's page. **Show these alerts** opens the Alerts page with the same filters, so both show the same number.
+
+**Rules view** (`/mitre?view=rules`): which techniques the rules look for, from `GET /api/rules/mitre` ([get-rule-coverage.usecase.ts](../backend/src/application/use-cases/detection-rules/get-rule-coverage.usecase.ts)). It joins SIEMple's own rules with those of Wazuh, read from its API ([wazuh-ruleset.ts](../backend/src/infrastructure/integrations/wazuh/wazuh-ruleset.ts)) and kept for 10 minutes.
+
+| State         | When                                                                                         |
+| ------------- | -------------------------------------------------------------------------------------------- |
+| Raises alerts | A SIEMple rule that is on, or a Wazuh rule at or above the alert level in Settings → Alerts  |
+| Events only   | Only Wazuh rules below that level                                                            |
+| No rule       | None of these. The drawer still names a SIEMple rule that is off                             |
+| Unknown       | Wazuh didn't answer and no SIEMple rule raises alerts for it. It is never shown as "No rule" |
+
+- **A rule is not protection.** It only works if the logs it needs reach SIEMple, and Wazuh has rules for many products you may not use.
+- A main technique includes the rules of its sub-techniques, and replaced ids count under the id in use now.
+- Wazuh's API lists a rule changed with `overwrite="yes"` twice; only the site's version counts. Rules below level 3 are left out, because Wazuh doesn't record their matches unless `log_alert_level` is lowered.
+- The alert filters are hidden here, since rules don't depend on them. They come back with the alert views. The drawer has a **Rules** section in every view.
 
 ---
 
@@ -958,6 +973,7 @@ Base URL `/api`. 🔒 = access token required. Permission = what `authorize` che
 | POST   | `/alerts/:id/escalate`                 | 🔒     | `alerts.triage`   | EscalateAlert (`{version}`; 409 when closed or already escalated)                                                                                                                                                                            |
 | POST   | `/alerts/:id/notes`                    | 🔒     | `alerts.triage`   | AddAlertNote (`{body}`, 1–4000 characters; + `alerts.work_escalated` when escalated; 409 past 500 notes)                                                                                                                                     |
 | GET    | `/rules`                               | 🔒     | `alerts.view`     | ListDetectionRules (`archived`, default false; each with `recentAlerts`, raised in the last 24 hours; `lastError` only with `rules.edit`; reads 120 a minute per user)                                                                       |
+| GET    | `/rules/mitre`                         | 🔒     | `alerts.view`     | GetRuleCoverage (per MITRE technique: SIEMple's rules, and how many Wazuh rules raise alerts or record events only; still 200 when Wazuh is down, with `wazuhAvailable: false`; same limit as the other reads)                               |
 | GET    | `/rules/:id`                           | 🔒     | `alerts.view`     | GetDetectionRule (archived ones too; 404)                                                                                                                                                                                                    |
 | POST   | `/rules`                               | 🔒     | `rules.edit`      | CreateDetectionRule (off unless `enabled: true`; + `audit.view` for the audit source; 400 names each bad field; 409 for a taken name or 100 rules; writes 60 a minute per user)                                                              |
 | PUT    | `/rules/:id`                           | 🔒     | `rules.edit`      | UpdateDetectionRule (the whole rule and `version`; + `audit.view` for a custom audit rule; 409 for a stale version, a locked field or an archived rule)                                                                                      |

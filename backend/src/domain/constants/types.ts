@@ -61,6 +61,8 @@ const TYPES = {
   DetectionRulesJob: Symbol.for('DetectionRulesJob'),
   DetectionRuleRepository: Symbol.for('DetectionRuleRepository'),
   ListDetectionRulesUseCase: Symbol.for('ListDetectionRulesUseCase'),
+  GetRuleCoverageUseCase: Symbol.for('GetRuleCoverageUseCase'),
+  WazuhRuleset: Symbol.for('WazuhRuleset'),
   GetDetectionRuleUseCase: Symbol.for('GetDetectionRuleUseCase'),
   CreateDetectionRuleUseCase: Symbol.for('CreateDetectionRuleUseCase'),
   UpdateDetectionRuleUseCase: Symbol.for('UpdateDetectionRuleUseCase'),

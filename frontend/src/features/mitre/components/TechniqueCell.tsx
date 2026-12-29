@@ -3,6 +3,7 @@ import { cn } from '@/lib/cn.ts';
 import { severityBg, severityText } from '@/lib/severity.ts';
 import type { IMatrixCell } from '../types/mitre.types.ts';
 import { alertCount } from '../utils/matrix.ts';
+import { TechniqueName } from './TechniqueName.tsx';
 
 interface ITechniqueCellProps {
   cell: IMatrixCell;
@@ -10,25 +11,14 @@ interface ITechniqueCellProps {
   onOpen: (id: string) => void;
 }
 
-// "Deobfuscate/Decode" is wider than a column, so a line may end after a slash.
-const withBreaks = (name: string) =>
-  name.split('/').map((part, index) => (
-    <React.Fragment key={index}>
-      {index > 0 && (
-        <>
-          /<wbr />
-        </>
-      )}
-      {part}
-    </React.Fragment>
-  ));
-
 export const TechniqueCell: React.FC<ITechniqueCellProps> = ({ cell, selected, onOpen }) => {
   const { id, name, count, worst } = cell;
   if (!worst) {
     return (
       <div className="px-3 py-2 text-xs text-subtle">
-        <span className="block break-words">{name && withBreaks(name)}</span>
+        <span className="block break-words">
+          <TechniqueName name={name} />
+        </span>
         <span className="font-mono text-[11px]">{id}</span>
       </div>
     );
@@ -45,7 +35,7 @@ export const TechniqueCell: React.FC<ITechniqueCellProps> = ({ cell, selected, o
     >
       <span className={cn('absolute inset-y-0 left-0 w-1 rounded-l', severityBg[worst])} />
       <span className="block break-words text-xs font-medium text-ink">
-        {name ? withBreaks(name) : 'Unknown technique'}
+        <TechniqueName name={name} />
       </span>
       <span className="mt-1 flex items-baseline justify-between gap-2 font-mono text-[11px] text-muted">
         {id}

@@ -8,6 +8,7 @@ import type {
   IArchiveDetectionRuleUseCase,
   ICreateDetectionRuleUseCase,
   IGetDetectionRuleUseCase,
+  IGetRuleCoverageUseCase,
   IListDetectionRulesUseCase,
   ISetDetectionRuleEnabledUseCase,
   IUpdateDetectionRuleUseCase,
@@ -30,6 +31,7 @@ const send = (res: Response, status: HttpStatusCode, data: unknown, message: Suc
 export class DetectionRulesController {
   constructor(
     @inject(TYPES.ListDetectionRulesUseCase) private readonly _list: IListDetectionRulesUseCase,
+    @inject(TYPES.GetRuleCoverageUseCase) private readonly _coverage: IGetRuleCoverageUseCase,
     @inject(TYPES.GetDetectionRuleUseCase) private readonly _get: IGetDetectionRuleUseCase,
     @inject(TYPES.CreateDetectionRuleUseCase) private readonly _create: ICreateDetectionRuleUseCase,
     @inject(TYPES.UpdateDetectionRuleUseCase) private readonly _update: IUpdateDetectionRuleUseCase,
@@ -43,6 +45,11 @@ export class DetectionRulesController {
     const { archived } = listRulesQuerySchema.parse(req.query);
     const rules = await this._list.execute({ actor: actorFrom(req), archived });
     send(res, HttpStatusCode.OK, rules.map(toDetectionRuleDto), SuccessMessage.RULES_FETCHED);
+  });
+
+  coverage = catchAsync(async (req: Request, res: Response): Promise<void> => {
+    const coverage = await this._coverage.execute({ actor: actorFrom(req) });
+    send(res, HttpStatusCode.OK, coverage, SuccessMessage.RULE_COVERAGE_FETCHED);
   });
 
   get = catchAsync(async (req: Request, res: Response): Promise<void> => {
