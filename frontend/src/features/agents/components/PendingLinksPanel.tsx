@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useState } from 'react';
 import { Link2, RotateCcw, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Panel } from '@/components/ui/Panel.tsx';
@@ -8,6 +8,7 @@ import { Table, THead, Th, Tr, Td } from '@/components/ui/Table.tsx';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog.tsx';
 import { Modal } from '@/components/ui/Modal.tsx';
 import { useRemote } from '@/hooks/useRemote.ts';
+import { useVisibleInterval } from '@/hooks/useVisibleInterval.ts';
 import { apiErrorMessage } from '@/lib/errors.ts';
 import { agentsService } from '../api/agentsApi.ts';
 import { OS_OPTIONS, PENDING_LINKS_REFRESH_MS } from '../constants/enrollment.ts';
@@ -16,21 +17,6 @@ import { CreatedLinkPanel } from './CreatedLinkPanel.tsx';
 import type { ICreatedEnrollmentLink, IEnrollmentLink } from '../types/agent.types.ts';
 
 const osLabel = (os: IEnrollmentLink['os']) => OS_OPTIONS.find((o) => o.value === os)?.label ?? os;
-
-// Refreshes on a timer, but only while the tab is visible, and at once when it becomes visible.
-const useVisibleInterval = (callback: () => void, ms: number) => {
-  useEffect(() => {
-    const tick = () => {
-      if (document.visibilityState === 'visible') callback();
-    };
-    const timer = setInterval(tick, ms);
-    document.addEventListener('visibilitychange', tick);
-    return () => {
-      clearInterval(timer);
-      document.removeEventListener('visibilitychange', tick);
-    };
-  }, [callback, ms]);
-};
 
 const LinkStatus: React.FC<{ link: IEnrollmentLink; now: Date }> = ({ link, now }) => {
   if (new Date(link.expiresAt) <= now) return <StatusBadge tone="neutral">Expired</StatusBadge>;

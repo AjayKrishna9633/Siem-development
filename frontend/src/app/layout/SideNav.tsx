@@ -3,6 +3,7 @@ import { Link, NavLink } from 'react-router';
 import {
   FileDiff,
   Grid3x3,
+  LayoutDashboard,
   MonitorSmartphone,
   Radar,
   ScrollText,
@@ -20,21 +21,28 @@ interface INavItem {
   label: string;
   to: string;
   icon: LucideIcon;
-  permission: Permission;
+  // All of them are needed.
+  permissions: Permission[];
 }
 
 // The modules. Alerts and Events sit in the header (TopNavBar), as in the Figma design.
 // Each group is separated by a divider in the rail.
 const GROUPS: INavItem[][] = [
   [
-    { label: 'Detection rules', to: '/rules', icon: Radar, permission: 'alerts.view' },
-    { label: 'MITRE ATT&CK', to: '/mitre', icon: Grid3x3, permission: 'alerts.view' },
-    { label: 'File integrity', to: '/fim', icon: FileDiff, permission: 'alerts.view' },
+    {
+      label: 'Dashboard',
+      to: '/dashboard',
+      icon: LayoutDashboard,
+      permissions: ['agents.view', 'alerts.view'],
+    },
+    { label: 'Detection rules', to: '/rules', icon: Radar, permissions: ['alerts.view'] },
+    { label: 'MITRE ATT&CK', to: '/mitre', icon: Grid3x3, permissions: ['alerts.view'] },
+    { label: 'File integrity', to: '/fim', icon: FileDiff, permissions: ['alerts.view'] },
   ],
   [
-    { label: 'Agents', to: '/agents', icon: MonitorSmartphone, permission: 'agents.view' },
-    { label: 'Users', to: '/users', icon: Users, permission: 'users.manage' },
-    { label: 'Audit Log', to: '/audit', icon: ScrollText, permission: 'audit.view' },
+    { label: 'Agents', to: '/agents', icon: MonitorSmartphone, permissions: ['agents.view'] },
+    { label: 'Users', to: '/users', icon: Users, permissions: ['users.manage'] },
+    { label: 'Audit Log', to: '/audit', icon: ScrollText, permissions: ['audit.view'] },
   ],
 ];
 
@@ -67,9 +75,9 @@ const RailLink: React.FC<{ label: string; to: string; icon: LucideIcon }> = ({
 
 export const SideNav: React.FC = () => {
   const user = useAuthStore((s) => s.user);
-  const groups = GROUPS.map((group) => group.filter((item) => can(user, item.permission))).filter(
-    (group) => group.length > 0,
-  );
+  const groups = GROUPS.map((group) =>
+    group.filter((item) => item.permissions.every((p) => can(user, p))),
+  ).filter((group) => group.length > 0);
 
   return (
     <aside className="sticky top-0 z-50 flex h-screen w-12 shrink-0 sm:w-16 flex-col border-r border-line-strong/60 bg-raised">

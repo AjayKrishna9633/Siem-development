@@ -23,7 +23,17 @@ it('links to the MITRE matrix for people who may see alerts', () => {
   expect(screen.getByRole('link', { name: 'MITRE ATT&CK' })).toHaveAttribute('href', '/mitre');
 });
 
-it('hides it from everyone else', () => {
+it('links to the dashboard only for people who may see both agents and alerts', () => {
+  renderAs(['agents.view', 'alerts.view']);
+  expect(screen.getByRole('link', { name: 'Dashboard' })).toHaveAttribute('href', '/dashboard');
+});
+
+it.each<Permission>(['agents.view', 'alerts.view'])('hides it with only %s', (permission) => {
+  renderAs([permission]);
+  expect(screen.queryByRole('link', { name: 'Dashboard' })).not.toBeInTheDocument();
+});
+
+it('hides the MITRE matrix from everyone else', () => {
   renderAs(['agents.view']);
   expect(screen.queryByRole('link', { name: 'MITRE ATT&CK' })).not.toBeInTheDocument();
 });
