@@ -1,7 +1,8 @@
-import type {
-  IAgentManager,
-  IAgentQuery,
-  IRegisteredAgent,
+import {
+  AGENT_LIST_LIMIT,
+  type IAgentManager,
+  type IAgentQuery,
+  type IRegisteredAgent,
 } from '../../../application/interfaces/services/agent-manager.interface.ts';
 import type { IAgent } from '../../../domain/types/agent.types.ts';
 import { AgentStatus } from '../../../domain/enums/AgentStatus.ts';
@@ -107,7 +108,7 @@ export class WazuhAgentManager implements IAgentManager {
       select: AGENT_FIELDS,
       sort: '-dateAdd',
       q: `id!=${MANAGER_AGENT_ID}`,
-      limit: String(query.limit ?? 500),
+      limit: String(query.limit ?? AGENT_LIST_LIMIT),
     };
     if (query.name !== undefined) params.name = query.name;
     const res = await this._api.get<IWazuhList<IWazuhAgent>>('/agents', params);

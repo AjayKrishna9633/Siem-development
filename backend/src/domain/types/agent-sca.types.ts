@@ -22,6 +22,19 @@ export interface IScaPolicy {
   lastScanAt: string | null;
 }
 
+// One policy's result as SIEMple keeps it, for one scan.
+export interface IScaScore {
+  policyId: string;
+  policyName: string;
+  passed: number;
+  failed: number;
+  notApplicable: number;
+  total: number;
+  // Null when no check was applicable; 0 would look like a failed policy.
+  score: number | null;
+  lastScanAt: Date;
+}
+
 // The tags one framework gives a check. `framework` is Wazuh's key unchanged ("pci_dss_v4.0");
 // `label` is for display.
 export interface IScaCompliance {

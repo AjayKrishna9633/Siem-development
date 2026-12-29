@@ -1,3 +1,5 @@
+import { randomInt } from 'node:crypto';
+import { setTimeout as sleep } from 'node:timers/promises';
 import { container } from './container.ts';
 import TYPES from '../../domain/constants/types.ts';
 
@@ -154,6 +156,9 @@ import { FetchTelegramClient } from '../integrations/telegram/telegram-client.ts
 import { AlertNotifier } from '../services/alert-notifier.service.ts';
 import { DeliverAlertNotificationsUseCase } from '../../application/use-cases/alerts/deliver-alert-notifications.usecase.ts';
 import { AlertNotificationJob } from '../jobs/alert-notification.job.ts';
+import { ScaScoreSyncJob } from '../jobs/sca-score-sync.job.ts';
+import { SyncScaScoresUseCase } from '../../application/use-cases/agents/sync-sca-scores.usecase.ts';
+import type { IScaSyncPacing } from '../../application/types/use-case/agent-sca.types.ts';
 import { AlertNotificationCleanupJob } from '../jobs/alert-notification-cleanup.job.ts';
 import { PurgeAlertNotificationsUseCase } from '../../application/use-cases/alerts/purge-alert-notifications.usecase.ts';
 import type { IAlertNotificationRetentionConfig } from '../../application/types/use-case/alert-settings.types.ts';
@@ -165,6 +170,7 @@ import {
 import { GetAlertDeliveryStatusUseCase } from '../../application/use-cases/alert-settings/get-alert-delivery-status.usecase.ts';
 import { PostgresAlertChannelCheckRepository } from '../database/repositories/alert-channel-check.repository.ts';
 import { PostgresAlertChannelStateRepository } from '../database/repositories/alert-channel-state.repository.ts';
+import { PostgresScaScoreRepository } from '../database/repositories/sca-score.repository.ts';
 import { MonitorChannelHealthUseCase } from '../../application/use-cases/alert-settings/monitor-channel-health.usecase.ts';
 import { ChannelHealthMonitorJob } from '../jobs/channel-health-monitor.job.ts';
 import { ResendMissedAlertsUseCase } from '../../application/use-cases/alert-settings/resend-missed-alerts.usecase.ts';
@@ -473,6 +479,15 @@ container.bind(TYPES.FindTelegramChatsUseCase).to(FindTelegramChatsUseCase);
 container.bind(TYPES.CheckTelegramTokenUseCase).to(CheckTelegramTokenUseCase);
 container.bind(TYPES.ResendMissedAlertsUseCase).to(ResendMissedAlertsUseCase);
 container.bind(TYPES.AlertChannelStateRepository).to(PostgresAlertChannelStateRepository);
+container.bind(TYPES.ScaScoreRepository).to(PostgresScaScoreRepository);
+if (!container.isBound(TYPES.ScaSyncPacing)) {
+  container.bind<IScaSyncPacing>(TYPES.ScaSyncPacing).toConstantValue({
+    pause: (ms) => sleep(ms),
+    pickStart: (count) => randomInt(count),
+  });
+}
+container.bind(TYPES.SyncScaScoresUseCase).to(SyncScaScoresUseCase);
+container.bind(TYPES.ScaScoreSyncJob).to(ScaScoreSyncJob).inSingletonScope();
 container.bind(TYPES.MonitorChannelHealthUseCase).to(MonitorChannelHealthUseCase);
 container.bind(TYPES.ChannelHealthMonitorJob).to(ChannelHealthMonitorJob).inSingletonScope();
 container.bind(TYPES.AlertChannelCheckRepository).to(PostgresAlertChannelCheckRepository);
@@ -559,6 +574,7 @@ export const alertNotificationCleanupJob = container.get<AlertNotificationCleanu
 export const channelHealthMonitorJob = container.get<ChannelHealthMonitorJob>(
   TYPES.ChannelHealthMonitorJob,
 );
+export const scaScoreSyncJob = container.get<ScaScoreSyncJob>(TYPES.ScaScoreSyncJob);
 export const eventPartitionJob = container.get<EventPartitionJob>(TYPES.EventPartitionJob);
 export const collectionBaselineJob = container.get<CollectionBaselineJob>(
   TYPES.CollectionBaselineJob,

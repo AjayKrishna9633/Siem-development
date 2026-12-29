@@ -13,6 +13,7 @@ import {
   channelHealthMonitorJob,
   eventPartitionJob,
   collectionBaselineJob,
+  scaScoreSyncJob,
   redisClient,
 } from './infrastructure/di/index.ts';
 import { logger } from './infrastructure/logging/logger.ts';
@@ -63,6 +64,8 @@ const server = app.listen(env.PORT, (err?: Error) => {
   eventPartitionJob.start();
   // Keeps SIEMple's agent baseline (log collection and file watching) in the 'default' agent group's agent.conf.
   collectionBaselineJob.start();
+  // Saves each agent's SCA results, so the dashboard needn't ask Wazuh about every agent.
+  scaScoreSyncJob.start();
 });
 
 let shuttingDown = false;
@@ -86,6 +89,7 @@ const shutdown = async (signal: NodeJS.Signals) => {
   channelHealthMonitorJob.stop();
   eventPartitionJob.stop();
   collectionBaselineJob.stop();
+  scaScoreSyncJob.stop();
   try {
     await new Promise<void>((resolve, reject) => {
       server.close((err) => (err ? reject(err) : resolve()));

@@ -16,6 +16,7 @@ import { AlertSettingsModel } from './models/alert-settings.model.ts';
 import { AlertNotificationModel } from './models/alert-notification.model.ts';
 import { AlertChannelCheckModel } from './models/alert-channel-check.model.ts';
 import { AlertChannelStateModel } from './models/alert-channel-state.model.ts';
+import { ScaScoreModel } from './models/sca-score.model.ts';
 import { Baseline1793404800000 } from './migrations/1793404800000-Baseline.ts';
 import { RemoveTenancy1793491200000 } from './migrations/1793491200000-RemoveTenancy.ts';
 import { CreateAuditLogs1793577600000 } from './migrations/1793577600000-CreateAuditLogs.ts';
@@ -45,6 +46,7 @@ import { CreateAlertChannelState1795563600000 } from './migrations/1795563600000
 import { AddAlertDigestSettings1795650000000 } from './migrations/1795650000000-AddAlertDigestSettings.ts';
 import { PrepareRuleAlerts1795736400000 } from './migrations/1795736400000-PrepareRuleAlerts.ts';
 import { CreateDetectionRules1795822800000 } from './migrations/1795822800000-CreateDetectionRules.ts';
+import { CreateScaScores1795909200000 } from './migrations/1795909200000-CreateScaScores.ts';
 
 export const AppDataSource = new DataSource({
   type: 'postgres',
@@ -68,6 +70,7 @@ export const AppDataSource = new DataSource({
     AlertChannelCheckModel,
     AlertChannelStateModel,
     DetectionRuleModel,
+    ScaScoreModel,
   ],
   migrations: [
     Baseline1793404800000,
@@ -99,5 +102,6 @@ export const AppDataSource = new DataSource({
     AddAlertDigestSettings1795650000000,
     PrepareRuleAlerts1795736400000,
     CreateDetectionRules1795822800000,
+    CreateScaScores1795909200000,
   ],
 });
