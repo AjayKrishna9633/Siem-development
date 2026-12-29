@@ -212,6 +212,8 @@ import {
   ListAgentScaChecksUseCase,
   ListAgentScaPoliciesUseCase,
 } from '../../application/use-cases/agents/agent-sca.usecases.ts';
+import { GetAgentOverviewUseCase } from '../../application/use-cases/agents/get-agent-overview.usecase.ts';
+import { AgentOverviewController } from '../../presentation/controllers/agent-overview.controller.ts';
 import { AgentScaController } from '../../presentation/controllers/agent-sca.controller.ts';
 import { TypeOrmFimSettingsRepository } from '../database/repositories/fim-settings.repository.ts';
 import { GetFimSettingsUseCase } from '../../application/use-cases/fim-settings/get-fim-settings.usecase.ts';
@@ -522,6 +524,8 @@ container.bind(TYPES.AgentFimController).to(AgentFimController);
 container.bind(TYPES.ListAgentScaPoliciesUseCase).to(ListAgentScaPoliciesUseCase);
 container.bind(TYPES.ListAgentScaChecksUseCase).to(ListAgentScaChecksUseCase);
 container.bind(TYPES.AgentScaController).to(AgentScaController);
+container.bind(TYPES.GetAgentOverviewUseCase).to(GetAgentOverviewUseCase);
+container.bind(TYPES.AgentOverviewController).to(AgentOverviewController);
 container.bind(TYPES.GetFimSettingsUseCase).to(GetFimSettingsUseCase);
 container.bind(TYPES.UpdateFimSettingsUseCase).to(UpdateFimSettingsUseCase);
 container.bind(TYPES.FimSettingsController).to(FimSettingsController);
@@ -549,6 +553,9 @@ export const eventsController = container.get<EventsController>(TYPES.EventsCont
 export const fimController = container.get<FimController>(TYPES.FimController);
 export const agentFimController = container.get<AgentFimController>(TYPES.AgentFimController);
 export const agentScaController = container.get<AgentScaController>(TYPES.AgentScaController);
+export const agentOverviewController = container.get<AgentOverviewController>(
+  TYPES.AgentOverviewController,
+);
 export const fimSettingsController = container.get<FimSettingsController>(
   TYPES.FimSettingsController,
 );
@@ -615,6 +622,7 @@ export const di = {
   fimController,
   agentFimController,
   agentScaController,
+  agentOverviewController,
   fimSettingsController,
   alertsController,
   detectionRulesController,

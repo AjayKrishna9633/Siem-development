@@ -26,6 +26,7 @@ export enum SuccessMessage {
   AUDIT_LOGS_FETCHED = 'Audit log retrieved successfully',
   AUDIT_LOG_FETCHED = 'Audit log entry retrieved successfully',
   AGENTS_FETCHED = 'Agents retrieved successfully',
+  AGENT_OVERVIEW_FETCHED = 'Agent overview retrieved successfully',
   AGENT_GROUPS_FETCHED = 'Agent groups retrieved successfully',
   SERVER_ADDRESS_CHECKED = 'Server address checked successfully',
   AGENT_FETCHED = 'Agent retrieved successfully',

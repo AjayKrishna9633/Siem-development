@@ -71,6 +71,7 @@ export enum ErrorMessage {
   INVENTORY_SECTION_INVALID = 'Choose hardware, os, network, packages, ports, processes or hotfixes',
   INVENTORY_SEARCH_INVALID = 'Search may use letters, digits, spaces and . _ - : / \\ + , ( ) @ ~ # \' " < > = [ ] (up to 100 characters)',
   INVENTORY_SEARCH_LEADING_HYPHEN = "Search can't start with a hyphen: Wazuh would show everything that doesn't match",
+  TOO_MANY_AGENT_OVERVIEW_REQUESTS = 'Too many agent overview requests. Wait a minute and try again',
   TOO_MANY_INVENTORY_REQUESTS = 'Too many inventory requests. Wait a minute and try again',
   AGENT_NOT_ACTIVE = "The agent isn't connected, so it can't scan now. It scans when it reconnects",
   TOO_MANY_FIM_SCANS = 'Too many scan requests. Wait a minute and try again',
