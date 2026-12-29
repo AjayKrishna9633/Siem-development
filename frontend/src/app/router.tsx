@@ -10,6 +10,7 @@ import {
   ForgotPassword,
   ResetPassword,
 } from '@/features/auth';
+import { DashboardPage } from '@/features/dashboard';
 import { AuditLogsPage } from '@/features/audit';
 import { AddAgentPage, AgentDetailPage, AgentsPage } from '@/features/agents';
 import { EventsPage } from '@/features/events';
@@ -52,6 +53,16 @@ export const AppRoutes: React.FC = () => (
         </ProtectedRoute>
       }
     >
+      <Route
+        path="/dashboard"
+        element={
+          <ProtectedRoute permission="agents.view">
+            <ProtectedRoute permission="alerts.view">
+              <DashboardPage />
+            </ProtectedRoute>
+          </ProtectedRoute>
+        }
+      />
       <Route path="/profile" element={<Profile />} />
       <Route
         path="/users"

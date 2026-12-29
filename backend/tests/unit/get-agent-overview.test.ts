@@ -20,7 +20,7 @@ vi.mock('../../src/domain/policies/permissions.policy.ts', () => ({ hasPermissio
 
 const NOW = new Date('2026-12-29T18:00:00Z');
 const actor = { userId: 'u', role: UserRole.T1_ANALYST };
-const { LOW, HIGH, CRITICAL } = AlertSeverity;
+const { LOW, MEDIUM, HIGH, CRITICAL } = AlertSeverity;
 
 const score = (agentId: string, policyId: string, value: number | null): ICurrentScaScore => ({
   agentId,
@@ -172,6 +172,44 @@ describe('GetAgentOverviewUseCase', () => {
       'a-quiet',
       'b-quiet',
       'many-low',
+    ]);
+  });
+
+  it('then orders by medium alerts, and by the lowest score, those without one last', async () => {
+    manager.agents = [
+      'a-none',
+      'b-good',
+      'c-bad',
+      'd-zero',
+      'e-medium',
+      'f-more-medium',
+      'z-offline',
+    ].map((name, i) =>
+      makeAgent({
+        wazuhId: `00${i + 1}`,
+        name,
+        status: name === 'z-offline' ? AgentStatus.DISCONNECTED : AgentStatus.ACTIVE,
+      }),
+    );
+    countOpenByAgent.mockResolvedValue([
+      { agentId: '005', severity: MEDIUM, count: 1 },
+      { agentId: '006', severity: MEDIUM, count: 22 },
+    ]);
+    findCurrent.mockResolvedValue([
+      score('002', 'cis', 90),
+      score('003', 'cis', 95),
+      score('003', 'other', 28),
+      score('004', 'cis', 0),
+      score('005', 'cis', 100),
+    ]);
+    expect((await run()).agents.map((a) => a.name)).toEqual([
+      'z-offline',
+      'f-more-medium',
+      'e-medium',
+      'd-zero',
+      'c-bad',
+      'b-good',
+      'a-none',
     ]);
   });
 
