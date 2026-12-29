@@ -124,6 +124,7 @@ import {
   SetDetectionRuleEnabledUseCase,
   UpdateDetectionRuleUseCase,
 } from '../../application/use-cases/detection-rules/detection-rule-changes.usecases.ts';
+import { GetRuleCoverageUseCase } from '../../application/use-cases/detection-rules/get-rule-coverage.usecase.ts';
 import { DetectionRulesController } from '../../presentation/controllers/detection-rules.controller.ts';
 import { DetectionRulesJob } from '../jobs/detection-rules.job.ts';
 import { PostgresRuleEvaluationRepository } from '../database/repositories/rule-evaluation.repository.ts';
@@ -192,6 +193,8 @@ import type { IAgentSca } from '../../application/interfaces/services/agent-sca.
 import type { IScaPolicy } from '../../domain/types/agent-sca.types.ts';
 import { WazuhAgentSca } from '../integrations/wazuh/wazuh-agent-sca.ts';
 import { CachedAgentSca } from '../integrations/wazuh/cached-agent-sca.ts';
+import { WazuhRuleset } from '../integrations/wazuh/wazuh-ruleset.ts';
+import { CachedWazuhRuleset } from '../integrations/wazuh/cached-wazuh-ruleset.ts';
 import {
   GetAgentFimCapabilitiesUseCase,
   GetAgentFimScanUseCase,
@@ -363,6 +366,16 @@ if (!container.isBound(TYPES.AgentSca)) {
   const cachedSca: IAgentSca = new CachedAgentSca(sca, cache);
   container.bind(TYPES.AgentSca).toConstantValue(cachedSca);
 }
+if (!container.isBound(TYPES.WazuhRuleset)) {
+  container
+    .bind(TYPES.WazuhRuleset)
+    .toConstantValue(
+      new CachedWazuhRuleset(
+        new WazuhRuleset(wazuhApiClient()),
+        container.get<ICacheService>(TYPES.CacheService),
+      ),
+    );
+}
 if (!container.isBound(TYPES.AgentEnrollmentConfig)) {
   container.bind<IAgentEnrollmentConfig>(TYPES.AgentEnrollmentConfig).toConstantValue({
     publicAddress: env.WAZUH_PUBLIC_ADDRESS,
@@ -413,6 +426,7 @@ container.bind(TYPES.RuleEvaluationRepository).to(PostgresRuleEvaluationReposito
 container.bind(TYPES.ProcessDetectionRulesUseCase).to(ProcessDetectionRulesUseCase);
 container.bind(TYPES.DetectionRuleRepository).to(TypeOrmDetectionRuleRepository);
 container.bind(TYPES.ListDetectionRulesUseCase).to(ListDetectionRulesUseCase);
+container.bind(TYPES.GetRuleCoverageUseCase).to(GetRuleCoverageUseCase);
 container.bind(TYPES.GetDetectionRuleUseCase).to(GetDetectionRuleUseCase);
 container.bind(TYPES.CreateDetectionRuleUseCase).to(CreateDetectionRuleUseCase);
 container.bind(TYPES.UpdateDetectionRuleUseCase).to(UpdateDetectionRuleUseCase);

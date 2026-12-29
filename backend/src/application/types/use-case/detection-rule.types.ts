@@ -100,3 +100,20 @@ export interface ICreateRuleInput {
 export interface IUpdateRuleInput extends IRuleVersionInput {
   definition: IRuleDefinition;
 }
+
+export interface ITechniqueCoverage {
+  // A main technique, under the id in use now. Rules for its sub-techniques count too.
+  id: string;
+  // SIEMple's own rules, on or off.
+  rules: { id: string; name: string; enabled: boolean }[];
+  // How many of Wazuh's rules reach the alert level, and how many are only recorded as events.
+  // Null when Wazuh didn't answer.
+  wazuh: { alerting: number; eventsOnly: number } | null;
+}
+
+export interface IRuleCoverage {
+  // From Settings → Alerts: Wazuh rules at or above it raise alerts.
+  alertLevel: number;
+  wazuhAvailable: boolean;
+  techniques: ITechniqueCoverage[];
+}

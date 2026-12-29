@@ -1,13 +1,17 @@
 import request from 'supertest';
 import type { Express } from 'express';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { IWazuhRuleset } from '../../src/application/interfaces/services/wazuh-ruleset.interface.ts';
 import type { IRuleEvaluationRepository } from '../../src/application/interfaces/repositories/rule-evaluation.repository.interface.ts';
+
+const { container } = await import('../../src/infrastructure/di/container.ts');
+const { default: TYPES } = await import('../../src/domain/constants/types.ts');
+const wazuhRules = vi.fn<IWazuhRuleset['listTechniqueRules']>();
+container.bind(TYPES.WazuhRuleset).toConstantValue({ listTechniqueRules: wazuhRules });
 
 const { default: app } = (await import('../../src/app.ts')) as { default: Express };
 const { closeDatabase, recreateDatabase } = await import('../helpers/database.ts');
 const { AppDataSource } = await import('../../src/infrastructure/database/data-source.ts');
-const { container } = await import('../../src/infrastructure/di/container.ts');
-const { default: TYPES } = await import('../../src/domain/constants/types.ts');
 const { RuleSource } = await import('../../src/domain/enums/DetectionRule.ts');
 const { addActiveUser, setupFirstAdmin } = await import('../helpers/users.ts');
 type ISignedInUser = Awaited<ReturnType<typeof setupFirstAdmin>>;
@@ -124,6 +128,26 @@ describe('detection rules API', () => {
         createdBy: null,
       });
       expect(JSON.stringify(rules)).not.toMatch(/cursor|last_?event|last_?audit/i);
+    });
+
+    it('tells anyone who sees alerts which techniques the rules look for', async () => {
+      await request(app).get('/api/rules/mitre').expect(401);
+      const { id } = await create();
+      wazuhRules.mockResolvedValueOnce([
+        { level: 10, mitreIds: ['T1110.001'] },
+        { level: 5, mitreIds: ['T1562.001'] },
+      ]);
+      const res = await request(app).get('/api/rules/mitre').set(as(t1)).expect(200);
+      expect(res.body.data).toMatchObject({ alertLevel: 10, wazuhAvailable: true });
+      const techniques = res.body.data.techniques as { id: string; rules: { name: string }[] }[];
+      expect(techniques.map((t) => t.id)).toEqual(['T1098', 'T1110', 'T1136', 'T1548', 'T1685']);
+      expect(techniques[1]?.rules).toHaveLength(3);
+      expect(techniques[1]).toMatchObject({ wazuh: { alerting: 1, eventsOnly: 0 } });
+      expect(techniques[3]).toEqual({
+        id: 'T1548',
+        rules: [{ id, name: 'Sudo to root', enabled: false }],
+        wazuh: { alerting: 0, eventsOnly: 0 },
+      });
     });
 
     it('needs a sign-in, and answers 404 and 400 for wrong ids', async () => {
