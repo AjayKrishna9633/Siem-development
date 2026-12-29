@@ -46,6 +46,8 @@ describe('mainTechniqueId', () => {
     ['T1562.001', 'T1685'],
     ['T1562.002', 'T1685'],
     ['T1562.099', 'T1685'], // not in MITRE's data, but its parent was replaced
+    ['T1004', 'T1547'], // replaced by T1547.004
+    ['T1004.099', 'T1547'],
     ['T9999', 'T9999'],
     ['T9999.001', 'T9999'],
     ['not.an.id', 'not.an.id'],
