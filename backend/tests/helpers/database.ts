@@ -18,6 +18,17 @@ export const recreateDatabase = async (): Promise<void> => {
   await AppDataSource.runMigrations({ transaction: 'each' });
 };
 
+// Undoes a migration and every later one, so a test keeps working when more are added.
+export const undoThrough = async (timestamp: number): Promise<void> => {
+  const [row] = await AppDataSource.query<{ n: number }[]>(
+    'SELECT count(*)::int AS n FROM migrations WHERE timestamp >= $1',
+    [timestamp],
+  );
+  for (let i = 0; i < (row?.n ?? 0); i += 1) {
+    await AppDataSource.undoLastMigration({ transaction: 'each' });
+  }
+};
+
 export const closeDatabase = async (): Promise<void> => {
   if (AppDataSource.isInitialized) await AppDataSource.destroy();
 };

@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { AppDataSource } from '../../src/infrastructure/database/data-source.ts';
-import { closeDatabase, recreateDatabase } from '../helpers/database.ts';
+import { closeDatabase, recreateDatabase, undoThrough } from '../helpers/database.ts';
 import { insertRule } from '../helpers/detection-rules.ts';
 
 const errorOf = async (run: () => Promise<unknown>): Promise<string> => {
@@ -12,7 +12,7 @@ const errorOf = async (run: () => Promise<unknown>): Promise<string> => {
   return '';
 };
 
-const undo = () => AppDataSource.undoLastMigration({ transaction: 'each' });
+const undo = () => undoThrough(1795822800000);
 const redo = () => AppDataSource.runMigrations({ transaction: 'each' });
 
 describe('detection rules table', () => {
