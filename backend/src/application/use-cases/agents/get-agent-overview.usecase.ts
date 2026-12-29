@@ -52,10 +52,15 @@ const scaByAgent = (scores: readonly ICurrentScaScore[]): Map<string, IAgentOver
 const isDisconnected = (row: IAgentOverviewRow): number =>
   row.status === AgentStatus.DISCONNECTED ? 1 : 0;
 
+// Scores end at 100, so an agent without one comes after those that have one.
+const scoreForOrder = (row: IAgentOverviewRow): number => row.sca?.score ?? 101;
+
 const byAttention = (a: IAgentOverviewRow, b: IAgentOverviewRow): number =>
   b.openAlerts.critical - a.openAlerts.critical ||
   b.openAlerts.high - a.openAlerts.high ||
   isDisconnected(b) - isDisconnected(a) ||
+  b.openAlerts.medium - a.openAlerts.medium ||
+  scoreForOrder(a) - scoreForOrder(b) ||
   a.name.localeCompare(b.name);
 
 // For the dashboard: every agent in one answer, for one call to Wazuh.
