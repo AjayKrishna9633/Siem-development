@@ -1,8 +1,12 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import type { ILogger } from '../../src/application/interfaces/services/logger.interface.ts';
+import { SyncScaScoresUseCase } from '../../src/application/use-cases/agents/sync-sca-scores.usecase.ts';
 import type { IScaScore } from '../../src/domain/types/agent-sca.types.ts';
 import { AppDataSource } from '../../src/infrastructure/database/data-source.ts';
 import { PostgresScaScoreRepository } from '../../src/infrastructure/database/repositories/sca-score.repository.ts';
 import { closeDatabase, recreateDatabase, undoThrough } from '../helpers/database.ts';
+import { FakeAgentManager, makeAgent } from '../helpers/fake-agent-manager.ts';
+import { FakeAgentSca, makeScaPolicy } from '../helpers/fake-agent-sca.ts';
 
 const SCAN_1 = new Date('2026-12-29T04:33:01Z');
 const SCAN_2 = new Date('2026-12-29T16:33:01Z');
@@ -103,6 +107,38 @@ describe('SCA scores', () => {
     const save = repository.save('006', [score(), score({ policyId: 'bad', ...over })], at(0));
     await expect(save).rejects.toThrow(`CHK_sca_scores_${check}`);
     expect(await rows()).toEqual([]);
+  });
+
+  it('keeps the history right across runs of the sync', async () => {
+    const manager = new FakeAgentManager();
+    manager.agents = [makeAgent({ wazuhId: '006' })];
+    const sca = new FakeAgentSca();
+    let now = at(0);
+    const logger = { child: () => logger } as unknown as ILogger;
+    const sync = new SyncScaScoresUseCase(
+      manager,
+      sca,
+      repository,
+      { now: () => now },
+      { pause: async () => {}, pickStart: () => 0 },
+      logger,
+    );
+    const run = async (minute: number, lastScanAt: Date) => {
+      now = at(minute);
+      // Listed twice: the table would refuse both in one statement.
+      const policy = makeScaPolicy('cis', { lastScanAt: lastScanAt.toISOString() });
+      sca.policies.set('006', [policy, policy]);
+      return sync.execute();
+    };
+
+    expect(await run(0, SCAN_1)).toMatchObject({ agents: 1, saved: 1 });
+    await run(15, SCAN_1);
+    expect(await rows()).toMatchObject([{ last_scan_at: SCAN_1, checked_at: at(15) }]);
+    await run(30, SCAN_2);
+    expect(await rows()).toMatchObject([
+      { last_scan_at: SCAN_1, checked_at: at(15) },
+      { last_scan_at: SCAN_2, checked_at: at(30) },
+    ]);
   });
 
   it('goes back and forward again', async () => {

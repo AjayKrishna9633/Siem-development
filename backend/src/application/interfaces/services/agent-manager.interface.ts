@@ -1,5 +1,8 @@
 import type { IAgent } from '../../../domain/types/agent.types.ts';
 
+// The most agents listAgents returns unless the query sets its own limit.
+export const AGENT_LIST_LIMIT = 500;
+
 export interface IAgentQuery {
   name?: string;
   // Newest first, registered at or after this moment.
