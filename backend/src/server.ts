@@ -14,6 +14,7 @@ import {
   eventPartitionJob,
   collectionBaselineJob,
   scaScoreSyncJob,
+  scaScoreCleanupJob,
   redisClient,
 } from './infrastructure/di/index.ts';
 import { logger } from './infrastructure/logging/logger.ts';
@@ -66,6 +67,8 @@ const server = app.listen(env.PORT, (err?: Error) => {
   collectionBaselineJob.start();
   // Saves each agent's SCA results, so the dashboard needn't ask Wazuh about every agent.
   scaScoreSyncJob.start();
+  // Removes SCA scores not seen in Wazuh for SCA_SCORE_RETENTION_DAYS.
+  scaScoreCleanupJob.start();
 });
 
 let shuttingDown = false;
@@ -90,6 +93,7 @@ const shutdown = async (signal: NodeJS.Signals) => {
   eventPartitionJob.stop();
   collectionBaselineJob.stop();
   scaScoreSyncJob.stop();
+  scaScoreCleanupJob.stop();
   try {
     await new Promise<void>((resolve, reject) => {
       server.close((err) => (err ? reject(err) : resolve()));

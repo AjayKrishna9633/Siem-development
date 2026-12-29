@@ -77,6 +77,7 @@ describe('agent overview queries', () => {
 
   describe('current SCA scores', () => {
     const repository = new PostgresScaScoreRepository(AppDataSource);
+    const WEEK_AGO = new Date('2026-12-22T17:00:00Z');
     const score = (policyId: string, over: Partial<IScaScore> = {}): IScaScore => ({
       policyId,
       policyName: `Policy ${policyId}`,
@@ -89,15 +90,19 @@ describe('agent overview queries', () => {
       ...over,
     });
     const current = async (since: Date) =>
-      (await repository.findCurrent(since)).map((s) => [s.agentId, s.policyId, s.lastScanAt]);
+      (await repository.findCurrent(since, WEEK_AGO)).map((s) => [
+        s.agentId,
+        s.policyId,
+        s.lastScanAt,
+      ]);
 
     beforeEach(() => AppDataSource.query('DELETE FROM sca_scores'));
 
     it('gives every field of a score', async () => {
       const saved = score('cis', { passed: 0, failed: 0, notApplicable: 2, score: null });
       await repository.save('001', [saved], at(17));
-      expect(await repository.findCurrent(at(15))).toEqual([
-        { ...saved, agentId: '001', checkedAt: at(17) },
+      expect(await repository.findCurrent(at(15), WEEK_AGO)).toEqual([
+        { ...saved, agentId: '001', checkedAt: at(17), scoreWeekAgo: null },
       ]);
     });
 
@@ -117,6 +122,29 @@ describe('agent overview queries', () => {
       await repository.save('001', [score('cis')], at(14, 59));
       await repository.save('002', [score('cis')], at(15));
       expect(await current(at(15))).toEqual([['002', 'cis', at(4)]]);
+    });
+
+    it("adds the same policy's score of its last scan at least a week ago", async () => {
+      const minutes = (n: number) => new Date(WEEK_AGO.getTime() + n * 60_000);
+      const old = (policyId: string, value: number | null, lastScanAt: Date) =>
+        repository.save('001', [score(policyId, { score: value, lastScanAt })], lastScanAt);
+      await old('cis', 90, minutes(-60));
+      await old('cis', 70, minutes(0));
+      // No score: the scan before it counts.
+      await old('gap', 40, minutes(-60));
+      await old('gap', null, minutes(-30));
+      // Within the week.
+      await old('new', 20, minutes(1));
+      await repository.save('002', [score('cis', { score: 1, lastScanAt: minutes(-1) })], at(16));
+      await repository.save('001', [score('cis'), score('gap'), score('new')], at(17));
+      const rows = await repository.findCurrent(at(15), WEEK_AGO);
+      expect(rows.map((r) => [r.agentId, r.policyId, r.score, r.scoreWeekAgo])).toEqual([
+        ['001', 'cis', 50, 70],
+        ['001', 'gap', 50, 40],
+        ['001', 'new', 50, null],
+        // Its last scan is older than a week, so nothing changed since.
+        ['002', 'cis', 1, 1],
+      ]);
     });
   });
 });

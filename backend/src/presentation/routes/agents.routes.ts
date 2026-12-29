@@ -79,6 +79,7 @@ export function agentsRoutes(
   // write route.
   router.get('/:id/sca', canView, inventoryLimiter, sca.policies);
   router.get('/:id/sca/:policyId/checks', canView, inventoryLimiter, sca.checks);
+  router.get('/:id/sca/:policyId/history', canView, inventoryLimiter, sca.history);
 
   return router;
 }

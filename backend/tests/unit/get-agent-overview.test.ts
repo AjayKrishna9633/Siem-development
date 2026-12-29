@@ -33,13 +33,14 @@ const score = (agentId: string, policyId: string, value: number | null): ICurren
   score: value,
   lastScanAt: new Date('2026-12-29T04:00:00Z'),
   checkedAt: new Date('2026-12-29T17:50:00Z'),
+  scoreWeekAgo: null,
 });
 
 describe('GetAgentOverviewUseCase', () => {
   const manager = new FakeAgentManager();
   const countOpenByAgent = vi.fn<() => Promise<IAgentAlertCount[]>>();
   const countByAgent = vi.fn<ISecurityEventRepository['countByAgent']>();
-  const findCurrent = vi.fn<(since: Date) => Promise<ICurrentScaScore[]>>();
+  const findCurrent = vi.fn<(since: Date, weekAgo: Date) => Promise<ICurrentScaScore[]>>();
   const stored = new Map<string, string>();
   const set = vi.fn(async (key: string, value: unknown, _ttl: number) => {
     stored.set(key, JSON.stringify(value));
@@ -54,7 +55,7 @@ describe('GetAgentOverviewUseCase', () => {
       manager,
       { countOpenByAgent } as unknown as IAlertRepository,
       { countByAgent } as unknown as ISecurityEventRepository,
-      { save: vi.fn(), findCurrent },
+      { save: vi.fn(), findCurrent, findHistory: vi.fn(), deleteCheckedBefore: vi.fn() },
       cache,
       { now: () => NOW },
     ).execute({ actor });
@@ -104,6 +105,7 @@ describe('GetAgentOverviewUseCase', () => {
             total: 2,
             score: 49,
             lastScanAt: new Date('2026-12-29T04:00:00Z'),
+            scoreWeekAgo: null,
           },
         ],
       },
@@ -146,7 +148,10 @@ describe('GetAgentOverviewUseCase', () => {
 
   it('asks for scores checked in the last 2 hours and events of the last 24', async () => {
     await run();
-    expect(findCurrent).toHaveBeenCalledWith(new Date('2026-12-29T16:00:00Z'));
+    expect(findCurrent).toHaveBeenCalledWith(
+      new Date('2026-12-29T16:00:00Z'),
+      new Date('2026-12-22T18:00:00Z'),
+    );
     expect(countByAgent).toHaveBeenCalledWith(new Date('2026-12-28T18:00:00Z'));
   });
 

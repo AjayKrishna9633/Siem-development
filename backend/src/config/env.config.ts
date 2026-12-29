@@ -115,6 +115,11 @@ const envSchema = z.object({
     (v) => (v === '' ? undefined : v),
     z.coerce.number().int().min(1).max(3650).default(90),
   ),
+  // Days of SCA scores to keep. Older ones are removed once a day.
+  SCA_SCORE_RETENTION_DAYS: z.preprocess(
+    (v) => (v === '' ? undefined : v),
+    z.coerce.number().int().min(30).max(3650).default(365),
+  ),
 });
 
 const parsed = envSchema.safeParse(process.env);
