@@ -66,10 +66,11 @@ export const AlertFilters: React.FC<IAlertFiltersProps> = ({
         <FilterSelect
           label="Status"
           allLabel="Open"
-          value={filters.status === 'open' ? 'all' : filters.status}
+          allValue="open"
+          value={filters.status}
           options={STATUS_FILTER_OPTIONS}
           className="w-44"
-          onChange={(v) => onChange({ status: v === 'all' ? 'open' : (v as AlertStatusFilter) })}
+          onChange={(status: AlertStatusFilter) => onChange({ status })}
         />
         <FilterSelect
           label="Severity"

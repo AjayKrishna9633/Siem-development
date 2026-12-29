@@ -126,6 +126,23 @@ const renderPage = (url = '/alerts') =>
   );
 
 describe('AlertsPage', () => {
+  it('can show alerts of every status', async () => {
+    signInAs(T1);
+    const api = mockApi();
+    renderPage();
+    const status = await screen.findByLabelText('Status:');
+    await userEvent.selectOptions(status, 'All statuses');
+    await waitFor(() =>
+      expect(api.lists.at(-1)?.get('status')).toBe(
+        'new,acknowledged,investigating,resolved,false_positive',
+      ),
+    );
+    expect(screen.getByRole('option', { name: 'All statuses', selected: true })).toBeVisible();
+
+    await userEvent.selectOptions(status, 'Open');
+    await waitFor(() => expect(api.lists.at(-1)?.has('status')).toBe(false));
+  });
+
   it('opens on one MITRE technique, and shows all again when it is removed', async () => {
     signInAs(T1);
     const api = mockApi();

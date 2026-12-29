@@ -81,7 +81,9 @@ interface IFilterSelectProps<T extends string> {
   label: string;
   value: 'all' | T;
   allLabel: string;
-  options: { value: T; label: string }[];
+  // The first option's value, when "all" is one of the options.
+  allValue?: 'all' | T;
+  options: { value: 'all' | T; label: string }[];
   onChange: (value: 'all' | T) => void;
   className?: string;
 }
@@ -90,6 +92,7 @@ export const FilterSelect = <T extends string>({
   label,
   value,
   allLabel,
+  allValue = 'all',
   options,
   onChange,
   className = 'w-36',
@@ -101,7 +104,7 @@ export const FilterSelect = <T extends string>({
       onChange={(e) => onChange(e.target.value as 'all' | T)}
       className={cn(className, '[&_select]:h-8 [&_select]:text-xs')}
     >
-      <option value="all">{allLabel}</option>
+      <option value={allValue}>{allLabel}</option>
       {options.map((o) => (
         <option key={o.value} value={o.value}>
           {o.label}
