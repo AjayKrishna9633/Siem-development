@@ -45,11 +45,11 @@ This branch covers **who can sign in and what they can do**:
 
 The three roles:
 
-| Role (code value) | Shown as       | What they do                                                         | Lands on   |
-| ----------------- | -------------- | -------------------------------------------------------------------- | ---------- |
-| `t1_analyst`      | Tier 1 Analyst | Watch the alert queue: view, triage, close false positives, escalate | `/profile` |
-| `t2_analyst`      | Tier 2 Analyst | Tier 1, plus work escalated alerts and edit detection rules          | `/profile` |
-| `admin`           | Administrator  | Everything, including users, settings and the audit log              | `/users`   |
+| Role (code value) | Shown as       | What they do                                                         | Lands on     |
+| ----------------- | -------------- | -------------------------------------------------------------------- | ------------ |
+| `t1_analyst`      | Tier 1 Analyst | Watch the alert queue: view, triage, close false positives, escalate | `/dashboard` |
+| `t2_analyst`      | Tier 2 Analyst | Tier 1, plus work escalated alerts and edit detection rules          | `/dashboard` |
+| `admin`           | Administrator  | Everything, including users, settings and the audit log              | `/dashboard` |
 
 Defined in [UserRole.ts](../backend/src/domain/enums/UserRole.ts); what each can do is in [permissions.policy.ts](../backend/src/domain/policies/permissions.policy.ts) (section 7).
 
@@ -175,6 +175,7 @@ components/common/        Shared pieces (LinkDeliveryDetails, ListToolbar, Local
                           SettingsTabs / settingsPages: the Settings home and its tabs
 components/users/         UserTable, InviteUserForm, invite/reset dialogs, role and status dialogs
 components/profile/       Change password / change email dialogs
+features/dashboard/       The Dashboard page: tiles, agent table, links into the other pages
 features/audit/           The audit log page: api, table, filters, detail drawer, URL filter state
 features/events/          The Events page and the agent Events tab: api, table, filters, drawer
 features/rules/           The Detection rules page: table, drawer, form, the rule as a sentence
@@ -683,8 +684,8 @@ User management ([UserManagement.tsx](../frontend/src/pages/settings/UserManagem
    - **When Wazuh fails:** an agent without an answer is counted and the run goes on; after three in a row it stops. Each run starts at a random agent, so three broken agents next to each other can't keep the same agents from ever being saved. An agent removed during the run is skipped. A database error ends the run and is logged.
    - **What is logged:** a summary only when something failed, was skipped (a policy without a valid id or scan time, or a removed agent) or the run stopped early, and a warning when the agent list is full.
 
-9. **Agent overview** (`GET /api/agents/overview`, `agents.view` and `alerts.view`, not audited; [get-agent-overview.usecase.ts](../backend/src/application/use-cases/agents/get-agent-overview.usecase.ts)): what the dashboard needs about all agents, for one call to Wazuh and three database queries. No page uses it yet.
-   - **Agents** come live from Wazuh, so without Wazuh the answer is 503, as for the Agents page. `status` counts them by status, and `listFull` says the list reached 500. Agents with critical alerts come first, then with high ones, then disconnected ones, then by name.
+9. **Agent overview** (`GET /api/agents/overview`, `agents.view` and `alerts.view`, not audited; [get-agent-overview.usecase.ts](../backend/src/application/use-cases/agents/get-agent-overview.usecase.ts)): what the dashboard needs about all agents, for one call to Wazuh and three database queries. The dashboard page is section 13.15.
+   - **Agents** come live from Wazuh, so without Wazuh the answer is 503, as for the Agents page. `status` counts them by status, and `listFull` says the list reached 500. Agents with critical alerts come first, then with high ones, then disconnected ones, then those with more medium alerts, then the lowest score (agents without one last), then by name.
    - **Open alerts** are the new, acknowledged and investigating ones by severity, per agent and in total. `otherOpenAlerts` counts those that belong to no listed agent: the manager's own (`000`), a removed agent's, and those of detection rules that group by address or user. The rows and `otherOpenAlerts` add up to the total, which matches the Alerts page.
    - **Events** are counted over the last 24 hours. It is the slowest query (130 to 430 ms for 2 million events, measured in memory), so its answer is cached for 60 seconds and shared by everyone.
    - **SCA** is the lowest score of the agent's current policies, with all of them listed. `sca` is null when SIEMple hasn't seen a result in the last 2 hours: long enough for a restart or a few failed runs of the job, and it drops agents that have no policies any more.
@@ -851,6 +852,18 @@ MITRE ATT&CK and ATT&CK are registered trademarks of The MITRE Corporation. The 
 - A main technique includes the rules of its sub-techniques, and replaced ids count under the id in use now.
 - Wazuh's API lists a rule changed with `overwrite="yes"` twice; only the site's version counts. Rules below level 3 are left out, because Wazuh doesn't record their matches unless `log_alert_level` is lowered.
 - The alert filters are hidden here, since rules don't depend on them. They come back with the alert views. The drawer has a **Rules** section in every view.
+
+### 13.15 Dashboard (Dashboard)
+
+`/dashboard`, the page everyone lands on after signing in ([DashboardPage.tsx](../frontend/src/features/dashboard/pages/DashboardPage.tsx)). It answers "which machine first?" from one request, `GET /api/agents/overview` (section 13.9, item 9), so it needs `agents.view` and `alerts.view`.
+
+- **Tiles:** active agents, and open alerts grouped as on the Alerts page. There is no single total: most open alerts are low, so one big number would alarm for nothing.
+- **Table:** every agent in the API's order. The configuration score is the lowest of its policies, in the colours of the Configuration assessment tab. A dash explains itself on hover and to screen readers.
+- **Links** open the matching alerts, events or score. Alert links ask for 90 days, because the counts have no time limit and the Alerts page shows 30 days by default. An open alert with no activity for over 90 days is counted but not listed there.
+- **Alerts on no listed agent** are counted in the tiles, and a line below the table says how many there are.
+- **Refresh:** every 60 seconds while the tab is visible, and at once when it is shown again ([useVisibleInterval.ts](../frontend/src/hooks/useVisibleInterval.ts)). A dashboard left open on screen therefore stays signed in past the 7 days a refresh token lasts.
+- **When Wazuh is down:** a failed refresh keeps the old numbers and says when they are from. A failed first load shows the error, **Try again** and a link to Alerts, which works without Wazuh.
+- **No charts, sorting or search yet:** the order is the point of the page.
 
 ---
 
@@ -1046,7 +1059,7 @@ Every link that can't be used, and every unknown route, gets the same `404 {"mes
 - **Setup redirect:** [api.ts](../frontend/src/services/api.ts) sends any `SETUP_REQUIRED` response to `/setup`, so an operator never needs to know the URL.
 - **State** ([authStore.ts](../frontend/src/features/auth/store/authStore.ts)): the user (with `permissions`), `isAuthenticated`, and a startup `restoreSession()` that trades the refresh cookie for an access token.
 - **Token refresh:** a 401 triggers one shared refresh call, then a retry.
-- **Permissions:** `can(user, permission)` and `homePathFor(user)` in [permissions.ts](../frontend/src/features/auth/utils/permissions.ts).
+- **Permissions:** `can(user, permission)` and `homePathFor(user)` in [permissions.ts](../frontend/src/features/auth/utils/permissions.ts). `/` opens the dashboard for users with `agents.view` and `alerts.view` (every role), otherwise Users or Profile.
 - **Links without email:** [LinkDeliveryDetails](../frontend/src/components/common/LinkDeliveryDetails.tsx) shows "emailed" or a copy box, for invites and reset links alike.
 - **Dialogs over drawers:** [dialogStack.ts](../frontend/src/components/ui/dialogStack.ts) keeps one list of what is open, shared by `Modal` and `Drawer`, so Escape closes only the top one. Closing a `Modal` returns the focus to what opened it.
 
