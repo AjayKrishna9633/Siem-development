@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/Button.tsx';
 import { Checkbox, Segmented } from '@/components/ui/Form.tsx';
 import { MonoLabel } from '@/components/ui/Panel.tsx';
 import { FilterSelect } from '@/components/common/ListToolbar.tsx';
+import type { IAgentOption } from '@/features/agents';
 import { MITRE_TECHNIQUES } from '@/features/mitre';
 import { cn } from '@/lib/cn.ts';
 import type { Severity } from '@/lib/severity.ts';
@@ -15,11 +16,6 @@ import {
   SEVERITY_FILTER_OPTIONS,
   STATUS_FILTER_OPTIONS,
 } from '../utils/filters.ts';
-
-export interface IAgentOption {
-  id: string;
-  label: string;
-}
 
 interface IAlertFiltersProps {
   filters: IAlertFilters;

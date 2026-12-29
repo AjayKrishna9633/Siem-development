@@ -1,16 +1,15 @@
-import React, { useCallback, useMemo } from 'react';
+import React, { useMemo } from 'react';
 import { useSearchParams } from 'react-router';
 import { Page, PageHeader } from '@/components/ui/PageHeader.tsx';
 import { Panel } from '@/components/ui/Panel.tsx';
 import { Button } from '@/components/ui/Button.tsx';
 import { CursorPager } from '@/components/common/CursorPager.tsx';
-import { useRemote } from '@/hooks/useRemote.ts';
-import { agentsService } from '@/features/agents';
+import { useAgentOptions } from '@/features/agents';
 import { DeliveryHealthBanner } from '@/features/alert-settings';
 import { can, useAuthStore } from '@/features/auth';
 import { isAlertId } from '../api/alertsApi.ts';
 import { AlertKpis } from '../components/AlertKpis.tsx';
-import { AlertFilters, type IAgentOption } from '../components/AlertFilters.tsx';
+import { AlertFilters } from '../components/AlertFilters.tsx';
 import { AlertsTable } from '../components/AlertsTable.tsx';
 import { AlertDetailDrawer } from '../components/AlertDetailDrawer.tsx';
 import { useAlert, useAlertList, useAlertSummary } from '../hooks/useAlerts.ts';
@@ -31,23 +30,8 @@ export const AlertsPage: React.FC = () => {
   const kpis = useAlertSummary();
   const opened = useAlert(alertId);
 
-  const fetchAgents = useCallback(() => agentsService.list(), []);
-  const { data: agentList } = useRemote(fetchAgents, 'Failed to load agents.');
-
-  // Agents from Wazuh, plus any seen in alerts (removed agents keep their alerts).
-  const agents = useMemo<IAgentOption[]>(() => {
-    const byId = new Map<string, string>();
-    agentList?.forEach((a) => byId.set(a.wazuhId, a.name));
-    list.alerts.forEach((a) => {
-      if (a.agent.id && !byId.has(a.agent.id)) byId.set(a.agent.id, a.agent.name ?? a.agent.id);
-    });
-    if (filters.agentId && !byId.has(filters.agentId)) {
-      byId.set(filters.agentId, `Agent ${filters.agentId}`);
-    }
-    return [...byId]
-      .map(([id, name]) => ({ id, label: `${name} (${id})` }))
-      .sort((a, b) => a.label.localeCompare(b.label));
-  }, [agentList, list.alerts, filters.agentId]);
+  const seenAgents = useMemo(() => list.alerts.map((alert) => alert.agent), [list.alerts]);
+  const agents = useAgentOptions(filters.agentId, seenAgents);
 
   const setFilters = (next: IAlertFilters, open: string | null = null) => {
     const params = filtersToParams(next);
