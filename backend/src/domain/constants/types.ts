@@ -69,6 +69,7 @@ const TYPES = {
   DetectionRulesController: Symbol.for('DetectionRulesController'),
   AlertRepository: Symbol.for('AlertRepository'),
   ListAlertsUseCase: Symbol.for('ListAlertsUseCase'),
+  CountAlertTechniquesUseCase: Symbol.for('CountAlertTechniquesUseCase'),
   GetAlertSummaryUseCase: Symbol.for('GetAlertSummaryUseCase'),
   GetAlertUseCase: Symbol.for('GetAlertUseCase'),
   ListAlertEventsUseCase: Symbol.for('ListAlertEventsUseCase'),

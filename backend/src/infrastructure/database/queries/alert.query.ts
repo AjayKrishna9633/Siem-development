@@ -85,6 +85,17 @@ export const buildAlertPageQuery = (
   };
 };
 
+export const buildAlertTechniquesQuery = (filter: IAlertFilter): IAlertSql => {
+  const { params, param } = bindParams();
+  return {
+    sql: `SELECT a.mitre_ids, a.severity, count(*)::int AS count
+            FROM alerts a
+           WHERE ${filterClauses(filter, param).join(' AND ')}
+           GROUP BY a.mitre_ids, a.severity`,
+    params,
+  };
+};
+
 // $1 the signed-in user.
 export const ALERT_SUMMARY_SQL = `
   SELECT severity, count(*)::int AS total,

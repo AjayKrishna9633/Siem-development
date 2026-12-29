@@ -26,6 +26,11 @@ export interface IListAlertsInput {
   cursor?: string;
 }
 
+export interface ICountAlertTechniquesInput {
+  actor: IActor;
+  query: IAlertFilterQuery;
+}
+
 export interface IAlertIdInput {
   actor: IActor;
   id: string;

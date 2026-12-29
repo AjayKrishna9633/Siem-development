@@ -35,22 +35,30 @@ const statusField = z.enum(
 const severityField = z.enum(AlertSeverity, 'severity is low, medium, high or critical');
 const versionField = z.number('version is required').int().min(0);
 
+const filterFields = {
+  status: listOf(statusField),
+  severity: listOf(severityField),
+  agentId: optional(z.string().regex(WAZUH_AGENT_ID, 'agentId is a Wazuh agent id, e.g. 001')),
+  assigneeId: optional(z.uuid('assigneeId is a user id')),
+  mine: flag,
+  unassigned: flag,
+  escalated: flag,
+  from: optional(dateField),
+  to: optional(dateField),
+};
+
+const hasOneOwner = (q: { mine?: boolean; unassigned?: boolean; assigneeId?: string }): boolean =>
+  [q.mine, q.unassigned, q.assigneeId !== undefined].filter(Boolean).length <= 1;
+const ownerProblem = { message: 'Use one of mine, unassigned or assigneeId', path: ['assigneeId'] };
+
 export const listAlertsQuerySchema = z
   .object({
+    ...filterFields,
     mitre: optional(
       z
         .string()
         .regex(MITRE_TECHNIQUE_ID, 'mitre is a MITRE technique id, e.g. T1110 or T1110.001'),
     ),
-    status: listOf(statusField),
-    severity: listOf(severityField),
-    agentId: optional(z.string().regex(WAZUH_AGENT_ID, 'agentId is a Wazuh agent id, e.g. 001')),
-    assigneeId: optional(z.uuid('assigneeId is a user id')),
-    mine: flag,
-    unassigned: flag,
-    escalated: flag,
-    from: optional(dateField),
-    to: optional(dateField),
     limit: z.coerce
       .number()
       .int()
@@ -59,10 +67,11 @@ export const listAlertsQuerySchema = z
       .default(ALERT_LIMITS.DEFAULT_PAGE_SIZE),
     cursor: optional(z.string().max(512)),
   })
-  .refine((q) => [q.mine, q.unassigned, q.assigneeId !== undefined].filter(Boolean).length <= 1, {
-    message: 'Use one of mine, unassigned or assigneeId',
-    path: ['assigneeId'],
-  });
+  .refine(hasOneOwner, ownerProblem);
+
+export const countAlertTechniquesQuerySchema = z
+  .object(filterFields)
+  .refine(hasOneOwner, ownerProblem);
 
 export const listAlertEventsQuerySchema = z.object({
   limit: z.coerce

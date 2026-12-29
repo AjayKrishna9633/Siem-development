@@ -131,6 +131,7 @@ import { ProcessDetectionRulesUseCase } from '../../application/use-cases/detect
 import { PostgresAlertCreationRepository } from '../database/repositories/alert-creation.repository.ts';
 import { TypeOrmAlertSettingsRepository } from '../database/repositories/alert-settings.repository.ts';
 import { ProcessAlertEventsUseCase } from '../../application/use-cases/alerts/process-alert-events.usecase.ts';
+import { CountAlertTechniquesUseCase } from '../../application/use-cases/alerts/count-alert-techniques.usecase.ts';
 import { PostgresAlertRepository } from '../database/repositories/alert.repository.ts';
 import {
   GetAlertHistoryUseCase,
@@ -421,6 +422,7 @@ container.bind(TYPES.DetectionRulesController).to(DetectionRulesController);
 container.bind(TYPES.DetectionRulesJob).to(DetectionRulesJob).inSingletonScope();
 container.bind(TYPES.AlertRepository).to(PostgresAlertRepository);
 container.bind(TYPES.ListAlertsUseCase).to(ListAlertsUseCase);
+container.bind(TYPES.CountAlertTechniquesUseCase).to(CountAlertTechniquesUseCase);
 container.bind(TYPES.GetAlertSummaryUseCase).to(GetAlertSummaryUseCase);
 container.bind(TYPES.GetAlertUseCase).to(GetAlertUseCase);
 container.bind(TYPES.ListAlertEventsUseCase).to(ListAlertEventsUseCase);

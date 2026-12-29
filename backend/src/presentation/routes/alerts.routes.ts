@@ -14,6 +14,7 @@ export function alertsRoutes(controller: AlertsController, authMiddleware: Reque
   router.use(authMiddleware, authorize(Permission.ALERTS_VIEW));
 
   router.get('/', reads, controller.list);
+  router.get('/mitre', reads, controller.techniques);
   router.get('/summary', reads, controller.summary);
   router.get('/assignees', triage, reads, controller.assignees);
   router.get('/:id', reads, controller.get);

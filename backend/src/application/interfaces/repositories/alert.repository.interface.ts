@@ -9,6 +9,7 @@ import type {
   IAlertNote,
   IAlertPatch,
   IAlertSummary,
+  IAlertTechniqueGroup,
   ILifecycleNotice,
 } from '../../types/use-case/alert.types.ts';
 
@@ -26,6 +27,7 @@ export interface IAlertNoteGuard {
 
 export interface IAlertRepository {
   findPage(filter: IAlertFilter, cursor: IAlertCursor | null, limit: number): Promise<IAlert[]>;
+  countByTechniques(filter: IAlertFilter): Promise<IAlertTechniqueGroup[]>;
   summary(userId: string): Promise<IAlertSummary>;
   findById(id: string): Promise<IAlert | null>;
   findNotes(alertId: string): Promise<IAlertNote[]>;

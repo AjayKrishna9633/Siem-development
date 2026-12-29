@@ -81,6 +81,27 @@ export interface IAlertSummary {
   assignedToMe: number;
 }
 
+// Alerts with the same technique ids, as stored, and severity.
+export interface IAlertTechniqueGroup {
+  mitreIds: string[];
+  severity: AlertSeverity;
+  count: number;
+}
+
+export interface IAlertTechniqueCount {
+  id: string;
+  count: number;
+  severities: Record<AlertSeverity, number>;
+  subTechniques: { id: string; count: number }[];
+}
+
+// An alert with two techniques counts in both, so the counts can add up to more than total.
+export interface IAlertTechniqueCounts {
+  total: number;
+  untagged: number;
+  techniques: IAlertTechniqueCount[];
+}
+
 export interface IAlertNote {
   id: string;
   authorId: string | null;

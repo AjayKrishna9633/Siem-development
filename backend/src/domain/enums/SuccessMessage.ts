@@ -54,6 +54,7 @@ export enum SuccessMessage {
   EMAIL_SETTINGS_DISABLED = 'Email turned off',
   EMAIL_TEST_FINISHED = 'Test email finished',
   ALERTS_FETCHED = 'Alerts retrieved successfully',
+  ALERT_TECHNIQUES_FETCHED = 'Alert counts by technique retrieved successfully',
   ALERT_SUMMARY_FETCHED = 'Alert summary retrieved successfully',
   ALERT_FETCHED = 'Alert retrieved successfully',
   ALERT_EVENTS_FETCHED = 'Alert events retrieved successfully',
