@@ -2,6 +2,7 @@ import React from 'react';
 import { Link, NavLink } from 'react-router';
 import {
   FileDiff,
+  Grid3x3,
   MonitorSmartphone,
   Radar,
   ScrollText,
@@ -27,6 +28,7 @@ interface INavItem {
 const GROUPS: INavItem[][] = [
   [
     { label: 'Detection rules', to: '/rules', icon: Radar, permission: 'alerts.view' },
+    { label: 'MITRE ATT&CK', to: '/mitre', icon: Grid3x3, permission: 'alerts.view' },
     { label: 'File integrity', to: '/fim', icon: FileDiff, permission: 'alerts.view' },
   ],
   [
