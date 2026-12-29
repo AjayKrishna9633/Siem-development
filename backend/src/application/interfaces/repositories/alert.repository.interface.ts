@@ -1,5 +1,6 @@
 import type { IAuditRecord } from './audit-log.repository.interface.ts';
 import type {
+  IAgentAlertCount,
   IAlert,
   IAlertCursor,
   IAlertEventCursor,
@@ -29,6 +30,7 @@ export interface IAlertRepository {
   findPage(filter: IAlertFilter, cursor: IAlertCursor | null, limit: number): Promise<IAlert[]>;
   countByTechniques(filter: IAlertFilter): Promise<IAlertTechniqueGroup[]>;
   summary(userId: string): Promise<IAlertSummary>;
+  countOpenByAgent(): Promise<IAgentAlertCount[]>;
   findById(id: string): Promise<IAlert | null>;
   findNotes(alertId: string): Promise<IAlertNote[]>;
   findEvents(

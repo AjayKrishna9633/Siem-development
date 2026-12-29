@@ -8,6 +8,7 @@ import type {
 } from '../../../application/interfaces/repositories/alert.repository.interface.ts';
 import type { IAuditRecord } from '../../../application/interfaces/repositories/audit-log.repository.interface.ts';
 import type {
+  IAgentAlertCount,
   IAlert,
   IAlertCursor,
   IAlertEventCursor,
@@ -33,6 +34,7 @@ import {
   ALERT_HISTORY_SQL,
   ALERT_SUMMARY_SQL,
   NOTE_COLUMNS,
+  OPEN_ALERTS_BY_AGENT_SQL,
   alertEventsSql,
   buildAlertPageQuery,
   buildAlertTechniquesQuery,
@@ -142,6 +144,14 @@ export class PostgresAlertRepository implements IAlertRepository {
       result.assignedToMe += row.mine;
     }
     return result;
+  }
+
+  async countOpenByAgent(): Promise<IAgentAlertCount[]> {
+    const rows =
+      await this._db.query<{ agent_id: string | null; severity: AlertSeverity; count: number }[]>(
+        OPEN_ALERTS_BY_AGENT_SQL,
+      );
+    return rows.map((r) => ({ agentId: r.agent_id, severity: r.severity, count: r.count }));
   }
 
   findById(id: string): Promise<IAlert | null> {
