@@ -1,7 +1,7 @@
 import { api, INLINE_ERRORS } from '@/services/api.ts';
 import type { IApiResponse } from '@/types/auth.ts';
 import { isUuid } from '@/utils/validation.ts';
-import type { IRule, IRuleDefinition } from '../types/rule.types.ts';
+import type { IRule, IRuleDefinition, IRulePreview } from '../types/rule.types.ts';
 
 const path = (id: string, rest = '') => {
   if (!isUuid(id)) throw new Error('Invalid rule ID.');
@@ -33,6 +33,11 @@ export const rulesService = {
 
   async create(rule: IRuleDefinition, enabled: boolean): Promise<IRule> {
     const res = await api.post<IApiResponse<IRule>>('/rules', { ...rule, enabled }, INLINE_ERRORS);
+    return res.data.data;
+  },
+
+  async preview(rule: IRuleDefinition): Promise<IRulePreview> {
+    const res = await api.post<IApiResponse<IRulePreview>>('/rules/preview', rule, INLINE_ERRORS);
     return res.data.data;
   },
 

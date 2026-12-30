@@ -24,6 +24,16 @@ export interface IRuleDefinition {
   mitreIds: string[];
 }
 
+// What a rule would have raised lately.
+export interface IRulePreview {
+  alertCount: number;
+  // When partial, only those that were checked.
+  eventCount: number;
+  partial: boolean;
+  period: { from: string; to: string };
+  samples: { groupKey: string; firstSeen: string; lastSeen: string; eventCount: number }[];
+}
+
 interface IRuleAuthor {
   id: string;
   name: string;

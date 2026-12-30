@@ -18,7 +18,8 @@ import {
   capitalize,
 } from '../constants/ruleFields.ts';
 import type { IRule, RuleGroupBy, RuleSource, RuleType } from '../types/rule.types.ts';
-import { AUDIT_SOURCE_REASON } from '../utils/access.ts';
+import { useRulePreview } from '../hooks/useRulePreview.ts';
+import { AUDIT_SOURCE_REASON, AUDIT_TEST_REASON } from '../utils/access.ts';
 import { fieldErrorsFrom, isArchivedError, isNameTaken, isStale } from '../utils/errors.ts';
 import {
   definitionOf,
@@ -37,6 +38,7 @@ import { ChipInput } from './ChipInput.tsx';
 import { ConditionRow } from './ConditionRow.tsx';
 import { LockedFields } from './LockedFields.tsx';
 import { RuleConflict } from './RuleConflict.tsx';
+import { RulePreview } from './RulePreview.tsx';
 import { TechniqueSuggestions } from './TechniqueSuggestions.tsx';
 
 const SEVERITIES: readonly Severity[] = ['low', 'medium', 'high', 'critical'];
@@ -70,10 +72,12 @@ export const RuleForm: React.FC<IRuleFormProps> = ({
   const techniqueList = useId();
   const [initial] = useState<IRuleDraft>(() => (rule ? draftOf(rule) : emptyDraft()));
   const [draft, setDraft] = useState(initial);
-  const [errors, setErrors] = useState<RuleErrors>({});
+  const [formErrors, setErrors] = useState<RuleErrors>({});
   const [message, setMessage] = useState<string | null>(null);
   const [newest, setNewest] = useState<IRule | null>(null);
   const [saving, setSaving] = useState(false);
+  const { state: preview, run: runPreview } = useRulePreview(draft);
+  const errors = preview?.status === 'failed' ? { ...formErrors, ...preview.fields } : formErrors;
 
   const isNew = rule === null;
   const isBuiltin = rule?.builtin ?? false;
@@ -117,15 +121,18 @@ export const RuleForm: React.FC<IRuleFormProps> = ({
     );
   };
 
+  // Marks what is missing. False when something is.
+  const isComplete = (): boolean => {
+    const missing = draftErrors(draft);
+    const complete = Object.keys(missing).length === 0;
+    setErrors(missing);
+    setMessage(complete ? null : 'Check the marked fields.');
+    return complete;
+  };
+
   const save = async (e: React.FormEvent) => {
     e.preventDefault();
-    const missing = draftErrors(draft);
-    setErrors(missing);
-    if (Object.keys(missing).length > 0) {
-      setMessage('Check the marked fields.');
-      return;
-    }
-    setMessage(null);
+    if (!isComplete()) return;
     setSaving(true);
     try {
       const definition = definitionOf(draft);
@@ -198,7 +205,7 @@ export const RuleForm: React.FC<IRuleFormProps> = ({
               value={draft.source}
               onChange={(e) => {
                 setDraft(withSource(draft, e.target.value as RuleSource));
-                setErrors(withoutErrors(errors, ['conditions', 'groupBy']));
+                setErrors(withoutErrors(formErrors, ['conditions', 'groupBy']));
               }}
             >
               {(Object.keys(SOURCE_LABELS) as RuleSource[]).map((source) => (
@@ -373,6 +380,17 @@ export const RuleForm: React.FC<IRuleFormProps> = ({
           </p>
         )}
       </section>
+
+      <RulePreview
+        source={draft.source}
+        groupBy={draft.groupBy}
+        state={preview}
+        blocked={draft.source === 'audit' && !mayUseAudit ? AUDIT_TEST_REASON : null}
+        disabled={saving}
+        onRun={() => {
+          if (isComplete()) void runPreview();
+        }}
+      />
 
       {message && (
         <p
