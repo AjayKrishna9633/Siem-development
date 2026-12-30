@@ -22,6 +22,15 @@ export interface IRuleHitRow {
   location: string;
 }
 
+export interface IPreviewPeriodRow {
+  since: string;
+  until: string;
+  covered_from: string;
+  // Event ids; null for audit rows, and when no event is that recent.
+  after: string | null;
+  up_to: string | null;
+}
+
 export interface IRuleOpenAlertRow {
   id: string;
   key: string;

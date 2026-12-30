@@ -71,6 +71,8 @@ const statusByCode: Record<AppErrorCode, number> = {
   [AppErrorCode.RULE_FIELDS_FIXED]: HttpStatusCode.CONFLICT,
   [AppErrorCode.RULE_ARCHIVED]: HttpStatusCode.CONFLICT,
   [AppErrorCode.RULE_LIMIT]: HttpStatusCode.CONFLICT,
+  // Not a 5xx: the server is fine, and the monitoring counts those as its errors.
+  [AppErrorCode.RULE_PREVIEW_TIMEOUT]: HttpStatusCode.UNPROCESSABLE_ENTITY,
 };
 
 const PG_INVALID_TEXT_REPRESENTATION = '22P02';

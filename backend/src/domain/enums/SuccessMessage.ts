@@ -77,6 +77,7 @@ export enum SuccessMessage {
   RULE_COVERAGE_FETCHED = 'Rule coverage by technique retrieved successfully',
   RULE_FETCHED = 'Detection rule retrieved successfully',
   RULE_CREATED = 'Detection rule created',
+  RULE_PREVIEWED = 'Detection rule tested, nothing saved',
   RULE_SAVED = 'Detection rule saved',
   RULE_ENABLED = 'Detection rule turned on',
   RULE_DISABLED = 'Detection rule turned off',

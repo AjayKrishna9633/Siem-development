@@ -13,7 +13,7 @@ export interface IRuleQuery {
   params: unknown[];
 }
 
-const utcText = (column: string) =>
+export const utcText = (column: string) =>
   `to_char(${column} AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')`;
 
 // What an event is grouped on; null or empty leaves it out. A loopback address means a different
@@ -38,6 +38,11 @@ const TABLES: Readonly<Record<RuleSource, { from: string; time: string; agent: s
     time: 'e.occurred_at',
     agent: `NULL AS agent_id, NULL AS agent_name, '' AS location`,
   },
+};
+
+export const RULE_TIME: Readonly<Record<RuleSource, string>> = {
+  [RuleSource.EVENTS]: TABLES[RuleSource.EVENTS].time,
+  [RuleSource.AUDIT]: TABLES[RuleSource.AUDIT].time,
 };
 
 const columns = (rule: IStoredRule): string => {

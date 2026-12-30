@@ -47,6 +47,11 @@ export const createRuleSchema = z
   .superRefine(checkRule)
   .transform(({ enabled, ...rule }) => ({ definition: rule, enabled }));
 
+export const previewRuleSchema = z
+  .strictObject(definition)
+  .superRefine(checkRule)
+  .transform((rule) => ({ definition: rule }));
+
 export const updateRuleSchema = z
   .strictObject({ ...definition, version: versionField })
   .superRefine(checkRule)

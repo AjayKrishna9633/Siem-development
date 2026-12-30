@@ -33,6 +33,15 @@ export const RULE_ENGINE = {
   ERROR_LENGTH: 500,
 } as const;
 
+// Trying out a rule on stored rows.
+export const RULE_PREVIEW = {
+  DAYS: 7,
+  // Working out the alerts holds up every other request: about 45 ms for this many matches.
+  MAX_MATCHES: 50_000,
+  SAMPLES: 5,
+  STATEMENT_TIMEOUT_MS: 5_000,
+} as const;
+
 const { EQUALS, IN, NOT_IN, CONTAINS, GTE, LTE, STARTS_WITH } = RuleOperator;
 const TEXT = [EQUALS, IN, NOT_IN] as const;
 
