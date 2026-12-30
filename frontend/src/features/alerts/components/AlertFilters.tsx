@@ -16,6 +16,7 @@ import {
   SEVERITY_FILTER_OPTIONS,
   STATUS_FILTER_OPTIONS,
 } from '../utils/filters.ts';
+import { RuleChip } from './RuleChip.tsx';
 
 interface IAlertFiltersProps {
   filters: IAlertFilters;
@@ -104,6 +105,9 @@ export const AlertFilters: React.FC<IAlertFiltersProps> = ({
             {MITRE_TECHNIQUES[filters.technique]}
             <X className="size-3.5 text-muted" />
           </button>
+        )}
+        {filters.ruleId && (
+          <RuleChip ruleId={filters.ruleId} onRemove={() => onChange({ ruleId: undefined })} />
         )}
         {hasActiveFilters && (
           <Button size="sm" variant="ghost" onClick={onClear}>

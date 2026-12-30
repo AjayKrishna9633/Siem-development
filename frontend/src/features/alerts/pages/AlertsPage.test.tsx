@@ -160,6 +160,53 @@ describe('AlertsPage', () => {
     expect(screen.queryByRole('button', { name: /Remove technique/ })).not.toBeInTheDocument();
   });
 
+  it('opens on one detection rule, archived or not, and shows all again when it is removed', async () => {
+    signInAs(T1);
+    const api = mockApi(makeRuleAlert());
+    server.use(
+      http.get('*/api/rules/:id', ({ params }) =>
+        ok({
+          id: params.id,
+          name: 'Sudo to root',
+          version: 1,
+          archivedAt: '2026-12-20T10:00:00.000Z',
+        }),
+      ),
+    );
+    renderPage(`/alerts?rule=${RULE_ID}&severity=high&status=all`);
+
+    const chip = await screen.findByRole('button', { name: 'Remove rule filter: Sudo to root' });
+    expect(chip).toHaveTextContent('Sudo to root');
+    expect(api.lists.at(-1)?.get('rule')).toBe(RULE_ID);
+
+    await userEvent.click(chip);
+    await waitFor(() => expect(api.lists.at(-1)?.has('rule')).toBe(false));
+    expect(api.lists.at(-1)?.get('severity')).toBe('high');
+    expect(api.lists.at(-1)?.get('status')).toContain('resolved');
+    expect(screen.queryByRole('button', { name: /Remove rule filter/ })).not.toBeInTheDocument();
+  });
+
+  it("still lists a rule's alerts when its name cannot be loaded", async () => {
+    signInAs(T1);
+    const api = mockApi(makeRuleAlert());
+    let asked = 0;
+    server.use(
+      http.get('*/api/rules/:id', () => {
+        asked += 1;
+        return new HttpResponse(null, { status: 500 });
+      }),
+    );
+    renderPage(`/alerts?rule=${RULE_ID}`);
+    const table = await screen.findByRole('table', { name: 'Alerts' });
+    await waitFor(() => expect(table).toHaveTextContent('SSH password guessing'));
+    await waitFor(() => expect(asked).toBe(1));
+    const chip = screen.getByRole('button', { name: 'Remove rule filter: Detection rule' });
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+
+    await userEvent.click(chip);
+    await waitFor(() => expect(api.lists.at(-1)?.has('rule')).toBe(false));
+  });
+
   it('shows the KPI row and open alerts of the last 30 days', async () => {
     signInAs(T1);
     const api = mockApi();

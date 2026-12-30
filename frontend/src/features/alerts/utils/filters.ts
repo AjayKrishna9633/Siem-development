@@ -1,4 +1,5 @@
 import type { Severity } from '@/lib/severity.ts';
+import { isUuid } from '@/utils/validation.ts';
 import type {
   AlertOwnerFilter,
   AlertRange,
@@ -61,6 +62,8 @@ const oneOf = <T extends string>(value: string | null, options: readonly T[]): T
 export const filtersFromParams = (params: URLSearchParams): IAlertFilters => {
   const agentId = params.get('agent');
   const technique = params.get('technique');
+  // Lowercase, as the API writes it: the rule's name is looked up by comparing ids.
+  const ruleId = params.get('rule')?.toLowerCase();
   return {
     status: oneOf(params.get('status'), Object.keys(STATUS_QUERY) as AlertStatusFilter[]) ?? 'open',
     severity: oneOf(
@@ -71,6 +74,7 @@ export const filtersFromParams = (params: URLSearchParams): IAlertFilters => {
     owner: oneOf(params.get('owner'), OWNER_OPTIONS) ?? 'everyone',
     ...(params.get('escalated') === 'true' && { escalated: true }),
     ...(technique && isTechniqueId(technique) && { technique }),
+    ...(ruleId && isUuid(ruleId) && { ruleId }),
     range: oneOf(params.get('range'), RANGE_OPTIONS) ?? DEFAULT_RANGE,
   };
 };
@@ -83,6 +87,7 @@ export const filtersToParams = (filters: IAlertFilters): URLSearchParams => {
   if (filters.owner !== 'everyone') params.set('owner', filters.owner);
   if (filters.escalated) params.set('escalated', 'true');
   if (filters.technique) params.set('technique', filters.technique);
+  if (filters.ruleId) params.set('rule', filters.ruleId);
   if (filters.range !== DEFAULT_RANGE) params.set('range', filters.range);
   return params;
 };
@@ -97,6 +102,7 @@ export const toQuery = (filters: IAlertFilters, now: Date): IAlertQuery => ({
   ...(filters.owner === 'unassigned' && { unassigned: true }),
   ...(filters.escalated && { escalated: true }),
   ...(filters.technique && { mitre: filters.technique }),
+  ...(filters.ruleId && { rule: filters.ruleId }),
 });
 
 export const hasActiveFilters = (filters: IAlertFilters): boolean =>
