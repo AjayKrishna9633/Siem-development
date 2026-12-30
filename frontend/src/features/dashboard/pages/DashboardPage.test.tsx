@@ -17,6 +17,7 @@ const policy = (policyId: string, score: number | null): IOverviewPolicy => ({
   notApplicable: 0,
   total: 2,
   score,
+  scoreWeekAgo: null,
   lastScanAt: '2026-12-29T04:00:00.000Z',
 });
 
@@ -187,6 +188,38 @@ describe('DashboardPage', () => {
     expect(await rowOf('red')).not.toHaveTextContent('lowest of');
     expect(await rowOf('stale')).toHaveTextContent('No result in the last 2 hours');
     expect(await rowOf('unscored')).toHaveTextContent('No score');
+  });
+
+  it("shows how the lowest policy's own score changed in a week", async () => {
+    const was = (name: string, score: number, scoreWeekAgo: number | null) =>
+      makeAgent({
+        wazuhId: name,
+        name,
+        sca: {
+          score,
+          checkedAt: '2026-12-29T09:50:00.000Z',
+          // Another policy changed more; it isn't the one the score comes from.
+          policies: [
+            { ...policy('other', 95), scoreWeekAgo: 10 },
+            { ...policy('cis', score), scoreWeekAgo },
+          ],
+        },
+      });
+    reply(
+      makeOverview({
+        agents: [
+          was('worse', 41, 49),
+          was('better', 60, 57),
+          was('same', 50, 50),
+          was('new', 50, null),
+        ],
+      }),
+    );
+    renderPage();
+    expect(await rowOf('worse')).toHaveTextContent('down 8 in 7 days');
+    expect(await rowOf('better')).toHaveTextContent('up 3 in 7 days');
+    expect(await rowOf('same')).not.toHaveTextContent('in 7 days');
+    expect(await rowOf('new')).not.toHaveTextContent('in 7 days');
   });
 
   it('explains the alerts that no row shows, and a full list', async () => {

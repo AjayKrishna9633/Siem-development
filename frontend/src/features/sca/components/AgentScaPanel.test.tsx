@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, useLocation } from 'react-router';
@@ -8,7 +8,17 @@ import { signInAs } from '@/features/agents/test-fixtures.ts';
 import type { AgentStatus } from '@/features/agents';
 import { AgentScaPanel } from './AgentScaPanel.tsx';
 import { makeCheck, makePolicy } from '../test-fixtures.ts';
-import type { IScaCheck, IScaPolicy } from '../types/sca.types.ts';
+import type {
+  IScaCheck,
+  IScaPolicy,
+  IScaScoreHistory,
+  IScaScorePoint,
+} from '../types/sca.types.ts';
+
+// The real one loads the chart library, too slow for a test's wait, and jsdom has no layout to draw in.
+vi.mock('./ScoreChart.tsx', () => ({
+  ScoreChart: ({ rows }: { rows: unknown[] }) => <p>chart of {rows.length} rows</p>,
+}));
 
 const ok = <T,>(data: T) => HttpResponse.json({ statusCode: 200, message: 'ok', data });
 
@@ -38,12 +48,15 @@ interface IServe {
   checks?: IScaCheck[];
   total?: number;
   checksStatus?: number;
+  // By policy. A number is an error status.
+  history?: Record<string, IScaScoreHistory | number>;
 }
 
 // A fake agent 001: its policies and, per policy, a filtered and paged list of checks.
 const serve = (opts: IServe = {}) => {
   const state = {
     checkRequests: [] as URL[],
+    historyRequests: [] as string[],
     policyRequests: 0,
     failPolicies: opts.policies === 'error',
   };
@@ -54,6 +67,14 @@ const serve = (opts: IServe = {}) => {
         return HttpResponse.json({ message: 'Wazuh is down' }, { status: 503 });
       }
       return ok(Array.isArray(opts.policies) ? opts.policies : [UBUNTU]);
+    }),
+    http.get('*/api/agents/001/sca/:policyId/history', ({ request, params }) => {
+      const policyId = String(params.policyId);
+      state.historyRequests.push(`${policyId} ${new URL(request.url).searchParams.get('days')}`);
+      const history = opts.history?.[policyId] ?? { points: [], checkedAt: null };
+      return typeof history === 'number'
+        ? HttpResponse.json({ message: 'Database is down' }, { status: history })
+        : ok(history);
     }),
     http.get('*/api/agents/001/sca/:policyId/checks', ({ request, params }) => {
       const url = new URL(request.url);
@@ -367,5 +388,71 @@ describe('AgentScaPanel', () => {
     await screen.findByText('Ensure cron is enabled.');
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(api.checkRequests.every((u) => u.searchParams.get('id') !== 'abc')).toBe(true);
+  });
+});
+
+describe('score over time', () => {
+  const daysAgo = (n: number) => new Date(Date.now() - n * 86_400_000).toISOString();
+  const scan = (days: number, score: number): IScaScorePoint => ({
+    scanAt: daysAgo(days),
+    score,
+    passed: score,
+    failed: 100 - score,
+    notApplicable: 0,
+    total: 100,
+  });
+  const history = (...points: IScaScorePoint[]): IScaScoreHistory => ({
+    points,
+    checkedAt: daysAgo(0),
+  });
+  const section = () => screen.findByRole('region', { name: 'Score over time' });
+
+  it('sums up the chart, and loads another range', async () => {
+    const state = serve({ history: { [UBUNTU.policyId]: history(scan(80, 41), scan(2, 50)) } });
+    renderPanel();
+    const region = await section();
+    expect(await within(region).findByText(/^From 41% on .* to 50% on /)).toBeInTheDocument();
+    // Two scans, and the last one held until today.
+    expect(await within(region).findByText('chart of 3 rows')).toBeInTheDocument();
+    await userEvent.click(within(region).getByRole('button', { name: '1y' }));
+    await waitFor(() =>
+      expect(state.historyRequests).toEqual([`${UBUNTU.policyId} 90`, `${UBUNTU.policyId} 365`]),
+    );
+  });
+
+  it.each([
+    ['nothing saved', history(), /^No scores saved for this policy yet/],
+    ['one day', history(scan(1, 50)), /^Scans from only one day so far/],
+    ['only an older scan', history(scan(200, 50)), /^No new scan in this time.* gave 50%/],
+  ])('says so with %s', async (_, value, text) => {
+    serve({ history: { [UBUNTU.policyId]: value } });
+    renderPanel();
+    expect(await screen.findByText(text)).toBeInTheDocument();
+    expect(screen.queryByRole('group', { name: 'Score chart' })).not.toBeInTheDocument();
+  });
+
+  it('keeps the checks working when it fails, and can try again', async () => {
+    const state = serve({ history: { [UBUNTU.policyId]: 500 } });
+    renderPanel();
+    const region = await section();
+    expect(await within(region).findByRole('alert')).toHaveTextContent('Database is down');
+    expect(await screen.findByText('Ensure cron is enabled.')).toBeInTheDocument();
+    await userEvent.click(within(region).getByRole('button', { name: 'Try again' }));
+    await waitFor(() => expect(state.historyRequests).toHaveLength(2));
+  });
+
+  it("follows the chosen policy, without showing the other one's scores", async () => {
+    serve({
+      policies: [UBUNTU, OTHER],
+      history: {
+        [UBUNTU.policyId]: history(scan(9, 50), scan(2, 50)),
+        [OTHER.policyId]: history(scan(9, 83), scan(2, 83)),
+      },
+    });
+    renderPanel();
+    expect(await screen.findByText(/^50% in every scan since/)).toBeInTheDocument();
+    await userEvent.selectOptions(screen.getByLabelText('Policy'), OTHER.policyId);
+    expect(screen.queryByText(/^50% in every scan since/)).not.toBeInTheDocument();
+    expect(await screen.findByText(/^83% in every scan since/)).toBeInTheDocument();
   });
 });

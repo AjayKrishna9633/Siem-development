@@ -11,6 +11,8 @@ export interface IOverviewPolicy {
   notApplicable: number;
   total: number;
   score: number | null;
+  // Of this policy's last scan at least a week ago. Null when there is none.
+  scoreWeekAgo: number | null;
   lastScanAt: string;
 }
 

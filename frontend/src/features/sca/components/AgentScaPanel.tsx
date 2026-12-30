@@ -11,11 +11,13 @@ import { TableStatusRow } from '@/components/common/TableStatusRow.tsx';
 import { RelativeTime } from '@/components/common/RelativeTime.tsx';
 import type { AgentStatus } from '@/features/agents';
 import { useAgentScaChecks, useAgentScaPolicies, useScaCheck } from '../hooks/useSca.ts';
+import { useScoreHistory } from '../hooks/useScoreHistory.ts';
 import { cisIds } from '../utils/sca.ts';
 import { ScaCheckDrawer } from './ScaCheckDrawer.tsx';
 import { ScaPolicyCard } from './ScaPolicyCard.tsx';
 import { ScaResultBadge } from './ScaResultBadge.tsx';
 import { ScaResultFilter } from './ScaResultFilter.tsx';
+import { ScoreHistory } from './ScoreHistory.tsx';
 
 const CHECK_ID = /^\d{1,10}$/;
 
@@ -34,6 +36,7 @@ export const AgentScaPanel: React.FC<IAgentScaPanelProps> = ({ agentId, agentSta
   const list = policies.data ?? [];
   const policy = list.find((p) => p.policyId === params.get('policy')) ?? list[0] ?? null;
   const checks = useAgentScaChecks(agentId, policy?.policyId ?? null);
+  const scores = useScoreHistory(agentId, policy?.policyId ?? null);
   const rows = checks.data?.items ?? [];
 
   const checkParam = params.get('check');
@@ -126,6 +129,7 @@ export const AgentScaPanel: React.FC<IAgentScaPanelProps> = ({ agentId, agentSta
       )}
 
       <ScaPolicyCard policy={policy} />
+      <ScoreHistory view={scores} />
 
       <ListToolbar
         search={checks.text}
@@ -135,6 +139,7 @@ export const AgentScaPanel: React.FC<IAgentScaPanelProps> = ({ agentId, agentSta
         onRefresh={() => {
           policies.reload();
           checks.reload();
+          scores.reload();
         }}
         paging={checks.paging}
       >

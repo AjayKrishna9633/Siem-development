@@ -44,6 +44,20 @@ const CountLink: React.FC<{ count: number; to: string; label: string; className?
     </Link>
   );
 
+// Compares the policy the score comes from with itself: the lowest score of a week ago may have been
+// another policy's.
+const WeekChange: React.FC<{ sca: NonNullable<IOverviewAgent['sca']> }> = ({ sca }) => {
+  const policy = sca.policies.find((p) => p.score === sca.score);
+  if (!policy || policy.score === null || policy.scoreWeekAgo === null) return null;
+  const change = policy.score - policy.scoreWeekAgo;
+  if (change === 0) return null;
+  return (
+    <p className={cn('whitespace-nowrap text-xs', change < 0 ? 'text-high' : 'text-success')}>
+      {change < 0 ? 'down' : 'up'} {Math.abs(change)} in 7 days
+    </p>
+  );
+};
+
 const Score: React.FC<{ agent: IOverviewAgent }> = ({ agent: { wazuhId, name, sca } }) => {
   if (!sca) return <Dash meaning="No result in the last 2 hours" />;
   if (sca.score === null) return <Dash meaning="No score: no check applied to this agent" />;
@@ -56,6 +70,7 @@ const Score: React.FC<{ agent: IOverviewAgent }> = ({ agent: { wazuhId, name, sc
       >
         {sca.score}%
       </Link>
+      <WeekChange sca={sca} />
       {sca.policies.length > 1 && (
         <p className="whitespace-nowrap text-xs text-muted">lowest of {sca.policies.length}</p>
       )}
