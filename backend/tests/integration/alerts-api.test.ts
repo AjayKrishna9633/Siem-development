@@ -59,6 +59,28 @@ const insertAlert = async (a: IAlertInput): Promise<string> => {
   return row.id;
 };
 
+const insertRuleAlert = async (
+  ruleRef: string,
+  a: Pick<IAlertInput, 'agentId' | 'minute' | 'severity' | 'status' | 'mitre'>,
+): Promise<string> => {
+  const [row] = await AppDataSource.query<{ id: string }[]>(
+    `INSERT INTO alerts (source, rule_id, rule_ref, rule_name, group_key, severity, status, agent_id,
+                         mitre_ids, first_seen, last_seen)
+     VALUES ('rule', $1::text, $1::uuid, 'Test rule', $2::text, $3, $4, $2, $5, $6, $6)
+     RETURNING id`,
+    [
+      ruleRef,
+      a.agentId,
+      a.severity ?? 'high',
+      a.status ?? 'new',
+      a.mitre ?? ['T1110'],
+      at(a.minute ?? 0),
+    ],
+  );
+  if (!row) throw new Error('alert not inserted');
+  return row.id;
+};
+
 let seq = 0;
 const linkEvent = async (alertId: string, minute: number, stored = true): Promise<string> => {
   const time = at(minute);
@@ -286,6 +308,86 @@ describe('alert queue API', () => {
       }
     });
 
+    it("lists one detection rule's alerts, and never Wazuh's", async () => {
+      const [agentId, otherAgent] = [nextAgent(), nextAgent()];
+      const rule = await insertRule({ name: 'Rule filter' });
+      const other = await insertRule({ name: 'Rule filter, another' });
+      const a = await insertRuleAlert(rule, { agentId, minute: 1 });
+      const b = await insertRuleAlert(rule, { agentId: otherAgent, minute: 2, severity: 'low' });
+      const closed = await insertRuleAlert(rule, { agentId, minute: 3, status: 'resolved' });
+      await insertRuleAlert(other, { agentId, minute: 4 });
+      await insertAlert({ agentId, minute: 5 });
+      // rule_id is Wazuh's: the filter must not look at it.
+      await insertAlert({ agentId, minute: 6, ruleId: rule });
+      const get = (query: string, user = t1) =>
+        request(app).get(`/api/alerts?rule=${query}`).set(as(user)).expect(200);
+
+      expect(ids(await get(rule))).toEqual([b, a]);
+      expect(ids(await get(rule.toUpperCase(), t2))).toEqual([b, a]);
+      expect(ids(await get(`${rule}&status=new,resolved`, admin))).toEqual([closed, b, a]);
+      expect(ids(await get(`${rule}&status=resolved`))).toEqual([closed]);
+      expect(ids(await get(`${rule}&severity=low`))).toEqual([b]);
+      expect(ids(await get(`${rule}&agentId=${agentId}`))).toEqual([a]);
+
+      await AppDataSource.query(
+        'UPDATE detection_rules SET enabled = false, archived_at = now() WHERE id = $1',
+        [rule],
+      );
+      expect(ids(await get(rule))).toEqual([b, a]);
+      expect(ids(await get('5e1f0000-0000-4000-8000-0000000000ff'))).toEqual([]);
+    });
+
+    it("pages through one detection rule's alerts", async () => {
+      const agentId = nextAgent();
+      const rule = await insertRule({ name: 'Rule paging' });
+      const made: string[] = [];
+      for (let minute = 0; minute < 5; minute += 1) {
+        made.unshift(await insertRuleAlert(rule, { agentId, minute }));
+        await insertAlert({ agentId, minute });
+      }
+      const seen: string[] = [];
+      let cursor = '';
+      do {
+        const page = await request(app)
+          .get(`/api/alerts?rule=${rule}&limit=2${cursor && `&cursor=${cursor}`}`)
+          .set(as(t1))
+          .expect(200);
+        seen.push(...ids(page));
+        cursor = page.body.data.nextCursor ?? '';
+      } while (cursor);
+      expect(seen).toEqual(made);
+    });
+
+    it("counts one detection rule's techniques, matching the list", async () => {
+      const agentId = nextAgent();
+      const rule = await insertRule({ name: 'Rule techniques' });
+      await insertRuleAlert(rule, { agentId, mitre: ['T1110', 'T1078'] });
+      await insertRuleAlert(rule, { agentId, mitre: ['T1110.001'], severity: 'low' });
+      await insertRuleAlert(rule, { agentId, mitre: [] });
+      await insertRuleAlert(rule, { agentId, mitre: ['T1110'], status: 'resolved' });
+      await insertAlert({ agentId, mitre: ['T1110'] });
+      const get = async (path: string) =>
+        (await request(app).get(path).set(as(t1)).expect(200)).body.data;
+
+      for (const [query, total, brute] of [
+        ['', 3, 2],
+        ['&severity=low', 1, 1],
+        ['&status=new,resolved', 4, 3],
+      ] as const) {
+        const counts = await get(`/api/alerts/mitre?rule=${rule}${query}`);
+        const list = await get(`/api/alerts?rule=${rule}${query}`);
+        expect([query, counts.total, list.items.length]).toEqual([query, total, total]);
+        const techniques = counts.techniques as { id: string; count: number }[];
+        expect(techniques.find((t) => t.id === 'T1110')?.count).toBe(brute);
+        for (const { id, count } of techniques) {
+          const tagged = await get(`/api/alerts?rule=${rule}${query}&mitre=${id}`);
+          expect([query, id, tagged.items.length]).toEqual([query, id, count]);
+        }
+      }
+      const none = await get('/api/alerts/mitre?rule=5e1f0000-0000-4000-8000-0000000000ff');
+      expect(none).toEqual({ total: 0, untagged: 0, techniques: [] });
+    });
+
     it('pages with a cursor and refuses a bad one', async () => {
       const agentId = nextAgent();
       const made = [];
@@ -325,6 +427,8 @@ describe('alert queue API', () => {
       await request(app).get('/api/alerts?mine=yes').set(as(t1)).expect(400);
       await request(app).get('/api/alerts?mine=true&unassigned=true').set(as(t1)).expect(400);
       await request(app).get('/api/alerts?limit=101').set(as(t1)).expect(400);
+      await request(app).get('/api/alerts?rule=5712').set(as(t1)).expect(400);
+      await request(app).get('/api/alerts/mitre?rule=5712').set(as(t1)).expect(400);
       await request(app)
         .get('/api/alerts?from=2026-01-01T00:00:00Z&to=2026-06-01T00:00:00Z')
         .set(as(t1))
@@ -789,7 +893,7 @@ describe('alert queue API', () => {
     expect(entry?.target_label).toBe('SIEMple login guessing for 203.0.113.7');
   });
 
-  it('serves the default queue from IDX_alerts_open_last_seen', async () => {
+  const planOf = async (filter: Partial<Parameters<typeof buildAlertPageQuery>[0]>) => {
     const runner = AppDataSource.createQueryRunner();
     await runner.connect();
     await runner.startTransaction();
@@ -801,6 +905,7 @@ describe('alert queue API', () => {
           severities: [],
           from: at(-60 * 24),
           to: at(60),
+          ...filter,
         },
         null,
         51,
@@ -808,10 +913,22 @@ describe('alert queue API', () => {
       const rows = (await runner.query(`EXPLAIN ${query.sql}`, query.params)) as {
         'QUERY PLAN': string;
       }[];
-      expect(rows.map((r) => r['QUERY PLAN']).join('\n')).toMatch(/IDX_alerts_open_last_seen/);
+      return rows.map((r) => r['QUERY PLAN']).join('\n');
     } finally {
       await runner.rollbackTransaction();
       await runner.release();
     }
+  };
+
+  it('serves the default queue from IDX_alerts_open_last_seen', async () => {
+    expect(await planOf({})).toMatch(/IDX_alerts_open_last_seen/);
+  });
+
+  it("finds one rule's alerts of every status through IDX_alerts_rule_group", async () => {
+    const plan = await planOf({
+      ruleRef: '5e1f0000-0000-4000-8000-000000000002',
+      statuses: Object.values(AlertStatus),
+    });
+    expect(plan).toMatch(/IDX_alerts_rule_group/);
   });
 });

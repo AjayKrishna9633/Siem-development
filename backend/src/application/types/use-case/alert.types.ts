@@ -54,6 +54,7 @@ export interface IAlertFilter {
   statuses: AlertStatus[];
   severities: AlertSeverity[];
   agentId?: string;
+  ruleRef?: string;
   assigneeId?: string;
   unassigned?: boolean;
   escalated?: boolean;

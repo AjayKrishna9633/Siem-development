@@ -48,6 +48,8 @@ const filterClauses = (filter: IAlertFilter, param: (value: unknown) => string):
   if (filter.severities.length)
     clauses.push(`a.severity = ANY(${param(filter.severities)}::text[])`);
   if (filter.agentId) clauses.push(`a.agent_id = ${param(filter.agentId)}`);
+  // The literal source lets the partial index IDX_alerts_rule_group be used.
+  if (filter.ruleRef) clauses.push(`a.source = 'rule' AND a.rule_ref = ${param(filter.ruleRef)}`);
   if (filter.assigneeId) clauses.push(`a.assignee_id = ${param(filter.assigneeId)}`);
   if (filter.unassigned) clauses.push(`a.assignee_id IS NULL`);
   if (filter.escalated !== undefined) clauses.push(`a.escalated = ${param(filter.escalated)}`);
