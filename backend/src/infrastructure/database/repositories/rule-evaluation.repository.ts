@@ -25,17 +25,8 @@ import {
   type IRuleQuery,
 } from '../queries/rule-evaluation.query.ts';
 import type { ILockedRuleRow, IRuleHitRow, IRuleOpenAlertRow } from '../rows/detection-rule.row.ts';
-import { toLockedRule } from '../mappers/detection-rule.mapper.ts';
+import { toLockedRule, toRuleHit } from '../mappers/detection-rule.mapper.ts';
 import { PostgresNewAlertNotificationQueue } from './alert-notification-queue.ts';
-
-const toHit = (r: IRuleHitRow): IRuleHit => ({
-  id: r.id,
-  key: r.key,
-  at: microsOf(r.at),
-  agentId: r.agent_id,
-  agentName: r.agent_name,
-  location: r.location,
-});
 
 const endsOf = (hits: readonly IRuleHit[]): { first: IRuleHit; last: IRuleHit } => {
   const sorted = [...hits].sort(byTime);
@@ -228,7 +219,7 @@ class PostgresRuleBatch extends PostgresNewAlertNotificationQueue implements IRu
   }
 
   private async hits({ sql, params }: IRuleQuery): Promise<IRuleHit[]> {
-    return (await this._tx.query<IRuleHitRow[]>(sql, params)).map(toHit);
+    return (await this._tx.query<IRuleHitRow[]>(sql, params)).map(toRuleHit);
   }
 
   // Returns how many were not in the alert yet.

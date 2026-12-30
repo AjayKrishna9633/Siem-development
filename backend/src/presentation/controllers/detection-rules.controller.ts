@@ -4,12 +4,14 @@ import TYPES from '../../domain/constants/types.ts';
 import { HttpStatusCode } from '../../domain/enums/HttpStatusCode.ts';
 import { SuccessMessage } from '../../domain/enums/SuccessMessage.ts';
 import { toDetectionRuleDto } from '../../application/dtos/detection-rules/response/detection-rule-response.dto.ts';
+import { toRulePreviewDto } from '../../application/dtos/detection-rules/response/rule-preview-response.dto.ts';
 import type {
   IArchiveDetectionRuleUseCase,
   ICreateDetectionRuleUseCase,
   IGetDetectionRuleUseCase,
   IGetRuleCoverageUseCase,
   IListDetectionRulesUseCase,
+  IPreviewDetectionRuleUseCase,
   ISetDetectionRuleEnabledUseCase,
   IUpdateDetectionRuleUseCase,
 } from '../../application/interfaces/use-cases/detection-rules.interface.ts';
@@ -19,6 +21,7 @@ import { catchAsync } from '../middlewares/catch-async.ts';
 import {
   createRuleSchema,
   listRulesQuerySchema,
+  previewRuleSchema,
   ruleVersionSchema,
   updateRuleSchema,
 } from '../validators/detection-rules.schema.ts';
@@ -34,6 +37,8 @@ export class DetectionRulesController {
     @inject(TYPES.GetRuleCoverageUseCase) private readonly _coverage: IGetRuleCoverageUseCase,
     @inject(TYPES.GetDetectionRuleUseCase) private readonly _get: IGetDetectionRuleUseCase,
     @inject(TYPES.CreateDetectionRuleUseCase) private readonly _create: ICreateDetectionRuleUseCase,
+    @inject(TYPES.PreviewDetectionRuleUseCase)
+    private readonly _preview: IPreviewDetectionRuleUseCase,
     @inject(TYPES.UpdateDetectionRuleUseCase) private readonly _update: IUpdateDetectionRuleUseCase,
     @inject(TYPES.SetDetectionRuleEnabledUseCase)
     private readonly _setEnabled: ISetDetectionRuleEnabledUseCase,
@@ -61,6 +66,12 @@ export class DetectionRulesController {
     const body = createRuleSchema.parse(req.body);
     const rule = await this._create.execute({ actor: actorFrom(req), ...body });
     send(res, HttpStatusCode.CREATED, toDetectionRuleDto(rule), SuccessMessage.RULE_CREATED);
+  });
+
+  preview = catchAsync(async (req: Request, res: Response): Promise<void> => {
+    const body = previewRuleSchema.parse(req.body);
+    const preview = await this._preview.execute({ actor: actorFrom(req), ...body });
+    send(res, HttpStatusCode.OK, toRulePreviewDto(preview), SuccessMessage.RULE_PREVIEWED);
   });
 
   update = catchAsync(async (req: Request, res: Response): Promise<void> => {

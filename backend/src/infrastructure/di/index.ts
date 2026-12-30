@@ -129,6 +129,8 @@ import {
 import { GetRuleCoverageUseCase } from '../../application/use-cases/detection-rules/get-rule-coverage.usecase.ts';
 import { DetectionRulesController } from '../../presentation/controllers/detection-rules.controller.ts';
 import { DetectionRulesJob } from '../jobs/detection-rules.job.ts';
+import { PreviewDetectionRuleUseCase } from '../../application/use-cases/detection-rules/preview-detection-rule.usecase.ts';
+import { PostgresRulePreviewRepository } from '../database/repositories/rule-preview.repository.ts';
 import { PostgresRuleEvaluationRepository } from '../database/repositories/rule-evaluation.repository.ts';
 import { ProcessDetectionRulesUseCase } from '../../application/use-cases/detection-rules/process-detection-rules.usecase.ts';
 import { PostgresAlertCreationRepository } from '../database/repositories/alert-creation.repository.ts';
@@ -437,12 +439,14 @@ container.bind(TYPES.AlertSettingsRepository).to(TypeOrmAlertSettingsRepository)
 container.bind(TYPES.ProcessAlertEventsUseCase).to(ProcessAlertEventsUseCase);
 container.bind(TYPES.AlertCreationJob).to(AlertCreationJob).inSingletonScope();
 container.bind(TYPES.RuleEvaluationRepository).to(PostgresRuleEvaluationRepository);
+container.bind(TYPES.RulePreviewRepository).to(PostgresRulePreviewRepository);
 container.bind(TYPES.ProcessDetectionRulesUseCase).to(ProcessDetectionRulesUseCase);
 container.bind(TYPES.DetectionRuleRepository).to(TypeOrmDetectionRuleRepository);
 container.bind(TYPES.ListDetectionRulesUseCase).to(ListDetectionRulesUseCase);
 container.bind(TYPES.GetRuleCoverageUseCase).to(GetRuleCoverageUseCase);
 container.bind(TYPES.GetDetectionRuleUseCase).to(GetDetectionRuleUseCase);
 container.bind(TYPES.CreateDetectionRuleUseCase).to(CreateDetectionRuleUseCase);
+container.bind(TYPES.PreviewDetectionRuleUseCase).to(PreviewDetectionRuleUseCase);
 container.bind(TYPES.UpdateDetectionRuleUseCase).to(UpdateDetectionRuleUseCase);
 container.bind(TYPES.SetDetectionRuleEnabledUseCase).to(SetDetectionRuleEnabledUseCase);
 container.bind(TYPES.ArchiveDetectionRuleUseCase).to(ArchiveDetectionRuleUseCase);

@@ -1,11 +1,12 @@
 import type { AlertSeverity } from '../../../domain/enums/AlertSeverity.ts';
 import type { RuleGroupBy, RuleSource, RuleType } from '../../../domain/enums/DetectionRule.ts';
-import type { IRuleCondition } from '../../../domain/types/detection-rule.types.ts';
+import { microsOf } from '../../../domain/policies/micro-time.policy.ts';
+import type { IRuleCondition, IRuleHit } from '../../../domain/types/detection-rule.types.ts';
 import type {
   IDetectionRule,
   ILockedRule,
 } from '../../../application/types/use-case/detection-rule.types.ts';
-import type { IDetectionRuleRow, ILockedRuleRow } from '../rows/detection-rule.row.ts';
+import type { IDetectionRuleRow, ILockedRuleRow, IRuleHitRow } from '../rows/detection-rule.row.ts';
 
 export const toLockedRule = (r: ILockedRuleRow): ILockedRule => ({
   id: r.id,
@@ -21,6 +22,15 @@ export const toLockedRule = (r: ILockedRuleRow): ILockedRule => ({
   severity: r.severity as AlertSeverity,
   mitreIds: r.mitre_ids,
   lastError: r.last_error,
+});
+
+export const toRuleHit = (r: IRuleHitRow): IRuleHit => ({
+  id: r.id,
+  key: r.key,
+  at: microsOf(r.at),
+  agentId: r.agent_id,
+  agentName: r.agent_name,
+  location: r.location,
 });
 
 const author = (id: string | null, name: string | null) => (id ? { id, name: name ?? '' } : null);

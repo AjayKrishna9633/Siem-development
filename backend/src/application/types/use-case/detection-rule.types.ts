@@ -97,6 +97,44 @@ export interface ICreateRuleInput {
   enabled: boolean;
 }
 
+export interface IPreviewRuleInput {
+  actor: IActor;
+  definition: IRuleDefinition;
+}
+
+export interface IRulePreviewLimits {
+  DAYS: number;
+  MAX_MATCHES: number;
+  STATEMENT_TIMEOUT_MS: number;
+}
+
+export interface IRulePreviewMatches {
+  hits: IRuleHit[];
+  range: RuleRange;
+  // The period the matches are from, in microseconds. Shorter than asked when fewer days are
+  // stored, or when partial.
+  from: number;
+  to: number;
+  // There were more matches than the cap; these are the newest.
+  partial: boolean;
+}
+
+export interface IRulePreviewAlert {
+  groupKey: string;
+  firstSeen: number;
+  lastSeen: number;
+  eventCount: number;
+}
+
+export interface IRulePreview {
+  alertCount: number;
+  eventCount: number;
+  partial: boolean;
+  from: number;
+  to: number;
+  samples: IRulePreviewAlert[];
+}
+
 export interface IUpdateRuleInput extends IRuleVersionInput {
   definition: IRuleDefinition;
 }

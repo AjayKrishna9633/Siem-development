@@ -119,6 +119,8 @@ export enum ErrorMessage {
   RULE_FIELDS_FIXED = 'The type, source and grouping of a rule cannot change once it exists. Archive it and create a new one',
   RULE_ARCHIVED = 'This rule is archived and can no longer be changed',
   RULE_LIMIT = 'There are already 100 rules. Archive one before adding another',
+  RULE_PREVIEW_TIMEOUT = 'Testing this rule took too long. Narrow the conditions and try again',
   TOO_MANY_RULE_REQUESTS = 'Too many rule requests. Wait a minute and try again',
   TOO_MANY_RULE_CHANGES = 'Too many rule changes. Wait a minute and try again',
+  TOO_MANY_RULE_PREVIEWS = 'Too many rule tests. Wait a minute and try again',
 }
