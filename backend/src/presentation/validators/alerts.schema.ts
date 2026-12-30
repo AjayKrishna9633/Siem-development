@@ -39,6 +39,7 @@ const filterFields = {
   status: listOf(statusField),
   severity: listOf(severityField),
   agentId: optional(z.string().regex(WAZUH_AGENT_ID, 'agentId is a Wazuh agent id, e.g. 001')),
+  rule: optional(z.uuid('rule is a detection rule id')),
   assigneeId: optional(z.uuid('assigneeId is a user id')),
   mine: flag,
   unassigned: flag,

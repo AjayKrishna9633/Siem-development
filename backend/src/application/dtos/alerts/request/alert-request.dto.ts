@@ -6,6 +6,8 @@ export interface IAlertFilterQuery {
   status?: AlertStatus[];
   severity?: AlertSeverity[];
   agentId?: string;
+  // One of SIEMple's detection rules, not a Wazuh rule.
+  rule?: string;
   assigneeId?: string;
   mine?: boolean;
   unassigned?: boolean;

@@ -120,6 +120,17 @@ describe('the rule drawer', () => {
     expect(await screen.findByText('SSH password guessing')).toBeInTheDocument();
   });
 
+  it("links to the rule's alerts, but not from the 24-hour number", async () => {
+    mockApi([{ ...SSH_RULE, recentAlerts: 7 }]);
+    renderPage(`/rules?rule=${SSH_RULE.id}`);
+    const drawer = await screen.findByRole('dialog');
+    expect(await within(drawer).findByRole('link', { name: 'View alerts' })).toHaveAttribute(
+      'href',
+      `/alerts?rule=${SSH_RULE.id}&status=all&range=90d`,
+    );
+    expect(within(drawer).getByText('7').closest('a')).toBeNull();
+  });
+
   it('says so when the linked rule does not exist, and still lists the others', async () => {
     mockApi();
     renderPage(`/rules?rule=${CUSTOM_RULE.id}`);

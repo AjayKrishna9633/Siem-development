@@ -101,6 +101,8 @@ export interface IAlertFilters {
   escalated?: boolean;
   // A MITRE technique id; a main technique includes its sub-techniques.
   technique?: string;
+  // One of SIEMple's detection rules, not a Wazuh rule.
+  ruleId?: string;
   range: AlertRange;
 }
 
@@ -113,6 +115,7 @@ export interface IAlertQuery {
   unassigned?: boolean;
   escalated?: boolean;
   mitre?: string;
+  rule?: string;
   from: string;
 }
 

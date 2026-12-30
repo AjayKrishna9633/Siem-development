@@ -1,4 +1,5 @@
 import React from 'react';
+import { Link } from 'react-router';
 import { ExternalLink } from 'lucide-react';
 import { CodeChip, SeverityBadge } from '@/components/ui/Badge.tsx';
 import { MonoLabel } from '@/components/ui/Panel.tsx';
@@ -6,6 +7,7 @@ import { LocalTime } from '@/components/common/LocalTime.tsx';
 import { mitreUrl } from '@/features/events/utils/filters.ts';
 import { GROUP_LABELS, SOURCE_LABELS, TYPE_LABELS } from '../constants/ruleFields.ts';
 import type { IRule } from '../types/rule.types.ts';
+import { ruleAlertsPath } from '../utils/links.ts';
 import { conditionText, ruleSentence } from '../utils/sentence.ts';
 import { FailingBadge, RuleKindBadges, RuleStateBadge } from './RuleBadges.tsx';
 
@@ -103,6 +105,12 @@ export const RuleDetails: React.FC<{ rule: IRule; canEdit: boolean }> = ({ rule,
         <LocalTime value={rule.lastFiredAt} empty="Never" />
       </Row>
       <Row label="Alerts, 24 h">{rule.recentAlerts}</Row>
+      {/* Not on the number: the list goes by last activity and further back, so they can differ. */}
+      <Row label="Alerts, 90 d">
+        <Link to={ruleAlertsPath(rule.id)} className="text-accent hover:underline">
+          View alerts
+        </Link>
+      </Row>
       <Row label="Created">
         <LocalTime value={rule.createdAt} />
         <span className="ml-2 text-xs text-muted">

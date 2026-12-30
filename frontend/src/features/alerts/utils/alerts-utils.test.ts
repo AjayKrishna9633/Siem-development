@@ -29,7 +29,7 @@ describe('alert filters', () => {
 
   it('round-trips the URL and drops what is not valid', () => {
     const params = new URLSearchParams(
-      'status=closed&severity=high&agent=001&owner=mine&escalated=true&technique=T1110.001&range=7d',
+      'status=closed&severity=high&agent=001&owner=mine&escalated=true&technique=T1110.001&rule=5e1f0000-0000-4000-8000-000000000002&range=7d',
     );
     const filters = filtersFromParams(params);
     expect(filtersToParams(filters).toString()).toBe(params.toString());
@@ -40,11 +40,19 @@ describe('alert filters', () => {
       mine: true,
       escalated: true,
       mitre: 'T1110.001',
+      rule: '5e1f0000-0000-4000-8000-000000000002',
     });
     const junk = filtersFromParams(
-      new URLSearchParams('status=done&severity=x&agent=../1&owner=me&technique=brute'),
+      new URLSearchParams('status=done&severity=x&agent=../1&owner=me&technique=brute&rule=5712'),
     );
     expect(filtersToParams(junk).toString()).toBe('');
+  });
+
+  it('lowercases a rule id, as the API writes it', () => {
+    const filters = filtersFromParams(
+      new URLSearchParams('rule=5E1F0000-0000-4000-8000-00000000000A'),
+    );
+    expect(filters.ruleId).toBe('5e1f0000-0000-4000-8000-00000000000a');
   });
 });
 
