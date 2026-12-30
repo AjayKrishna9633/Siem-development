@@ -84,7 +84,10 @@ export class GetAgentOverviewUseCase implements IGetAgentOverviewUseCase {
     const [alertCounts, events, scores] = await Promise.all([
       this._alerts.countOpenByAgent(),
       this.eventCounts(now),
-      this._scores.findCurrent(new Date(now.getTime() - SCA_SCORE_MAX_AGE_MS)),
+      this._scores.findCurrent(
+        new Date(now.getTime() - SCA_SCORE_MAX_AGE_MS),
+        new Date(now.getTime() - 7 * 24 * HOUR_MS),
+      ),
     ]);
 
     const sca = scaByAgent(scores);

@@ -141,6 +141,71 @@ describe('SCA scores', () => {
     ]);
   });
 
+  describe('history', () => {
+    const day = (d: number, hour = 12, minute = 0) => new Date(Date.UTC(2026, 11, d, hour, minute));
+    const scan = (lastScanAt: Date, value: number | null, over: Partial<IScaScore> = {}) =>
+      repository.save('006', [score({ lastScanAt, score: value, ...over })], lastScanAt);
+    const points = async (from: Date) =>
+      (await repository.findHistory('006', 'cis_ubuntu24-04', from)).points.map((p) => [
+        p.scanAt,
+        p.score,
+      ]);
+
+    it('gives the last scan of each UTC day, and the last one before the range', async () => {
+      await scan(day(1), 10);
+      await scan(day(2), 20);
+      await scan(day(10, 0, 0), 30);
+      await scan(day(10, 23, 59), 31);
+      await scan(day(11, 0, 0), 40);
+      await scan(day(12), null);
+      expect(await points(day(9))).toEqual([
+        [day(2), 20],
+        [day(10, 23, 59), 31],
+        [day(11, 0, 0), 40],
+      ]);
+    });
+
+    it('counts a scan at the very start of the range once', async () => {
+      await scan(day(9), 20);
+      expect(await points(day(9))).toEqual([[day(9), 20]]);
+    });
+
+    it('gives every field, when it was last seen, and nothing of others', async () => {
+      await scan(day(10), 49);
+      await repository.save('006', [score({ lastScanAt: day(10) })], day(11));
+      await repository.save('006', [score({ policyId: 'other', lastScanAt: day(11) })], day(11));
+      await repository.save('004', [score({ lastScanAt: day(11) })], day(12));
+      const { passed, failed, notApplicable, total } = score();
+      expect(await repository.findHistory('006', 'cis_ubuntu24-04', day(9))).toEqual({
+        points: [{ scanAt: day(10), score: 49, passed, failed, notApplicable, total }],
+        checkedAt: day(11),
+      });
+      expect(await repository.findHistory('006', 'unknown', day(9))).toEqual({
+        points: [],
+        checkedAt: null,
+      });
+    });
+  });
+
+  describe('cleanup', () => {
+    it('deletes what was last seen before the cutoff, however old the scan is', async () => {
+      const ancient = new Date('2020-01-01T00:00:00Z');
+      await repository.save('001', [score()], new Date(at(0).getTime() - 1));
+      await repository.save('002', [score()], at(0));
+      // A machine that is off: an old scan that Wazuh still has.
+      await repository.save('003', [score({ lastScanAt: ancient })], at(5));
+      expect(await repository.deleteCheckedBefore(at(0), 10)).toBe(1);
+      expect((await rows()).map((r) => r.agent_id)).toEqual(['002', '003']);
+    });
+
+    it('deletes no more than the limit at once', async () => {
+      for (const id of ['001', '002', '003']) await repository.save(id, [score()], at(0));
+      expect(await repository.deleteCheckedBefore(at(1), 2)).toBe(2);
+      expect(await repository.deleteCheckedBefore(at(1), 2)).toBe(1);
+      expect(await repository.deleteCheckedBefore(at(1), 2)).toBe(0);
+    });
+  });
+
   it('goes back and forward again', async () => {
     await undoThrough(1795909200000);
     expect(await tableExists()).toBe(false);

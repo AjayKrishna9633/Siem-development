@@ -39,6 +39,8 @@ x-api-env: &api-env
   EVENTS_RETENTION_DAYS: ${EVENTS_RETENTION_DAYS:-90}
   # Days of sent and failed alert notifications to keep; the API removes older ones once a day.
   ALERT_NOTIFICATION_RETENTION_DAYS: ${ALERT_NOTIFICATION_RETENTION_DAYS:-90}
+  # Days of configuration assessment (SCA) scores to keep; the API removes older ones once a day.
+  SCA_SCORE_RETENTION_DAYS: ${SCA_SCORE_RETENTION_DAYS:-365}
 
 services:
   postgres:

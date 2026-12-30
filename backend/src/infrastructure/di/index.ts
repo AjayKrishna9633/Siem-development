@@ -158,7 +158,12 @@ import { DeliverAlertNotificationsUseCase } from '../../application/use-cases/al
 import { AlertNotificationJob } from '../jobs/alert-notification.job.ts';
 import { ScaScoreSyncJob } from '../jobs/sca-score-sync.job.ts';
 import { SyncScaScoresUseCase } from '../../application/use-cases/agents/sync-sca-scores.usecase.ts';
-import type { IScaSyncPacing } from '../../application/types/use-case/agent-sca.types.ts';
+import type {
+  IScaScoreRetentionConfig,
+  IScaSyncPacing,
+} from '../../application/types/use-case/agent-sca.types.ts';
+import { ScaScoreCleanupJob } from '../jobs/sca-score-cleanup.job.ts';
+import { PurgeScaScoresUseCase } from '../../application/use-cases/agents/purge-sca-scores.usecase.ts';
 import { AlertNotificationCleanupJob } from '../jobs/alert-notification-cleanup.job.ts';
 import { PurgeAlertNotificationsUseCase } from '../../application/use-cases/alerts/purge-alert-notifications.usecase.ts';
 import type { IAlertNotificationRetentionConfig } from '../../application/types/use-case/alert-settings.types.ts';
@@ -209,6 +214,7 @@ import {
 } from '../../application/use-cases/agents/agent-fim.usecases.ts';
 import { AgentFimController } from '../../presentation/controllers/agent-fim.controller.ts';
 import {
+  GetScaScoreHistoryUseCase,
   ListAgentScaChecksUseCase,
   ListAgentScaPoliciesUseCase,
 } from '../../application/use-cases/agents/agent-sca.usecases.ts';
@@ -490,6 +496,13 @@ if (!container.isBound(TYPES.ScaSyncPacing)) {
 }
 container.bind(TYPES.SyncScaScoresUseCase).to(SyncScaScoresUseCase);
 container.bind(TYPES.ScaScoreSyncJob).to(ScaScoreSyncJob).inSingletonScope();
+if (!container.isBound(TYPES.ScaScoreRetentionConfig)) {
+  container
+    .bind<IScaScoreRetentionConfig>(TYPES.ScaScoreRetentionConfig)
+    .toConstantValue({ retentionDays: env.SCA_SCORE_RETENTION_DAYS });
+}
+container.bind(TYPES.PurgeScaScoresUseCase).to(PurgeScaScoresUseCase);
+container.bind(TYPES.ScaScoreCleanupJob).to(ScaScoreCleanupJob).inSingletonScope();
 container.bind(TYPES.MonitorChannelHealthUseCase).to(MonitorChannelHealthUseCase);
 container.bind(TYPES.ChannelHealthMonitorJob).to(ChannelHealthMonitorJob).inSingletonScope();
 container.bind(TYPES.AlertChannelCheckRepository).to(PostgresAlertChannelCheckRepository);
@@ -523,6 +536,7 @@ container.bind(TYPES.GetAgentFimCapabilitiesUseCase).to(GetAgentFimCapabilitiesU
 container.bind(TYPES.AgentFimController).to(AgentFimController);
 container.bind(TYPES.ListAgentScaPoliciesUseCase).to(ListAgentScaPoliciesUseCase);
 container.bind(TYPES.ListAgentScaChecksUseCase).to(ListAgentScaChecksUseCase);
+container.bind(TYPES.GetScaScoreHistoryUseCase).to(GetScaScoreHistoryUseCase);
 container.bind(TYPES.AgentScaController).to(AgentScaController);
 container.bind(TYPES.GetAgentOverviewUseCase).to(GetAgentOverviewUseCase);
 container.bind(TYPES.AgentOverviewController).to(AgentOverviewController);
@@ -582,6 +596,7 @@ export const channelHealthMonitorJob = container.get<ChannelHealthMonitorJob>(
   TYPES.ChannelHealthMonitorJob,
 );
 export const scaScoreSyncJob = container.get<ScaScoreSyncJob>(TYPES.ScaScoreSyncJob);
+export const scaScoreCleanupJob = container.get<ScaScoreCleanupJob>(TYPES.ScaScoreCleanupJob);
 export const eventPartitionJob = container.get<EventPartitionJob>(TYPES.EventPartitionJob);
 export const collectionBaselineJob = container.get<CollectionBaselineJob>(
   TYPES.CollectionBaselineJob,

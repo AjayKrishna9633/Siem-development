@@ -15,6 +15,9 @@ container.bind(TYPES.AgentSca).toConstantValue(sca);
 
 const { default: app } = (await import('../../src/app.ts')) as { default: Express };
 const { closeDatabase, recreateDatabase } = await import('../helpers/database.ts');
+const { AppDataSource } = await import('../../src/infrastructure/database/data-source.ts');
+const { PostgresScaScoreRepository } =
+  await import('../../src/infrastructure/database/repositories/sca-score.repository.ts');
 const { addActiveUser, setupFirstAdmin } = await import('../helpers/users.ts');
 
 const as = (user: ISignedInUser) => ({ Authorization: `Bearer ${user.token}` });
@@ -175,5 +178,45 @@ describe('agent SCA API', () => {
         method,
       ).toBe(404);
     }
+  });
+
+  it('gives the score history without asking Wazuh', async () => {
+    const url = `/api/agents/006/sca/${POLICY}/history`;
+    const daysAgo = (n: number) => new Date(Date.now() - n * 86_400_000);
+    const save = (days: number, score: number) =>
+      new PostgresScaScoreRepository(AppDataSource).save(
+        '006',
+        [
+          {
+            policyId: POLICY,
+            policyName: 'CIS',
+            passed: score,
+            failed: 100 - score,
+            notApplicable: 0,
+            total: 100,
+            score,
+            lastScanAt: daysAgo(days),
+          },
+        ],
+        daysAgo(days),
+      );
+    await save(200, 40);
+    await save(60, 50);
+    await save(1, 60);
+    const scores = async (query: string) => {
+      const res = await request(app)
+        .get(url + query)
+        .set(as(t1))
+        .expect(200);
+      return res.body.data.points.map((p: { score: number }) => p.score);
+    };
+    expect(await scores('?days=30')).toEqual([50, 60]);
+    expect(await scores('')).toEqual([40, 50, 60]);
+    expect(await scores('?days=365')).toEqual([40, 50, 60]);
+
+    await request(app).get(url).expect(401);
+    await request(app).get(`${url}?days=7`).set(as(t1)).expect(400);
+    const none = await request(app).get('/api/agents/999/sca/none/history').set(as(t1)).expect(200);
+    expect(none.body.data).toEqual({ points: [], checkedAt: null });
   });
 });

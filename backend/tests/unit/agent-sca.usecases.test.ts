@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
+  GetScaScoreHistoryUseCase,
   ListAgentScaChecksUseCase,
   ListAgentScaPoliciesUseCase,
 } from '../../src/application/use-cases/agents/agent-sca.usecases.ts';
@@ -67,5 +68,22 @@ describe('Agent SCA use cases', () => {
     }
     expect(sca.listPolicies).not.toHaveBeenCalled();
     expect(sca.listChecks).not.toHaveBeenCalled();
+  });
+
+  it('read the score history of the last days, for a role that can view agents', async () => {
+    const findHistory = vi.fn().mockResolvedValue({ points: [], checkedAt: null });
+    const history = new GetScaScoreHistoryUseCase(
+      { findHistory, save: vi.fn(), findCurrent: vi.fn(), deleteCheckedBefore: vi.fn() },
+      { now: () => new Date('2026-12-29T18:00:00Z') },
+    );
+    const input = { actor, wazuhId: '006', policyId: 'p', days: 30 };
+    hasPermission.mockReturnValue(true);
+    expect(await history.execute(input)).toEqual({ points: [], checkedAt: null });
+    expect(findHistory).toHaveBeenCalledWith('006', 'p', new Date('2026-11-29T18:00:00Z'));
+
+    findHistory.mockClear();
+    hasPermission.mockReturnValue(false);
+    await expect(history.execute(input)).rejects.toMatchObject({ code: AppErrorCode.FORBIDDEN });
+    expect(findHistory).not.toHaveBeenCalled();
   });
 });

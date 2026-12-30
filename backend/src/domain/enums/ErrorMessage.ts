@@ -55,6 +55,7 @@ export enum ErrorMessage {
   AGENT_NOT_FOUND = 'This agent does not exist in Wazuh. It may have been removed',
   SCA_POLICY_ID_INVALID = 'The policy id may use letters, digits, . _ and - (up to 64 characters)',
   SCA_RESULT_INVALID = 'result is passed, failed or not_applicable',
+  SCA_HISTORY_DAYS_INVALID = 'days is 30, 90 or 365',
   SCA_POLICY_NOT_FOUND = 'This agent has no such policy. It may not have been assessed against it yet',
   AGENT_NAME_TAKEN = 'An agent with this name is already registered. Choose another name, or remove the old agent in Wazuh first',
   AGENT_MANAGER_UNAVAILABLE = "SIEMple can't reach the Wazuh manager. Check that the wazuh-manager service is running and the WAZUH_API_* settings are correct",

@@ -41,7 +41,7 @@ describe('SyncScaScoresUseCase', () => {
       },
       listChecks: (id, policyId, query) => sca.listChecks(id, policyId, query),
     },
-    { save, findCurrent: vi.fn() },
+    { save, findCurrent: vi.fn(), findHistory: vi.fn(), deleteCheckedBefore: vi.fn() },
     { now: () => NOW },
     { pause, pickStart },
     logger,

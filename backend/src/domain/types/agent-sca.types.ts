@@ -39,6 +39,26 @@ export interface IScaScore {
 export interface ICurrentScaScore extends IScaScore {
   agentId: string;
   checkedAt: Date;
+  // Of the same policy's last scan at least a week ago. Null when there is none.
+  scoreWeekAgo: number | null;
+}
+
+// One point of a policy's score history: the last scan of a day.
+export interface IScaScorePoint {
+  scanAt: Date;
+  score: number;
+  passed: number;
+  failed: number;
+  notApplicable: number;
+  total: number;
+}
+
+export interface IScaScoreHistory {
+  // Oldest first. The first may be from before the requested time: the score that held then.
+  points: IScaScorePoint[];
+  // When SIEMple last saw the newest point's result, so its score held until then. Null without
+  // points.
+  checkedAt: Date | null;
 }
 
 // The tags one framework gives a check. `framework` is Wazuh's key unchanged ("pci_dss_v4.0");

@@ -7,8 +7,13 @@ import { HttpStatusCode } from '../../domain/enums/HttpStatusCode.ts';
 import { SuccessMessage } from '../../domain/enums/SuccessMessage.ts';
 import { actorFrom } from '../http/actor.ts';
 import { agentParamsSchema } from '../validators/agents.schema.ts';
-import { scaChecksParamsSchema, scaChecksQuerySchema } from '../validators/sca.schema.ts';
+import {
+  scaChecksParamsSchema,
+  scaChecksQuerySchema,
+  scaHistoryQuerySchema,
+} from '../validators/sca.schema.ts';
 import type {
+  IGetScaScoreHistoryUseCase,
   IListAgentScaChecksUseCase,
   IListAgentScaPoliciesUseCase,
 } from '../../application/interfaces/use-cases/agent-sca.interface.ts';
@@ -20,6 +25,8 @@ export class AgentScaController {
     @inject(TYPES.ListAgentScaPoliciesUseCase)
     private readonly _policies: IListAgentScaPoliciesUseCase,
     @inject(TYPES.ListAgentScaChecksUseCase) private readonly _checks: IListAgentScaChecksUseCase,
+    @inject(TYPES.GetScaScoreHistoryUseCase)
+    private readonly _history: IGetScaScoreHistoryUseCase,
   ) {}
 
   policies = catchAsync(async (req: Request, res: Response): Promise<void> => {
@@ -50,5 +57,19 @@ export class AgentScaController {
     res
       .status(HttpStatusCode.OK)
       .json(new ApiResponse(HttpStatusCode.OK, page, SuccessMessage.AGENT_SCA_CHECKS_FETCHED));
+  });
+
+  history = catchAsync(async (req: Request, res: Response): Promise<void> => {
+    const { id, policyId } = scaChecksParamsSchema.parse(req.params);
+    const { days } = scaHistoryQuerySchema.parse(req.query);
+    const history = await this._history.execute({
+      actor: actorFrom(req),
+      wazuhId: id,
+      policyId,
+      days,
+    });
+    res
+      .status(HttpStatusCode.OK)
+      .json(new ApiResponse(HttpStatusCode.OK, history, SuccessMessage.AGENT_SCA_HISTORY_FETCHED));
   });
 }

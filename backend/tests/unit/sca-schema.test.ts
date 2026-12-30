@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   scaChecksParamsSchema,
   scaChecksQuerySchema,
+  scaHistoryQuerySchema,
 } from '../../src/presentation/validators/sca.schema.ts';
 
 describe('scaChecksParamsSchema', () => {
@@ -64,6 +65,18 @@ describe('scaChecksQuerySchema', () => {
     expect(scaChecksQuerySchema.parse({ search: '   ' }).search).toBeUndefined();
     for (const search of ['-ssh', 'a;b', 'a%b', 'x'.repeat(101)]) {
       expect(scaChecksQuerySchema.safeParse({ search }).success, search).toBe(false);
+    }
+  });
+});
+
+describe('scaHistoryQuerySchema', () => {
+  it('takes 30, 90 or 365 days, 90 by default', () => {
+    expect(scaHistoryQuerySchema.parse({})).toEqual({ days: 90 });
+    for (const days of [30, 90, 365]) {
+      expect(scaHistoryQuerySchema.parse({ days: String(days) })).toEqual({ days });
+    }
+    for (const days of ['', '7', '31', '-90', '1e2', 'x']) {
+      expect(scaHistoryQuerySchema.safeParse({ days }).success, days).toBe(false);
     }
   });
 });

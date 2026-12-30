@@ -18,3 +18,12 @@ export interface IScaSyncPacing {
   // The position to start at, from 0 to count - 1.
   pickStart(count: number): number;
 }
+
+// How many days of SCA scores to keep (SCA_SCORE_RETENTION_DAYS).
+export interface IScaScoreRetentionConfig {
+  retentionDays: number;
+}
+
+export interface IScaScorePurgeResult {
+  deleted: number;
+}

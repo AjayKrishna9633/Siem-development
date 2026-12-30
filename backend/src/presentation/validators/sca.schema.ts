@@ -3,7 +3,7 @@ import { SCA_POLICY_ID } from '../../domain/constants/sca-frameworks.ts';
 import { ErrorMessage } from '../../domain/enums/ErrorMessage.ts';
 import { agentParamsSchema, inventoryQuerySchema, inventorySearch } from './agents.schema.ts';
 
-// /api/agents/:id/sca/:policyId/checks. The policy id ends up in the Wazuh URL, so it only takes
+// /api/agents/:id/sca/:policyId/checks and /history. The policy id ends up in the Wazuh URL, so it only takes
 // what Wazuh's own policy ids use.
 export const scaChecksParamsSchema = agentParamsSchema.extend({
   policyId: z.string().regex(SCA_POLICY_ID, ErrorMessage.SCA_POLICY_ID_INVALID),
@@ -30,4 +30,12 @@ export const scaChecksQuerySchema = inventoryQuerySchema.extend({
       .max(2_000_000_000)
       .optional(),
   ),
+});
+
+// How far back the score history goes.
+export const scaHistoryQuerySchema = z.object({
+  days: z
+    .enum(['30', '90', '365'], ErrorMessage.SCA_HISTORY_DAYS_INVALID)
+    .default('90')
+    .transform(Number),
 });
