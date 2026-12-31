@@ -4,10 +4,11 @@ import { AppError } from '../../../domain/errors/AppError.ts';
 import { AppErrorCode } from '../../../domain/enums/AppErrorCode.ts';
 import { ErrorMessage } from '../../../domain/enums/ErrorMessage.ts';
 import { resolveTimeRange, type ITimeRange } from '../shared/time-range.ts';
+import { isCursorTime } from '../shared/cursor-time.ts';
 
 const HOUR_MS = 3_600_000;
-const TIMESTAMP = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{6}Z$/;
-const BIGINT = /^\d{1,19}$/;
+const DIGITS = /^\d{1,19}$/;
+const MAX_BIGINT = 9_223_372_036_854_775_807n;
 
 export const encodeEventCursor = (cursor: IEventCursor): string =>
   Buffer.from(JSON.stringify({ t: cursor.eventTime, i: cursor.id })).toString('base64url');
@@ -24,8 +25,8 @@ export const decodeEventCursor = (raw: string): IEventCursor => {
   }
   if (typeof parsed !== 'object' || parsed === null) throw invalidCursor();
   const { t, i } = parsed as Record<string, unknown>;
-  if (typeof t !== 'string' || !TIMESTAMP.test(t)) throw invalidCursor();
-  if (typeof i !== 'string' || !BIGINT.test(i)) throw invalidCursor();
+  if (!isCursorTime(t)) throw invalidCursor();
+  if (typeof i !== 'string' || !DIGITS.test(i) || BigInt(i) > MAX_BIGINT) throw invalidCursor();
   return { eventTime: t, id: i };
 };
 
