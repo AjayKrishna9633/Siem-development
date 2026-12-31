@@ -136,6 +136,7 @@ application/              ── workflows ──
   use-cases/auth/         Login, refresh, logout, current user, profile, session check
   use-cases/account/      Change password, change email
   use-cases/detection-rules/ SIEMple's own rules: the engine, and list, create, change, archive
+  use-cases/hunts/        Threat hunting: search events by rule conditions
   use-cases/shared/       assertPermission, session building
   interfaces/             Ports: repositories, services, use cases
   types/use-case/         Input/output shapes
@@ -179,6 +180,7 @@ features/dashboard/       The Dashboard page: tiles, agent table, links into the
 features/audit/           The audit log page: api, table, filters, detail drawer, URL filter state
 features/events/          The Events page and the agent Events tab: api, table, filters, drawer
 features/rules/           The Detection rules page: table, drawer, form, the rule as a sentence
+features/hunt/            The Threat hunting page: form, results, the hunt in the URL
 features/mitre/           The MITRE ATT&CK page: matrix, filters, technique drawer; and the ATT&CK
                           names, tactics and version (generated data)
 features/fim/             The File integrity page and the agent Files tab: api, table, filters,
@@ -631,6 +633,8 @@ Only someone who can read the server's log has the setup token. Completing setup
 
 `POST /api/auth/login` → session; page reloads trade the refresh cookie for a new access token (`POST /api/auth/refresh`); `POST /api/auth/logout` ends the session family. All three are audited.
 
+Someone who opens a link while signed out, or whose session ran out, returns to the full link after signing in, filters included. After **Sign out** the next sign-in starts on the home page instead, because it may be another person.
+
 ### 13.4 Roles and account status
 
 User management ([UserManagement.tsx](../frontend/src/pages/settings/UserManagement.tsx)): pencil → change role (`PATCH /api/users/:id/role`), ban / check → disable / enable (`POST /api/users/:id/disable|enable`). Your own row's buttons are disabled. Disabling ends every session at once; enabling restores sign-in with the old password (or back to `invited` for someone who never accepted).
@@ -883,6 +887,19 @@ MITRE ATT&CK and ATT&CK are registered trademarks of The MITRE Corporation. The 
 - **Change in 7 days:** below a score, only when it changed. It compares the policy the score comes from with itself, because a week ago another policy may have been the lowest. The full history is on the agent's Configuration assessment tab.
 - **No sorting or search yet:** the order is the point of the page.
 
+### 13.16 Threat hunting (Threat hunting)
+
+`/hunt`, for `alerts.view` ([HuntPage.tsx](../frontend/src/features/hunt/pages/HuntPage.tsx)), answers "has this happened before?". It searches stored events with the conditions of a detection rule, raises no alert and saves nothing.
+
+- **What it searches:** one to five conditions that must all match, with the fields and tests of a rule on events (section 13.13). Text (3 characters or more) and a time range narrow it further. The text search is the one on the Events page.
+- **Time range:** the last 7 days by default, 90 at most. Results are newest first, in pages, without a total: counting would mean reading every match.
+- **The API** ([search-hunt.usecase.ts](../backend/src/application/use-cases/hunts/search-hunt.usecase.ts)) is `POST /api/hunts/search`. It only reads; it is a POST because conditions are nested. Like reading events, it isn't audited.
+- **The query** ([hunt.query.ts](../backend/src/infrastructure/database/queries/hunt.query.ts)) joins the Events page's filter with the rule engine's conditions. It doesn't use the engine's whole query, which leaves out events with no value to group by. So a hunt can find more events than a rule with the same conditions counts.
+- **Limits:** a read-only transaction, 5 seconds per query (then 422, as for a rule test), and 30 searches a minute per user. Each page of results counts as a search. With 900,000 made-up events, the slowest 7-day hunt took 29 ms and the slowest 90-day one 1.1 s.
+- **The hunt is in the URL**, so refresh, Back and a shared link show the same one. It runs on **Search** or when a link is opened, never while typing. After an edit the old results stay, with a note to search again.
+- **A link with an invalid part** fills in the rest of the form but doesn't run: without one of its conditions, a hunt would find more than was meant.
+- **A link holds up to 6,000 characters.** nginx refuses addresses over 8 KB, so a longer hunt could not be refreshed or shared.
+
 ---
 
 ## 14. The audit log
@@ -1023,6 +1040,7 @@ Base URL `/api`. 🔒 = access token required. Permission = what `authorize` che
 | GET    | `/agents/:id/sca/:policyId/history`    | 🔒     | `agents.view`     | GetScaScoreHistory (`days` 30, 90 or 365, default 90; one point a day, from SIEMple's database)                                                                                                                                                                        |
 | GET    | `/events`                              | 🔒     | `alerts.view`     | ListEvents (`from`/`to` default last 24 h, max 90 days; `agentId`, `minLevel`, `ruleId`, `group`, `mitre`, `q` ≥ 3 characters; `cursor`, `limit` ≤ 200; 120 a minute per user)                                                                                         |
 | GET    | `/events/:id`                          | 🔒     | `alerts.view`     | GetEvent (with the raw Wazuh alert as `raw`; 404 when gone; 400 for a non-numeric id)                                                                                                                                                                                  |
+| POST   | `/hunts/search`                        | 🔒     | `alerts.view`     | SearchHunt (`conditions`, 1 to 5, as in a rule on events; `q` ≥ 3 characters; `from`/`to` default last 7 days, max 90; `cursor`, `limit` ≤ 200; unknown keys refused; 400 names each bad field; 422 when it takes too long; 30 a minute per user)                      |
 | GET    | `/fim/changes`                         | 🔒     | `alerts.view`     | ListFimChanges (`from`/`to` like events; `agentId`, `change` added/modified/deleted, `path` exact or `folder`, not both; `cursor`, `limit` ≤ 200; 120 a minute per user)                                                                                               |
 | GET    | `/fim/changes/:id`                     | 🔒     | `alerts.view`     | GetFimChange (before, after, diff, who, and the raw alert; 404 for an event that isn't a file change)                                                                                                                                                                  |
 | GET    | `/alerts`                              | 🔒     | `alerts.view`     | ListAlerts (`status[]`, open by default; `severity[]`; `agentId`; `rule`, a detection rule; one of `assigneeId`, `mine`, `unassigned`; `escalated`; `from`/`to` on `last_seen`, default 30 days, max 90; `cursor`, `limit` ≤ 100; reads 120 a minute per user, shared) |
@@ -1261,6 +1279,14 @@ The audit log is something else: a permanent, database-backed record of security
 
 **Why are a rule's type, source and grouping locked once it exists?** The engine finds a rule's alerts by the rule and the value it grouped on. If the grouping changed from agent to user, a user named `001` could join the open alert of agent `001`. The source decides what the cursor is, an event id or an audit time, so another one has no place to continue from. The type decides what a closed alert means: a threshold rule never counts its events again, while a match rule counts nothing. To change any of them, archive the rule and create a new one; the old alerts keep pointing at the rule that raised them.
 
+**Why is a hunt a POST when it changes nothing?** Its conditions are a nested list, which a query string can't carry cleanly. The body gets the same checks as a rule's conditions, and the page keeps the hunt in its own address, so links still work.
+
+**Why does a hunt use the rule engine's conditions but not its query?** Sharing the conditions means a hunt and a rule read "source IP is one of" the same way. The engine's query also drops events that have no value to group by, such as one without a source IP. That is right for counting per source and wrong for a search, which would hide events without saying so.
+
+**Why doesn't a link with an invalid condition run without it?** Every condition narrows the search. Leaving one out finds more events, and the reader would take them for the results of the hunt they were sent. So the page fills in what is valid, says that something is missing and waits for Search.
+
+**Why is there no total on a hunt?** A page of results can stop at the first 50 matches. A total has to read every match in up to 90 days, which would be the slowest part of each search.
+
 ---
 
 ## 21. Known limitations and next steps
@@ -1309,6 +1335,10 @@ The audit log is something else: a permanent, database-backed record of security
 | Late events can miss a threshold rule         | A threshold rule ignores events up to the last one of its newest closed alert for the same source, so events stored out of order from before that are not counted. Match rules are not affected                                                                                                                                                                                                                                                                                                                   |
 | Rule conditions match technique ids exactly   | In a detection rule, MITRE technique `T1110` doesn't match an event tagged `T1110.001`. Wazuh tags its SSH rules 5710 and 5760 with the sub-technique, so such a rule must name `T1110.001`                                                                                                                                                                                                                                                                                                                       |
 | Testing a rule gives an estimate              | Live rules read events in small batches, and analysts close alerts in between, so the real number can differ. The test looks back 7 days, at 50,000 matches at most                                                                                                                                                                                                                                                                                                                                               |
+| Hunts search recorded events only             | Wazuh records matches of its rules at level 3 and above (section 13.10), so a hunt that finds nothing doesn't prove that nothing happened. Events older than `EVENTS_RETENTION_DAYS` are gone too                                                                                                                                                                                                                                                                                                                 |
+| Hunt conditions match exactly                 | Upper and lower case count, and technique ids match as in rules: `T1110` doesn't find `T1110.001`. The text search ignores case                                                                                                                                                                                                                                                                                                                                                                                   |
+| Hunts cover nine fields                       | Those of a rule on events. Other parts of an event, such as a process name, can only be found with the text search, and only if they are in the log line                                                                                                                                                                                                                                                                                                                                                          |
+| A hunt is part of the address                 | User names and IP addresses in it reach the browser history and the web server's access log                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | Unsaved rule changes can be lost              | The form asks before it is closed, and the browser before the tab is closed or reloaded. Following a link in the app or using Back doesn't ask: `BrowserRouter` can't block navigation, and moving to a data router is a separate change                                                                                                                                                                                                                                                                          |
 | Alerts are never deleted                      | No retention for `alerts` or `alert_notes` yet; their linked events still age out with `EVENTS_RETENTION_DAYS` and show as expired                                                                                                                                                                                                                                                                                                                                                                                |
 | Notifications are kept 90 days                | `alert_notifications` rows that are sent or failed are removed once a day when older than `ALERT_NOTIFICATION_RETENTION_DAYS` (default 90), in batches of 5,000 under the lock `lock:alert-notification-cleanup`. Pending rows are never removed. The Delivery panel only looks at the last 24 hours                                                                                                                                                                                                              |
