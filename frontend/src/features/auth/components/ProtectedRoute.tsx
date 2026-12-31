@@ -10,7 +10,7 @@ interface IProtectedRouteProps {
 }
 
 export const ProtectedRoute: React.FC<IProtectedRouteProps> = ({ permission, children }) => {
-  const { user, isAuthenticated, isLoading } = useAuthStore();
+  const { user, isAuthenticated, isLoading, signedOut } = useAuthStore();
   const location = useLocation();
 
   if (isLoading) {
@@ -25,7 +25,7 @@ export const ProtectedRoute: React.FC<IProtectedRouteProps> = ({ permission, chi
   }
 
   if (!isAuthenticated || !user) {
-    return <Navigate to="/login" state={{ from: location }} replace />;
+    return <Navigate to="/login" state={signedOut ? null : { from: location }} replace />;
   }
 
   if (permission && !can(user, permission)) {

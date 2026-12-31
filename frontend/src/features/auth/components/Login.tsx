@@ -17,7 +17,8 @@ import {
 } from './AuthLayout.tsx';
 
 export interface ILoginRedirectState {
-  from?: { pathname?: string };
+  // The page that asked for a sign-in, with its filters.
+  from?: { pathname?: string; search?: string; hash?: string };
   passwordReset?: boolean;
   email?: string;
 }
@@ -28,7 +29,7 @@ export const Login: React.FC = () => {
   const login = useAuthStore((s) => s.login);
 
   const redirect = location.state as ILoginRedirectState | null;
-  const from = redirect?.from?.pathname || '/';
+  const { pathname = '/', search = '', hash = '' } = redirect?.from ?? {};
 
   const {
     register,
@@ -45,7 +46,7 @@ export const Login: React.FC = () => {
     try {
       const res = await authService.login(email, password);
       login(res.accessToken, res.user);
-      navigate(from, { replace: true });
+      navigate({ pathname, search, hash }, { replace: true });
     } catch (err: unknown) {
       setError('root', { message: apiErrorMessage(err, 'Invalid credentials') });
     }
