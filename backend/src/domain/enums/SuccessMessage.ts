@@ -82,4 +82,5 @@ export enum SuccessMessage {
   RULE_ENABLED = 'Detection rule turned on',
   RULE_DISABLED = 'Detection rule turned off',
   RULE_ARCHIVED = 'Detection rule archived',
+  HUNT_SEARCHED = 'Matching events retrieved successfully',
 }

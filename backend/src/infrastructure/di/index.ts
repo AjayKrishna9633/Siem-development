@@ -192,6 +192,9 @@ import { PostgresSecurityEventRepository } from '../database/repositories/securi
 import { ListEventsUseCase } from '../../application/use-cases/events/list-events.usecase.ts';
 import { GetEventUseCase } from '../../application/use-cases/events/get-event.usecase.ts';
 import { EventsController } from '../../presentation/controllers/events.controller.ts';
+import { PostgresHuntRepository } from '../database/repositories/hunt.repository.ts';
+import { SearchHuntUseCase } from '../../application/use-cases/hunts/search-hunt.usecase.ts';
+import { HuntsController } from '../../presentation/controllers/hunts.controller.ts';
 import { ApplyCollectionBaselineUseCase } from '../../application/use-cases/agents/apply-collection-baseline.usecase.ts';
 import { CollectionBaselineJob } from '../jobs/collection-baseline.job.ts';
 import { PostgresFimChangeRepository } from '../database/repositories/fim-change.repository.ts';
@@ -525,6 +528,9 @@ container.bind(TYPES.SecurityEventRepository).to(PostgresSecurityEventRepository
 container.bind(TYPES.ListEventsUseCase).to(ListEventsUseCase);
 container.bind(TYPES.GetEventUseCase).to(GetEventUseCase);
 container.bind(TYPES.EventsController).to(EventsController);
+container.bind(TYPES.HuntRepository).to(PostgresHuntRepository);
+container.bind(TYPES.SearchHuntUseCase).to(SearchHuntUseCase);
+container.bind(TYPES.HuntsController).to(HuntsController);
 // What agents collect: SIEMple's block in the 'default' group's agent.conf.
 container.bind(TYPES.ApplyCollectionBaselineUseCase).to(ApplyCollectionBaselineUseCase);
 container.bind(TYPES.CollectionBaselineJob).to(CollectionBaselineJob).inSingletonScope();
@@ -568,6 +574,7 @@ export const inviteController = container.get<InviteController>(TYPES.InviteCont
 export const usersController = container.get<UsersController>(TYPES.UsersController);
 export const auditLogsController = container.get<AuditLogsController>(TYPES.AuditLogsController);
 export const eventsController = container.get<EventsController>(TYPES.EventsController);
+export const huntsController = container.get<HuntsController>(TYPES.HuntsController);
 export const fimController = container.get<FimController>(TYPES.FimController);
 export const agentFimController = container.get<AgentFimController>(TYPES.AgentFimController);
 export const agentScaController = container.get<AgentScaController>(TYPES.AgentScaController);
@@ -638,6 +645,7 @@ export const di = {
   healthController,
   agentsController,
   eventsController,
+  huntsController,
   fimController,
   agentFimController,
   agentScaController,

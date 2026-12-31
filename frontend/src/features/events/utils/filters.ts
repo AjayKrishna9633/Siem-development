@@ -11,7 +11,7 @@ export const MAX_SEARCH_LENGTH = 100;
 const HOUR_MS = 3_600_000;
 const DAY_MS = 24 * HOUR_MS;
 
-const PRESET_MS: Record<Exclude<EventRange, 'custom'>, number> = {
+export const PRESET_MS: Record<Exclude<EventRange, 'custom'>, number> = {
   '1h': HOUR_MS,
   '24h': DAY_MS,
   '7d': 7 * DAY_MS,
@@ -24,7 +24,7 @@ const EVENT_ID = /^[1-9]\d{0,18}$/;
 
 export const isEventId = (value: string): boolean => EVENT_ID.test(value);
 
-const validDate = (value: string | null): string | undefined => {
+export const validDate = (value: string | null): string | undefined => {
   if (!value) return undefined;
   const time = new Date(value).getTime();
   return Number.isNaN(time) ? undefined : new Date(time).toISOString();

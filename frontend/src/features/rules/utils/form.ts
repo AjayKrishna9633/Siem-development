@@ -99,18 +99,21 @@ export const withSource = (draft: IRuleDraft, source: RuleSource): IRuleDraft =>
   groupBy: GROUPS_BY_SOURCE[source][0] ?? draft.groupBy,
 });
 
-export const draftOf = (rule: IRule): IRuleDraft => ({
-  name: rule.name,
-  description: rule.description ?? '',
-  type: rule.type,
-  source: rule.source,
-  conditions: rule.conditions.map(({ field, op, value }) => ({
+export const conditionDrafts = (conditions: readonly IRuleCondition[]): IConditionDraft[] =>
+  conditions.map(({ field, op, value }) => ({
     key: nextKey(),
     field,
     op,
     value: Array.isArray(value) ? value : String(value),
     typed: '',
-  })),
+  }));
+
+export const draftOf = (rule: IRule): IRuleDraft => ({
+  name: rule.name,
+  description: rule.description ?? '',
+  type: rule.type,
+  source: rule.source,
+  conditions: conditionDrafts(rule.conditions),
   groupBy: rule.groupBy,
   thresholdCount: rule.thresholdCount === null ? '' : String(rule.thresholdCount),
   windowMinutes: rule.windowMinutes === null ? '' : String(rule.windowMinutes),
@@ -122,7 +125,7 @@ export const draftOf = (rule: IRule): IRuleDraft => ({
 
 const numberOf = (text: string): number => (text.trim() === '' ? Number.NaN : Number(text));
 
-const toCondition = (
+export const toCondition = (
   source: RuleSource,
   { field, op, value, typed }: IConditionDraft,
 ): IRuleCondition => {
@@ -155,11 +158,25 @@ export const isSameDraft = (a: IRuleDraft, b: IRuleDraft): boolean => contents(a
 const outside = (value: number | null, min: number, max: number): boolean =>
   value === null || !Number.isInteger(value) || value < min || value > max;
 
+export const conditionErrors = (conditions: readonly IRuleCondition[]): RuleErrors => {
+  const { LEVEL_MAX } = RULE_LIMITS;
+  const errors: Record<string, string> = {};
+  conditions.forEach(({ value }, i) => {
+    const path = `conditions.${i}.value`;
+    if (typeof value === 'number') {
+      if (outside(value, 0, LEVEL_MAX)) errors[path] = `Use a whole number from 0 to ${LEVEL_MAX}`;
+    } else if (value.length === 0) {
+      errors[path] = Array.isArray(value) ? 'Enter at least one value' : 'Enter a value';
+    }
+  });
+  return errors;
+};
+
 // Only what is missing or out of range. The server checks the rest, such as the form of an id.
 export const draftErrors = (draft: IRuleDraft): RuleErrors => {
   const rule = definitionOf(draft);
-  const { THRESHOLD_MIN, THRESHOLD_MAX, WINDOW_MIN, WINDOW_MAX, LEVEL_MAX } = RULE_LIMITS;
-  const errors: Record<string, string> = {};
+  const { THRESHOLD_MIN, THRESHOLD_MAX, WINDOW_MIN, WINDOW_MAX } = RULE_LIMITS;
+  const errors: Record<string, string> = { ...conditionErrors(rule.conditions) };
   if (!rule.name) errors['name'] = 'Enter a name';
   if (rule.mitreIds.length === 0) errors['mitreIds'] = 'Choose at least one MITRE technique';
   if (rule.type === 'threshold') {
@@ -170,14 +187,6 @@ export const draftErrors = (draft: IRuleDraft): RuleErrors => {
       errors['windowMinutes'] = `Use ${WINDOW_MIN} to ${WINDOW_MAX} minutes`;
     }
   }
-  rule.conditions.forEach(({ value }, i) => {
-    const path = `conditions.${i}.value`;
-    if (typeof value === 'number') {
-      if (outside(value, 0, LEVEL_MAX)) errors[path] = `Use a whole number from 0 to ${LEVEL_MAX}`;
-    } else if (value.length === 0) {
-      errors[path] = Array.isArray(value) ? 'Enter at least one value' : 'Enter a value';
-    }
-  });
   return errors;
 };
 

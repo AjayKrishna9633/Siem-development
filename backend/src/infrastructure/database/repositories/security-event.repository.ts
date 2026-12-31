@@ -18,7 +18,7 @@ import type { ISecurityEventDetailRow, ISecurityEventRow } from '../rows/securit
 const utcText = (column: string) =>
   `to_char(${column} AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')`;
 
-const LIST_COLUMNS = `
+export const LIST_COLUMNS = `
   id::text AS id, ${utcText('event_time')} AS event_time,
   rule_id, rule_level, rule_description, rule_groups, mitre_ids, mitre_tactics,
   agent_id, agent_name, agent_ip, src_ip, src_user, dst_user, location, decoder`;

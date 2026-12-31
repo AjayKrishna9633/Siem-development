@@ -37,3 +37,10 @@ it('hides the MITRE matrix from everyone else', () => {
   renderAs(['agents.view']);
   expect(screen.queryByRole('link', { name: 'MITRE ATT&CK' })).not.toBeInTheDocument();
 });
+
+it('links to threat hunting, after the rules, for people who may see alerts', () => {
+  renderAs(['alerts.view']);
+  const names = screen.getAllByRole('link').map((l) => l.getAttribute('aria-label'));
+  expect(names[names.indexOf('Detection rules') + 1]).toBe('Threat hunting');
+  expect(screen.getByRole('link', { name: 'Threat hunting' })).toHaveAttribute('href', '/hunt');
+});

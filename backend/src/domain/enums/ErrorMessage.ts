@@ -123,4 +123,6 @@ export enum ErrorMessage {
   TOO_MANY_RULE_REQUESTS = 'Too many rule requests. Wait a minute and try again',
   TOO_MANY_RULE_CHANGES = 'Too many rule changes. Wait a minute and try again',
   TOO_MANY_RULE_PREVIEWS = 'Too many rule tests. Wait a minute and try again',
+  HUNT_TIMEOUT = 'This search took too long. Narrow the conditions or time range',
+  TOO_MANY_HUNTS = 'Too many searches. Wait a minute and try again',
 }

@@ -1,0 +1,4 @@
+export const HUNT_LIMITS = {
+  DEFAULT_RANGE_DAYS: 7,
+  STATEMENT_TIMEOUT_MS: 5_000,
+} as const;

@@ -1,5 +1,4 @@
 import React, { useEffect, useId, useState } from 'react';
-import { Plus } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/Button.tsx';
 import { Field, Input, Select, Toggle } from '@/components/ui/Form.tsx';
@@ -27,7 +26,6 @@ import {
   draftOf,
   emptyDraft,
   isSameDraft,
-  newCondition,
   withSource,
   withoutErrors,
   type IRuleDraft,
@@ -35,7 +33,7 @@ import {
 } from '../utils/form.ts';
 import { conditionText, ruleSentence } from '../utils/sentence.ts';
 import { ChipInput } from './ChipInput.tsx';
-import { ConditionRow } from './ConditionRow.tsx';
+import { ConditionList } from './ConditionList.tsx';
 import { LockedFields } from './LockedFields.tsx';
 import { RuleConflict } from './RuleConflict.tsx';
 import { RulePreview } from './RulePreview.tsx';
@@ -229,42 +227,12 @@ export const RuleForm: React.FC<IRuleFormProps> = ({
 
       {!isBuiltin && (
         <FormSection title="Conditions">
-          <p className="text-xs text-muted">All of them must match.</p>
-          <ul className="space-y-3">
-            {draft.conditions.map((condition, i) => (
-              <ConditionRow
-                key={condition.key}
-                number={i + 1}
-                source={draft.source}
-                condition={condition}
-                error={
-                  errors[`conditions.${i}.value`] ??
-                  errors[`conditions.${i}.op`] ??
-                  errors[`conditions.${i}.field`]
-                }
-                onChange={(next) =>
-                  set({ conditions: draft.conditions.map((c) => (c.key === next.key ? next : c)) })
-                }
-                onRemove={
-                  draft.conditions.length > 1
-                    ? () =>
-                        set({ conditions: draft.conditions.filter((c) => c.key !== condition.key) })
-                    : undefined
-                }
-              />
-            ))}
-          </ul>
-          {errors['conditions'] && <p className="text-xs text-critical">{errors['conditions']}</p>}
-          {draft.conditions.length < RULE_LIMITS.CONDITIONS && (
-            <Button
-              size="sm"
-              variant="outline"
-              icon={<Plus className="size-3.5" />}
-              onClick={() => set({ conditions: [...draft.conditions, newCondition(draft.source)] })}
-            >
-              Add a condition
-            </Button>
-          )}
+          <ConditionList
+            source={draft.source}
+            conditions={draft.conditions}
+            errors={errors}
+            onChange={(conditions) => set({ conditions })}
+          />
         </FormSection>
       )}
 
