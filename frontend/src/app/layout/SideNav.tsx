@@ -1,6 +1,7 @@
 import React from 'react';
 import { Link, NavLink } from 'react-router';
 import {
+  Bug,
   Crosshair,
   FileDiff,
   Grid3x3,
@@ -40,6 +41,7 @@ const GROUPS: INavItem[][] = [
     { label: 'Threat hunting', to: '/hunt', icon: Crosshair, permissions: ['alerts.view'] },
     { label: 'MITRE ATT&CK', to: '/mitre', icon: Grid3x3, permissions: ['alerts.view'] },
     { label: 'File integrity', to: '/fim', icon: FileDiff, permissions: ['alerts.view'] },
+    { label: 'Malware', to: '/malware', icon: Bug, permissions: ['alerts.view'] },
   ],
   [
     { label: 'Agents', to: '/agents', icon: MonitorSmartphone, permissions: ['agents.view'] },

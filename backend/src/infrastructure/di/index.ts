@@ -203,6 +203,9 @@ import {
   ListFimChangesUseCase,
 } from '../../application/use-cases/fim/fim-changes.usecases.ts';
 import { FimController } from '../../presentation/controllers/fim.controller.ts';
+import { PostgresMalwareEventRepository } from '../database/repositories/malware-event.repository.ts';
+import { ListMalwareFindingsUseCase } from '../../application/use-cases/malware/list-malware-findings.usecase.ts';
+import { MalwareController } from '../../presentation/controllers/malware.controller.ts';
 import { WazuhAgentFim } from '../integrations/wazuh/wazuh-agent-fim.ts';
 import { CachedAgentFim } from '../integrations/wazuh/cached-agent-fim.ts';
 import type { IAgentSca } from '../../application/interfaces/services/agent-sca.interface.ts';
@@ -544,6 +547,10 @@ container.bind(TYPES.GetAgentFimScanUseCase).to(GetAgentFimScanUseCase);
 container.bind(TYPES.StartAgentFimScanUseCase).to(StartAgentFimScanUseCase);
 container.bind(TYPES.GetAgentFimCapabilitiesUseCase).to(GetAgentFimCapabilitiesUseCase);
 container.bind(TYPES.AgentFimController).to(AgentFimController);
+// Malware findings: the rootcheck and Defender detections among the agent events.
+container.bind(TYPES.MalwareEventRepository).to(PostgresMalwareEventRepository);
+container.bind(TYPES.ListMalwareFindingsUseCase).to(ListMalwareFindingsUseCase);
+container.bind(TYPES.MalwareController).to(MalwareController);
 container.bind(TYPES.ListAgentScaPoliciesUseCase).to(ListAgentScaPoliciesUseCase);
 container.bind(TYPES.ListAgentScaChecksUseCase).to(ListAgentScaChecksUseCase);
 container.bind(TYPES.GetScaScoreHistoryUseCase).to(GetScaScoreHistoryUseCase);
@@ -576,6 +583,7 @@ export const auditLogsController = container.get<AuditLogsController>(TYPES.Audi
 export const eventsController = container.get<EventsController>(TYPES.EventsController);
 export const huntsController = container.get<HuntsController>(TYPES.HuntsController);
 export const fimController = container.get<FimController>(TYPES.FimController);
+export const malwareController = container.get<MalwareController>(TYPES.MalwareController);
 export const agentFimController = container.get<AgentFimController>(TYPES.AgentFimController);
 export const agentScaController = container.get<AgentScaController>(TYPES.AgentScaController);
 export const agentOverviewController = container.get<AgentOverviewController>(
@@ -647,6 +655,7 @@ export const di = {
   eventsController,
   huntsController,
   fimController,
+  malwareController,
   agentFimController,
   agentScaController,
   agentOverviewController,

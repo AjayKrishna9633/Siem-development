@@ -44,3 +44,10 @@ it('links to threat hunting, after the rules, for people who may see alerts', ()
   expect(names[names.indexOf('Detection rules') + 1]).toBe('Threat hunting');
   expect(screen.getByRole('link', { name: 'Threat hunting' })).toHaveAttribute('href', '/hunt');
 });
+
+it('links to malware, after file integrity, for people who may see alerts', () => {
+  renderAs(['alerts.view']);
+  const names = screen.getAllByRole('link').map((l) => l.getAttribute('aria-label'));
+  expect(names[names.indexOf('File integrity') + 1]).toBe('Malware');
+  expect(screen.getByRole('link', { name: 'Malware' })).toHaveAttribute('href', '/malware');
+});

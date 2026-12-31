@@ -19,6 +19,7 @@ import { FimPage } from '@/features/fim';
 import { MitrePage } from '@/features/mitre';
 import { RulesPage } from '@/features/rules';
 import { HuntPage } from '@/features/hunt';
+import { MalwarePage } from '@/features/malware';
 import { AlertSettingsPage } from '@/features/alert-settings';
 import { EmailSettingsPage } from '@/features/email-settings';
 import { FimSettingsPage } from '@/features/fim-settings';
@@ -110,6 +111,14 @@ export const AppRoutes: React.FC = () => (
         element={
           <ProtectedRoute permission="alerts.view">
             <FimPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/malware"
+        element={
+          <ProtectedRoute permission="alerts.view">
+            <MalwarePage />
           </ProtectedRoute>
         }
       />

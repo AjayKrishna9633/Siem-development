@@ -9,6 +9,7 @@ ingest service tails. One JSON object per line, as Wazuh writes them.
 | `fim-linux.jsonl`        | `inv-ubuntu`: file integrity (syscheck) alerts, one of each kind                                                                           | lab, 2026-12-08                |
 | `fim-diff-missing.jsonl` | `/etc/crontab` modified on `inv-ubuntu` (with its diff) and on `inv-rocky` with `diff` moved away (no `diff` field; the agent logged 6714) | lab, 2026-12-11                |
 | `windows.jsonl`          | One Windows agent: two failed logons (event 4625, rule 60122), one with a source address and one without                                   | lab, 2026-12-13 and 2026-12-16 |
+| `malware.jsonl`          | Three Windows agents: Microsoft Defender events; one Windows and one Linux agent: rootcheck alerts                                         | lab, 2026-12-07 to 2026-12-31  |
 
 ## Windows logon failures (`windows.jsonl`)
 
@@ -18,6 +19,32 @@ program path. Everything else is as captured.
 
 Without a source address, Windows writes `-` in the message text and Wazuh leaves `ipAddress` out
 of `eventdata`.
+
+## Defender and rootcheck (`malware.jsonl`)
+
+Taken from the stored events, like `windows.jsonl`. Redacted: computer, agent and account names,
+and agent IPs. Everything else is as captured.
+
+| Line | Rule  | What it is                                                                       |
+| ---- | ----- | -------------------------------------------------------------------------------- |
+| 1    | 62123 | Defender event 1116: found the EICAR test file, a harmless file for testing      |
+| 2    | 62124 | Defender event 1117: put that file in quarantine, five seconds later             |
+| 3    | 62128 | Defender event 1150: running and healthy. Not a finding                          |
+| 4    | 62154 | Defender event 5007: configuration changed. Not a finding                        |
+| 5    | 62120 | Defender event 1013: deleted its malware history. Not a finding                  |
+| 6    | 513   | rootcheck: an antivirus site in the Windows hosts file                           |
+| 7–9  | 521   | rootcheck: files of one Docker container "hidden from stats", from the same scan |
+
+- Defender's `eventdata` keys contain spaces: `threat Name`, `action Name`, `detection ID`. Their
+  case varies between events: `engine Version` on 1116, `engine version` on 1150.
+- `path` is a list, and can hold the download address, a process ID and its start time:
+  `file:_C:\\…; webfile:_C:\\…|https://…|pid:13176,ProcessStart:…`.
+- On 1116 `action Name` is `Not Applicable`: nothing has been done yet.
+- rootcheck puts the path in `data.file` on rule 513. On 521 there is no `data.file`, and the path
+  is inside `data.title`.
+
+Not captured: Defender events 1006, 1007, 1008, 1009, 1015, 1118 and 1119, and rootcheck's messages
+about hidden processes, hidden ports and trojaned files.
 
 ## FIM alerts (`fim-linux.jsonl`)
 

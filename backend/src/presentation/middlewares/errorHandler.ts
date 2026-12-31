@@ -74,6 +74,7 @@ const statusByCode: Record<AppErrorCode, number> = {
   // Not a 5xx: the server is fine, and the monitoring counts those as its errors.
   [AppErrorCode.RULE_PREVIEW_TIMEOUT]: HttpStatusCode.UNPROCESSABLE_ENTITY,
   [AppErrorCode.HUNT_TIMEOUT]: HttpStatusCode.UNPROCESSABLE_ENTITY,
+  [AppErrorCode.MALWARE_TIMEOUT]: HttpStatusCode.UNPROCESSABLE_ENTITY,
 };
 
 const PG_INVALID_TEXT_REPRESENTATION = '22P02';

@@ -51,3 +51,17 @@ it('refuses threat hunting without it', () => {
   openAs(['agents.view'], '/hunt');
   expect(screen.queryByRole('heading', { name: 'Threat hunting' })).not.toBeInTheDocument();
 });
+
+it('opens the malware page with alerts.view only', () => {
+  server.use(
+    http.get('*/api/malware/findings', () => HttpResponse.json({}, { status: 503 })),
+    http.get('*/api/agents', () => HttpResponse.json({}, { status: 403 })),
+  );
+  openAs(['alerts.view'], '/malware');
+  expect(screen.getByRole('heading', { name: 'Malware' })).toBeInTheDocument();
+});
+
+it('refuses the malware page without it', () => {
+  openAs(['agents.view'], '/malware');
+  expect(screen.queryByRole('heading', { name: 'Malware' })).not.toBeInTheDocument();
+});
