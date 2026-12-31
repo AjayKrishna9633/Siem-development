@@ -18,6 +18,7 @@ import { setupRoutes } from './presentation/routes/setup.routes.ts';
 import { healthRoutes } from './presentation/routes/health.routes.ts';
 import { agentsRoutes } from './presentation/routes/agents.routes.ts';
 import { eventsRoutes } from './presentation/routes/events.routes.ts';
+import { huntsRoutes } from './presentation/routes/hunts.routes.ts';
 import { fimRoutes } from './presentation/routes/fim.routes.ts';
 import { detectionRulesRoutes } from './presentation/routes/detection-rules.routes.ts';
 import { alertsRoutes } from './presentation/routes/alerts.routes.ts';
@@ -64,6 +65,7 @@ app.use(
   ),
 );
 app.use('/api/events', eventsRoutes(di.eventsController, di.authMiddleware));
+app.use('/api/hunts', huntsRoutes(di.huntsController, di.authMiddleware));
 app.use('/api/fim', fimRoutes(di.fimController, di.authMiddleware));
 app.use('/api/alerts', alertsRoutes(di.alertsController, di.authMiddleware));
 app.use('/api/rules', detectionRulesRoutes(di.detectionRulesController, di.authMiddleware));

@@ -1,4 +1,4 @@
-import type { IEventCursor } from '../../types/use-case/event.types.ts';
+import type { IEventCursor, IEventPage, ISecurityEvent } from '../../types/use-case/event.types.ts';
 import { EVENT_QUERY_LIMITS } from '../../../domain/constants/events.ts';
 import { AppError } from '../../../domain/errors/AppError.ts';
 import { AppErrorCode } from '../../../domain/enums/AppErrorCode.ts';
@@ -27,6 +27,19 @@ export const decodeEventCursor = (raw: string): IEventCursor => {
   if (typeof t !== 'string' || !TIMESTAMP.test(t)) throw invalidCursor();
   if (typeof i !== 'string' || !BIGINT.test(i)) throw invalidCursor();
   return { eventTime: t, id: i };
+};
+
+// rows holds one more than the page when there are older ones.
+export const toEventPage = (rows: readonly ISecurityEvent[], limit: number): IEventPage => {
+  const items = rows.slice(0, limit);
+  const last = items.at(-1);
+  return {
+    items,
+    nextCursor:
+      rows.length > limit && last
+        ? encodeEventCursor({ eventTime: last.eventTime, id: last.id })
+        : null,
+  };
 };
 
 // The last 24 hours unless asked otherwise; never more than 90 days, so a query only ever touches

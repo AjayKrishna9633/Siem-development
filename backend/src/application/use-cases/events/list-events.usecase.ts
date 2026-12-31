@@ -7,7 +7,7 @@ import type { IListEventsInput } from '../../dtos/events/request/events-request.
 import type { IEventPage } from '../../types/use-case/event.types.ts';
 import { Permission } from '../../../domain/enums/Permission.ts';
 import { assertPermission } from '../shared/access.ts';
-import { decodeEventCursor, encodeEventCursor, resolveEventRange } from './event-paging.ts';
+import { decodeEventCursor, resolveEventRange, toEventPage } from './event-paging.ts';
 
 // Viewing events is not audited, like agent details: it changes nothing.
 @injectable()
@@ -24,14 +24,6 @@ export class ListEventsUseCase implements IListEventsUseCase {
     const cursor = input.cursor ? decodeEventCursor(input.cursor) : null;
 
     const rows = await this._events.findPage({ ...input.query, from, to }, cursor, input.limit + 1);
-    const items = rows.slice(0, input.limit);
-    const last = items.at(-1);
-    return {
-      items,
-      nextCursor:
-        rows.length > input.limit && last
-          ? encodeEventCursor({ eventTime: last.eventTime, id: last.id })
-          : null,
-    };
+    return toEventPage(rows, input.limit);
   }
 }

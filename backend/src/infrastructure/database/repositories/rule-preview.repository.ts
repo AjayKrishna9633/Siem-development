@@ -13,6 +13,7 @@ import type {
   IStoredRule,
   RuleRange,
 } from '../../../application/types/use-case/detection-rule.types.ts';
+import { isStatementTimeout } from '../pg-errors.ts';
 import { toRuleHit } from '../mappers/detection-rule.mapper.ts';
 import {
   PREVIEW_AUDIT_PERIOD_SQL,
@@ -21,12 +22,8 @@ import {
 } from '../queries/rule-preview.query.ts';
 import type { IPreviewPeriodRow, IRuleHitRow } from '../rows/detection-rule.row.ts';
 
-const PG_QUERY_CANCELED = '57014';
 const LOWEST_UUID = '00000000-0000-0000-0000-000000000000';
 const HIGHEST_UUID = 'ffffffff-ffff-ffff-ffff-ffffffffffff';
-
-const isTimeout = (err: unknown): boolean =>
-  typeof err === 'object' && err !== null && 'code' in err && err.code === PG_QUERY_CANCELED;
 
 const rangeOf = (source: RuleSource, row: IPreviewPeriodRow): RuleRange =>
   source === RuleSource.EVENTS
@@ -51,7 +48,7 @@ export class PostgresRulePreviewRepository implements IRulePreviewRepository {
         return this.read(tx, rule, limits);
       });
     } catch (err) {
-      if (isTimeout(err)) {
+      if (isStatementTimeout(err)) {
         throw new AppError(AppErrorCode.RULE_PREVIEW_TIMEOUT, ErrorMessage.RULE_PREVIEW_TIMEOUT);
       }
       throw err;

@@ -13,7 +13,7 @@ import type { IRuleDefinition } from '../../domain/types/detection-rule.types.ts
 const versionField = z.number('version is required').int().min(0);
 
 // Shapes only. What a value may be depends on its field, which ruleProblems() knows.
-const condition = z.strictObject({
+export const conditionSchema = z.strictObject({
   field: z.string(),
   op: z.enum(RuleOperator),
   value: z.union([z.string(), z.number(), z.array(z.string()).max(RULE_LIMITS.VALUES)]),
@@ -28,7 +28,7 @@ const definition = {
     .transform((text) => text || null),
   type: z.enum(RuleType),
   source: z.enum(RuleSource),
-  conditions: z.array(condition),
+  conditions: z.array(conditionSchema),
   groupBy: z.enum(RuleGroupBy),
   thresholdCount: z.number().nullish().default(null),
   windowMinutes: z.number().nullish().default(null),
