@@ -14,8 +14,10 @@ interface IEventsTableProps {
   emptyText: string;
   selectedId?: string | null;
   onSelect: (event: IEvent) => void;
-  // Left out where every row is the same agent (the agent's own Events tab).
+  // Makes the agent's name a button that filters by it.
   onFilterAgent?: (event: IEvent) => void;
+  // Off where every row is the same agent (the agent's own Events tab).
+  showAgent?: boolean;
 }
 
 export const EventsTable: React.FC<IEventsTableProps> = ({
@@ -26,8 +28,9 @@ export const EventsTable: React.FC<IEventsTableProps> = ({
   selectedId,
   onSelect,
   onFilterAgent,
+  showAgent = !!onFilterAgent,
 }) => {
-  const columns = onFilterAgent ? 6 : 5;
+  const columns = showAgent ? 6 : 5;
   return (
     <div className="overflow-x-auto">
       <Table aria-label="Events" aria-busy={loading || refreshing} className="min-w-[56rem]">
@@ -36,7 +39,7 @@ export const EventsTable: React.FC<IEventsTableProps> = ({
             <Th>Time</Th>
             <Th>Severity</Th>
             <Th>Event</Th>
-            {onFilterAgent && <Th>Agent</Th>}
+            {showAgent && <Th>Agent</Th>}
             <Th>User / source</Th>
             <Th>MITRE</Th>
           </tr>
@@ -58,6 +61,7 @@ export const EventsTable: React.FC<IEventsTableProps> = ({
                 selected={event.id === selectedId}
                 onSelect={onSelect}
                 onFilterAgent={onFilterAgent}
+                showAgent={showAgent}
               />
             ))}
         </tbody>
@@ -71,7 +75,8 @@ const EventRow: React.FC<{
   selected: boolean;
   onSelect: (event: IEvent) => void;
   onFilterAgent?: (event: IEvent) => void;
-}> = ({ event, selected, onSelect, onFilterAgent }) => {
+  showAgent: boolean;
+}> = ({ event, selected, onSelect, onFilterAgent, showAgent }) => {
   const title = event.rule.description ?? `Rule ${event.rule.id}`;
   const who = event.srcUser ?? event.dstUser;
   return (
@@ -100,19 +105,23 @@ const EventRow: React.FC<{
         </p>
         <p className="font-mono text-[11px] text-muted">Rule {event.rule.id}</p>
       </Td>
-      {onFilterAgent && (
+      {showAgent && (
         <Td>
-          <button
-            type="button"
-            title="Show only this agent's events"
-            onClick={(e) => {
-              e.stopPropagation();
-              onFilterAgent(event);
-            }}
-            className="max-w-[12rem] truncate text-left text-ink hover:text-accent hover:underline"
-          >
-            {event.agent.name}
-          </button>
+          {onFilterAgent ? (
+            <button
+              type="button"
+              title="Show only this agent's events"
+              onClick={(e) => {
+                e.stopPropagation();
+                onFilterAgent(event);
+              }}
+              className="max-w-[12rem] truncate text-left text-ink hover:text-accent hover:underline"
+            >
+              {event.agent.name}
+            </button>
+          ) : (
+            <p className="max-w-[12rem] truncate text-ink">{event.agent.name}</p>
+          )}
           <p className="font-mono text-[11px] text-muted">{event.agent.id}</p>
         </Td>
       )}

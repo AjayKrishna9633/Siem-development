@@ -41,3 +41,13 @@ it.each<Permission>(['agents.view', 'alerts.view'])(
     expect(screen.queryByRole('heading', { name: 'Dashboard' })).not.toBeInTheDocument();
   },
 );
+
+it('opens the threat hunting page with alerts.view only', () => {
+  openAs(['alerts.view'], '/hunt');
+  expect(screen.getByRole('heading', { name: 'Threat hunting' })).toBeInTheDocument();
+});
+
+it('refuses threat hunting without it', () => {
+  openAs(['agents.view'], '/hunt');
+  expect(screen.queryByRole('heading', { name: 'Threat hunting' })).not.toBeInTheDocument();
+});

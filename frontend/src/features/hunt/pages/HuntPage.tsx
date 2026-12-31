@@ -1,0 +1,157 @@
+import React, { useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router';
+import { Page, PageHeader } from '@/components/ui/PageHeader.tsx';
+import { Panel } from '@/components/ui/Panel.tsx';
+import { EventDetailDrawer, isEventId, useEvent } from '@/features/events';
+import type { RuleErrors } from '@/features/rules';
+import { HuntForm } from '../components/HuntForm.tsx';
+import { HuntResults } from '../components/HuntResults.tsx';
+import type { IHuntDraft } from '../types/hunt.types.ts';
+import {
+  MAX_LINK_LENGTH,
+  draftOf,
+  huntErrors,
+  huntFromParams,
+  huntKey,
+  huntOf,
+  huntToParams,
+} from '../utils/hunt.ts';
+
+const OPEN_EVENT_PARAM = 'event';
+
+const Notice: React.FC<{ children: React.ReactNode }> = ({ children }) => (
+  <p role="status" className="border-b border-line bg-medium/10 px-4 py-2.5 text-sm text-ink">
+    {children}
+  </p>
+);
+
+export const HuntPage: React.FC = () => {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const rawEventId = searchParams.get(OPEN_EVENT_PARAM);
+  const eventId = rawEventId && isEventId(rawEventId) ? rawEventId : null;
+  const opened = useEvent(eventId);
+
+  // The URL without the open event: the hunt that was searched.
+  const link = useMemo(() => {
+    const params = new URLSearchParams(searchParams);
+    params.delete(OPEN_EVENT_PARAM);
+    return params.toString();
+  }, [searchParams]);
+  const { hunt, incomplete } = useMemo(() => huntFromParams(new URLSearchParams(link)), [link]);
+  const key = huntKey(hunt);
+  // A link can also hold a range that ends before it starts.
+  const linkErrors = hunt.conditions.length > 0 ? huntErrors(hunt, new Date()) : {};
+  const active = hunt.conditions.length > 0 && !incomplete && Object.keys(linkErrors).length === 0;
+
+  const [draft, setDraft] = useState(() => draftOf(hunt));
+  const [errors, setErrors] = useState<RuleErrors>({});
+  const [message, setMessage] = useState<string | null>(null);
+  const [refused, setRefused] = useState<{ key: string; fields: RuleErrors } | null>(null);
+  // Searching the same hunt again starts it over.
+  const [run, setRun] = useState(0);
+
+  // Back, Forward or another link: the form follows the URL.
+  const [formLink, setFormLink] = useState(link);
+  if (formLink !== link) {
+    setFormLink(link);
+    if (huntKey(huntOf(draft)) !== key) setDraft(draftOf(hunt));
+    setErrors({});
+    setMessage(null);
+  }
+
+  const draftKey = huntKey(huntOf(draft));
+  const shownErrors = {
+    ...(refused?.key === draftKey && refused.fields),
+    ...(draftKey === key && linkErrors),
+    ...errors,
+  };
+
+  const change = (patch: Partial<IHuntDraft>) => {
+    setDraft((before) => ({ ...before, ...patch }));
+    setErrors({});
+    setMessage(null);
+  };
+
+  const search = () => {
+    const next = huntOf(draft);
+    const problems = huntErrors(next, new Date());
+    setErrors(problems);
+    if (Object.keys(problems).length > 0) {
+      setMessage('Check the marked fields.');
+      return;
+    }
+    const params = huntToParams(next);
+    if (params.toString().length > MAX_LINK_LENGTH) {
+      setMessage('This hunt is too long for a link. Use fewer values.');
+      return;
+    }
+    setMessage(null);
+    setRefused(null);
+    const again = params.toString() === link;
+    // Only then: the page can render with this before the new URL, and would search the old hunt.
+    if (again) setRun((n) => n + 1);
+    // Back returns to the hunt before.
+    setSearchParams(params, { replace: again });
+  };
+
+  const setOpenEvent = (id: string | null) => {
+    const params = new URLSearchParams(link);
+    if (id) params.set(OPEN_EVENT_PARAM, id);
+    setSearchParams(params, { replace: true });
+  };
+
+  return (
+    <Page>
+      <PageHeader
+        crumbs={[{ label: 'Threat hunting' }]}
+        title="Threat hunting"
+        description="Searches events Wazuh recorded (level 3 and above)."
+      />
+
+      <Panel className="bg-raised/30">
+        {incomplete && (
+          <Notice>
+            Part of this link wasn&apos;t valid and was left out. Check the hunt, then search.
+          </Notice>
+        )}
+        <HuntForm
+          draft={draft}
+          errors={shownErrors}
+          message={message}
+          onChange={change}
+          onSearch={search}
+        />
+      </Panel>
+
+      <Panel aria-label="Results" className="bg-raised/30">
+        {active ? (
+          <>
+            {draftKey !== key && (
+              <Notice>You changed the hunt. Search to update the results.</Notice>
+            )}
+            <HuntResults
+              key={`${run}:${key}`}
+              hunt={hunt}
+              selectedId={eventId}
+              onSelect={(event) => setOpenEvent(event.id)}
+              onRefused={(fields) => setRefused({ key, fields })}
+            />
+          </>
+        ) : (
+          <p className="px-4 py-12 text-center text-sm text-muted">
+            Set the conditions, then search.
+          </p>
+        )}
+      </Panel>
+
+      {eventId && (
+        <EventDetailDrawer
+          event={opened.event}
+          loading={opened.loading}
+          error={opened.error}
+          onClose={() => setOpenEvent(null)}
+        />
+      )}
+    </Page>
+  );
+};

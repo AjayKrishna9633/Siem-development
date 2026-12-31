@@ -77,9 +77,9 @@ export const ConditionRow: React.FC<IConditionRowProps> = ({
 
   return (
     <li className="space-y-2 rounded border border-line bg-canvas/40 p-3">
-      <div className="flex items-start gap-2">
+      <div className="flex flex-wrap items-start gap-2">
         <Select
-          className="flex-1"
+          className="min-w-44 flex-1"
           aria-label={`${name} field`}
           value={condition.field}
           onChange={(e) => onChange(withField(condition, source, e.target.value))}

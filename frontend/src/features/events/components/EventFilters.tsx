@@ -1,16 +1,16 @@
 import React, { useEffect, useState } from 'react';
 import { RefreshCw } from 'lucide-react';
 import { Button } from '@/components/ui/Button.tsx';
-import { Input, SearchInput, Segmented } from '@/components/ui/Form.tsx';
+import { SearchInput, Segmented } from '@/components/ui/Form.tsx';
 import { MonoLabel } from '@/components/ui/Panel.tsx';
 import { FilterSelect } from '@/components/common/ListToolbar.tsx';
 import { useDebounced } from '@/hooks/useDebounced.ts';
 import { cn } from '@/lib/cn.ts';
 import type { Severity } from '@/lib/severity.ts';
-import { isoToLocalInput, localInputToIso } from '@/utils/localDateInput.ts';
 import { COMMON_GROUPS, RANGE_OPTIONS, SEVERITY_OPTIONS } from '../constants/events.ts';
 import { MAX_SEARCH_LENGTH, MIN_SEARCH_LENGTH } from '../utils/filters.ts';
 import type { IEventFilters } from '../types/event.types.ts';
+import { CustomRange } from './CustomRange.tsx';
 
 export interface IAgentOption {
   id: string;
@@ -131,39 +131,13 @@ export const EventFilters: React.FC<IEventFiltersProps> = ({
       </div>
 
       {filters.range === 'custom' && (
-        <div className="flex flex-wrap items-start gap-3 px-3 pb-3">
-          <label className="flex items-center gap-2">
-            <MonoLabel>From:</MonoLabel>
-            <Input
-              type="datetime-local"
-              aria-label="From"
-              value={isoToLocalInput(filters.from)}
-              invalid={!!rangeError}
-              onChange={(e) => onChange({ from: localInputToIso(e.target.value) })}
-              className="h-8 w-52 text-xs"
-            />
-          </label>
-          <label className="flex items-center gap-2">
-            <MonoLabel>To:</MonoLabel>
-            <Input
-              type="datetime-local"
-              aria-label="To"
-              value={isoToLocalInput(filters.to)}
-              invalid={!!rangeError}
-              onChange={(e) => onChange({ to: localInputToIso(e.target.value) })}
-              className="h-8 w-52 text-xs"
-            />
-          </label>
-          {rangeError ? (
-            <p role="alert" className="self-center text-xs text-high">
-              {rangeError}
-            </p>
-          ) : (
-            <p className="self-center text-xs text-subtle">
-              Up to 90 days. Leave “To” empty for now.
-            </p>
-          )}
-        </div>
+        <CustomRange
+          from={filters.from}
+          to={filters.to}
+          error={rangeError}
+          onChange={onChange}
+          className="px-3 pb-3"
+        />
       )}
     </div>
   );
