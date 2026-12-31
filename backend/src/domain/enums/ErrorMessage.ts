@@ -124,5 +124,6 @@ export enum ErrorMessage {
   TOO_MANY_RULE_CHANGES = 'Too many rule changes. Wait a minute and try again',
   TOO_MANY_RULE_PREVIEWS = 'Too many rule tests. Wait a minute and try again',
   HUNT_TIMEOUT = 'This search took too long. Narrow the conditions or time range',
+  MALWARE_TIMEOUT = 'Reading the detections took too long. Choose a shorter time range or one agent',
   TOO_MANY_HUNTS = 'Too many searches. Wait a minute and try again',
 }
