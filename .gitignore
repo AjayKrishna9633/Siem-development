@@ -65,3 +65,6 @@ Thumbs.db
 # Mutation testing (Stryker)
 .stryker-tmp/
 backend/reports/mutation/
+
+# Claude Code Stop hook state, per session
+.claude/state/
