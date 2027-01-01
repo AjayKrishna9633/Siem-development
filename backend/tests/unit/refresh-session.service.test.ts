@@ -19,6 +19,11 @@ class MemoryCache implements ICacheService {
     this.entries.set(key, { value, expiresAt: Date.now() + ttl * 1000 });
     return true;
   }
+  async setIfPresent<T>(key: string, value: T, ttl: number) {
+    if (this.read(key) === null) return false;
+    this.entries.set(key, { value, expiresAt: Date.now() + ttl * 1000 });
+    return true;
+  }
   async get<T>(key: string) {
     return this.read(key) as T | null;
   }
@@ -60,13 +65,22 @@ describe('RefreshSessionService: rotation and reuse', () => {
   };
 
   it('accepts a token once and returns who it belongs to', async () => {
-    const { refreshToken } = await sessions.issue(payload, 'family-1');
+    const { refreshToken } = await sessions.issue(payload);
 
-    await expect(sessions.consume(refreshToken)).resolves.toEqual({
-      userId: 'u1',
-      familyId: 'family-1',
-      tokenVersion: 3,
+    const record = await sessions.consume(refreshToken);
+    expect(record).toEqual({ userId: 'u1', familyId: expect.any(String), tokenVersion: 3 });
+
+    const rotated = await sessions.issue(payload, record.familyId);
+    await expect(sessions.consume(rotated.refreshToken)).resolves.toMatchObject({
+      familyId: record.familyId,
     });
+  });
+
+  it('refuses to rotate into a family that was never started', async () => {
+    await expect(sessions.issue(payload, 'made-up-family')).rejects.toMatchObject({
+      code: AppErrorCode.SESSION_REVOKED,
+    });
+    expect(await cache.get('refresh-family:made-up-family')).toBeNull();
   });
 
   it('refuses an unknown token without touching any session', async () => {
@@ -127,6 +141,18 @@ describe('RefreshSessionService: rotation and reuse', () => {
       sessions.consume(refreshToken),
     ]);
     expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(1);
+  });
+
+  it('keeps a session revoked when sign-out lands between consume and issue', async () => {
+    const { refreshToken } = await sessions.issue(payload);
+    const record = await sessions.consume(refreshToken);
+
+    await sessions.revokeFamily(record.familyId);
+
+    await expect(sessions.issue(payload, record.familyId)).rejects.toMatchObject({
+      code: AppErrorCode.SESSION_REVOKED,
+    });
+    expect(await cache.get(`refresh-family:${record.familyId}`)).toBeNull();
   });
 
   it('revokes the family on sign-out, so the rotated token stops working too', async () => {

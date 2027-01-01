@@ -27,21 +27,26 @@ export class RefreshSessionService implements ISessionService {
     @inject(TYPES.TokenService) private readonly _tokenService: ITokenService,
   ) {}
 
-  async issue(payload: ITokenPayload, familyId: string = randomUUID()): Promise<ISessionTokens> {
-    const refreshToken = randomBytes(32).toString('hex');
+  // Without a familyId this starts a new session; with one it rotates that session's token.
+  async issue(payload: ITokenPayload, familyId?: string): Promise<ISessionTokens> {
+    const family = familyId ?? randomUUID();
+    const familyKey = `refresh-family:${family}` as const;
+    const familyValue = { userId: payload.userId };
 
+    if (familyId === undefined) {
+      await this._cache.set(familyKey, familyValue, REFRESH_TTL_SECONDS);
+    } else if (!(await this._cache.setIfPresent(familyKey, familyValue, REFRESH_TTL_SECONDS))) {
+      // Signed out or revoked since consume(): rotation must not bring the session back.
+      throw new AppError(AppErrorCode.SESSION_REVOKED, ErrorMessage.SESSION_REVOKED);
+    }
+
+    const refreshToken = randomBytes(32).toString('hex');
     const record: IRefreshTokenRecord = {
       userId: payload.userId,
-      familyId,
+      familyId: family,
       tokenVersion: payload.tokenVersion,
     };
-
     await this._cache.set(`refresh:${hashToken(refreshToken)}`, record, REFRESH_TTL_SECONDS);
-    await this._cache.set(
-      `refresh-family:${familyId}`,
-      { userId: payload.userId },
-      REFRESH_TTL_SECONDS,
-    );
 
     return { accessToken: this._tokenService.generateAccessToken(payload), refreshToken };
   }

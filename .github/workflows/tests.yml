@@ -76,11 +76,21 @@ jobs:
           --health-interval 2s
           --health-timeout 5s
           --health-retries 30
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 127.0.0.1:6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 2s
+          --health-timeout 5s
+          --health-retries 30
     env:
-      # Without Redis the API uses its in-memory cache.
+      # tests/setup-env.ts points the API at TEST_REDIS_URL, so sessions run on a real Redis.
       REDIS_URL: redis://127.0.0.1:1
       JWT_SECRET: ci-secret-that-is-at-least-32-characters
       TEST_DATABASE_URL: postgresql://siemple:siemple@127.0.0.1:5432/siemple_test
+      TEST_REDIS_URL: redis://127.0.0.1:6379/15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

@@ -21,6 +21,11 @@ class JsonCache implements ICacheService {
     await this.set(key, value, ttl);
     return true;
   }
+  async setIfPresent<T>(key: string, value: T, ttl: number): Promise<boolean> {
+    if (!this.values.has(key)) return false;
+    await this.set(key, value, ttl);
+    return true;
+  }
   async get<T>(key: string): Promise<T | null> {
     const hit = this.values.get(key);
     return hit ? (JSON.parse(hit.json) as T) : null;

@@ -55,6 +55,12 @@ class MemoryCache implements ICacheService {
     this._values.set(key, { value, until: Date.now() + ttl * 1000 });
     return true;
   }
+  async setIfPresent<T>(key: string, value: T, ttl: number): Promise<boolean> {
+    const existing = this._values.get(key);
+    if (!existing || existing.until <= Date.now()) return false;
+    this._values.set(key, { value, until: Date.now() + ttl * 1000 });
+    return true;
+  }
   async get<T>(key: string): Promise<T | null> {
     const existing = this._values.get(key);
     return existing && existing.until > Date.now() ? (existing.value as T) : null;

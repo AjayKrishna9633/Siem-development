@@ -19,6 +19,7 @@ const memoryCache = () => {
   return {
     set: vi.fn(async (key: string, value: unknown) => void values.set(key, value)),
     setIfAbsent: async () => true,
+    setIfPresent: async () => true,
     get: async <T>(key: string) => (values.get(key) as T) ?? null,
     delete: async (key: string) => void values.delete(key),
   };

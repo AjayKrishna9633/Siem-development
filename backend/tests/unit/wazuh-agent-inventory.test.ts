@@ -56,6 +56,11 @@ class MemoryCache implements ICacheService {
     this._values.set(key, value);
     return true;
   }
+  async setIfPresent<T>(key: string, value: T): Promise<boolean> {
+    if (!this._values.has(key)) return false;
+    this._values.set(key, value);
+    return true;
+  }
   async get<T>(key: string): Promise<T | null> {
     return (this._values.get(key) as T) ?? null;
   }

@@ -17,8 +17,8 @@ fast-check, Stryker. Windows is a first-class dev machine: scripts are plain Nod
 | `cd backend && npm run test:mutation`        | Stryker on the policies and parsers (~4 min)                   |
 | `cd backend && npm run migration:check`      | Models match the migrated schema                               |
 
-Integration tests and `check:full` need `TEST_DATABASE_URL` (a throwaway database, never
-`DATABASE_URL`); `check:full` also needs Docker for Semgrep.
+Integration tests and `check:full` need `TEST_DATABASE_URL` and `TEST_REDIS_URL` (throwaway, never
+`DATABASE_URL` / `REDIS_URL`); `check:full` also needs Docker for Semgrep.
 
 ## Layers (backend/src)
 
