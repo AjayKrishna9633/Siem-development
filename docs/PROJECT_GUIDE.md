@@ -1127,13 +1127,13 @@ Every link that can't be used, and every unknown route, gets the same `404 {"mes
 ```bash
 cd backend
 npm run db:up            # (repository root) Postgres + Redis in Docker, including the siemple_test database
-npm test                 # unit + integration (integration needs TEST_DATABASE_URL)
+npm test                 # unit + integration (integration needs TEST_DATABASE_URL and TEST_REDIS_URL)
 npm run typecheck:tests  # tests use the same strict TypeScript as the app
 npm run migration:check  # models and migrated schema match
 ```
 
 - **Unit tests** ([tests/unit](../backend/tests/unit)) use in-memory fakes: the permission matrix, `authorize`/`authenticate`, the session re-check, admin guards, token hashing and lifetimes, invite delivery, login auditing and hash upgrades, bcrypt cost, settings rules.
-- **Integration tests** ([tests/integration](../backend/tests/integration)) run the real app against a **real Postgres** that [database.ts](../backend/tests/helpers/database.ts) drops and rebuilds from the migrations (a fresh install every file). They refuse to run unless `TEST_DATABASE_URL` is set and differs from `DATABASE_URL`.
+- **Integration tests** ([tests/integration](../backend/tests/integration)) run the real app against a **real Postgres** that [database.ts](../backend/tests/helpers/database.ts) drops and rebuilds from the migrations (a fresh install every file). They refuse to run unless `TEST_DATABASE_URL` is set and differs from `DATABASE_URL`. [setup-env.ts](../backend/tests/setup-env.ts) also points the app at `TEST_REDIS_URL` (e.g. `redis://127.0.0.1:6379/15`, never `REDIS_URL`), so sessions and refresh tokens run on a real Redis; [redis-cache.test.ts](../backend/tests/integration/redis-cache.test.ts) fails without it. The in-memory fallback is covered by [redis-cache.fallback.test.ts](../backend/tests/unit/redis-cache.fallback.test.ts).
 - **Tests never send email:** [setup-env.ts](../backend/tests/setup-env.ts) blanks the email settings, so links always come back in responses.
 
 The audit log's guarantees are tested at the database, not just in code: [audit-guarantees.test.ts](../backend/tests/integration/audit-guarantees.test.ts) proves `UPDATE`, `DELETE` and `TRUNCATE` are rejected (and the rows are byte-identical afterwards), and makes audit inserts fail for real to prove that sign-in and 403s survive a failed write while a role change is rolled back. [audit-api.test.ts](../backend/tests/integration/audit-api.test.ts) covers paging over rows with identical timestamps, every filter, validation, access control and the CSV export; [audit-events.test.ts](../backend/tests/integration/audit-events.test.ts) and [audit-trail.test.ts](../backend/tests/integration/audit-trail.test.ts) cover what each event records and that simultaneous requests keep their own actor and request id.
@@ -1154,9 +1154,9 @@ Locally, `npm run check` and `npm run check:full` run the same steps as CI in on
 
 - [mutation.yml](../.github/workflows/mutation.yml) runs the Stryker mutation tests every Monday and on demand.
 - [docker.yml](../.github/workflows/docker.yml) runs the same four on `main` and on release tags, and publishes no image unless they pass.
-- They need no secrets and no `backend/.env`. The database is kept in memory, and there is no Redis, so the API uses its in-memory cache.
+- They need no secrets and no `backend/.env`. The database is kept in memory; the integration job also runs a `redis:7-alpine` service for `TEST_REDIS_URL`.
 - Nothing is retried. A test that fails now and then has a cause worth finding.
-- To run the integration tests the same way on your machine, use a throwaway database: `docker run --rm -p 127.0.0.1:55434:5432 --tmpfs /var/lib/postgresql/data -e POSTGRES_PASSWORD=test postgres:16-alpine`, with `TEST_DATABASE_URL=postgres://postgres:test@127.0.0.1:55434/postgres`. In Git Bash, put `MSYS_NO_PATHCONV=1` in front of the `docker` command.
+- To run the integration tests the same way on your machine, use a throwaway database: `docker run --rm -p 127.0.0.1:55434:5432 --tmpfs /var/lib/postgresql/data -e POSTGRES_PASSWORD=test postgres:16-alpine`, with `TEST_DATABASE_URL=postgres://postgres:test@127.0.0.1:55434/postgres`, plus `docker run --rm -p 127.0.0.1:56379:6379 redis:7-alpine` with `TEST_REDIS_URL=redis://127.0.0.1:56379/15`. In Git Bash, put `MSYS_NO_PATHCONV=1` in front of the `docker` command.
 
 ---
 

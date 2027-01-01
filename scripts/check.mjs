@@ -221,6 +221,7 @@ const steps = () => {
 
   if (FULL) {
     const db = process.env.TEST_DATABASE_URL;
+    const missing = ['TEST_DATABASE_URL', 'TEST_REDIS_URL'].filter((name) => !process.env[name]);
     list.push(
       ['build:frontend', frontendBuild],
       [
@@ -229,7 +230,7 @@ const steps = () => {
       ],
       [
         'test:backend-db',
-        db
+        missing.length === 0
           ? serial(
               // The tests wipe TEST_DATABASE_URL, so migrations are checked first.
               () =>
@@ -261,7 +262,9 @@ const steps = () => {
               () =>
                 node(BACKEND, 'vitest/vitest.mjs', ['run', 'tests/integration', '--reporter=dot']),
             )
-          : fail('TEST_DATABASE_URL is not set: integration tests and migration:check need it.'),
+          : fail(
+              `${missing.join(' and ')} not set: integration tests need a throwaway Postgres and Redis.`,
+            ),
       ],
       ['code-scan', codeScanStep],
       ['audit:backend', npmAudit(BACKEND)],

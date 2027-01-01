@@ -22,8 +22,9 @@ end of every Claude Code turn that changed files.
 | `npm run check:full` | All of the above with every frontend test, plus integration tests and `migration:check`, the Semgrep code scan, `npm audit --omit=dev --audit-level=high` in both packages, and mutation tests.     | ~11 min  |
 
 - Run `npm run check` while you work, and `npm run check:full` before you open a pull request.
-- `check:full` needs Docker running (for Semgrep) and `TEST_DATABASE_URL` pointing at a throwaway
-  database (section 17 of the [project guide](PROJECT_GUIDE.md)). Without either, the step fails; it
+- `check:full` needs Docker running (for Semgrep), and `TEST_DATABASE_URL` and `TEST_REDIS_URL`
+  pointing at a throwaway Postgres database and Redis database (section 17 of the
+  [project guide](PROJECT_GUIDE.md)). Without either, the step fails; it
   never skips.
 - `--only=<step>,<step>` runs named steps, e.g. `node scripts/check.mjs --full --only=code-scan`.
 - Each step prints one line with its time. Only the output of failed steps is shown.

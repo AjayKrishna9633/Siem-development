@@ -22,5 +22,5 @@ Fixes # (issue)
 - [ ] My changes generate no new warnings
 - [ ] I have added tests that prove my fix is effective or that my feature works
 - [ ] New and existing unit tests pass locally with my changes
-- [ ] `npm run check:full` passes (Docker running, `TEST_DATABASE_URL` set)
+- [ ] `npm run check:full` passes (Docker running, `TEST_DATABASE_URL` and `TEST_REDIS_URL` set)
 - [ ] No check was weakened: no skipped tests, lowered thresholds, disables or new scanner ignores ([ENGINEERING_GATES.md](../docs/ENGINEERING_GATES.md))

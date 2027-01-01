@@ -54,6 +54,20 @@ export class RedisCacheService implements ICacheService {
     }
   }
 
+  async setIfPresent<T>(key: CacheKey, value: T, ttl: number): Promise<boolean> {
+    const stringVal = JSON.stringify(value);
+    try {
+      if ((await this._client.set(key, stringVal, 'EX', ttl, 'XX')) === 'OK') return true;
+    } catch (err) {
+      this.reportFailure('setIfPresent', key, err);
+    }
+    // Like get(): a key written while Redis was down lives only here.
+    const existing = this._fallbackStore.get(key);
+    if (!existing || Date.now() > existing.expiresAt) return false;
+    this._fallbackStore.set(key, { value: stringVal, expiresAt: Date.now() + ttl * 1000 });
+    return true;
+  }
+
   async get<T>(key: CacheKey): Promise<T | null> {
     try {
       const data = await this._client.get(key);
