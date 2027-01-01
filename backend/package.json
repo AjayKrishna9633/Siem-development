@@ -21,7 +21,8 @@
     "lint": "eslint .",
     "setup-token": "tsx src/cli/setup-token.ts",
     "reset-admin": "tsx src/cli/reset-admin.ts",
-    "seed": "tsx src/cli/seed.ts"
+    "seed": "tsx src/cli/seed.ts",
+    "test:mutation": "stryker run"
   },
   "dependencies": {
     "bcrypt": "^6.0.0",
@@ -44,6 +45,8 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@stryker-mutator/core": "^10.3.0",
+    "@stryker-mutator/vitest-runner": "^10.3.0",
     "@types/bcrypt": "^6.0.0",
     "@types/cookie-parser": "^1.4.10",
     "@types/cors": "^2.8.19",

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { hasPermission } from '../../src/domain/policies/permissions.policy.ts';
+import { hasPermission, permissionsFor } from '../../src/domain/policies/permissions.policy.ts';
 import { Permission } from '../../src/domain/enums/Permission.ts';
 import { UserRole } from '../../src/domain/enums/UserRole.ts';
 
@@ -27,5 +27,21 @@ describe('role permissions', () => {
 
   it('covers every permission that exists', () => {
     expect(MATRIX.map(([p]) => p).sort()).toEqual(Object.values(Permission).sort());
+  });
+});
+
+describe('permissionsFor', () => {
+  it('lists what a role may do', () => {
+    expect(permissionsFor(T1_ANALYST).sort()).toEqual([
+      'agents.view',
+      'alerts.close_fp',
+      'alerts.triage',
+      'alerts.view',
+    ]);
+  });
+
+  it('returns a copy, so a caller cannot change what a role may do', () => {
+    permissionsFor(T1_ANALYST).push(Permission.USERS_MANAGE);
+    expect(hasPermission(T1_ANALYST, Permission.USERS_MANAGE)).toBe(false);
   });
 });
