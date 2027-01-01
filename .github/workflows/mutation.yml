@@ -1,0 +1,53 @@
+name: Mutation tests
+
+# Too slow for every pull request (about 4 minutes locally), so weekly and on demand. A score
+# under thresholds.break in backend/stryker.config.mjs fails the run.
+on:
+  schedule:
+    - cron: '17 3 * * 1'
+  workflow_dispatch:
+
+concurrency:
+  group: mutation-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  stryker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      # Required at startup. Nothing listens there: unit tests use fakes.
+      DATABASE_URL: postgresql://unused:unused@127.0.0.1:1/unused
+      REDIS_URL: redis://127.0.0.1:1
+      JWT_SECRET: ci-secret-that-is-at-least-32-characters
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+
+      - name: Install
+        run: npm ci --no-audit --no-fund
+
+      - name: Mutation tests
+        run: npm run test:mutation
+
+      # The surviving mutants, to pick the next tests from.
+      - name: Keep the report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mutation-report
+          path: backend/reports/mutation/
+          retention-days: 30

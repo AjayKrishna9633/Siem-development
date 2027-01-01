@@ -19,8 +19,7 @@ import type {
 import type { ITelegramClient } from '../../src/application/interfaces/services/alert-notifier.interface.ts';
 import type { IAlertSettingsRepository } from '../../src/application/interfaces/repositories/alert-settings.repository.interface.ts';
 import type { ISecretCipher } from '../../src/application/interfaces/services/secret-cipher.service.interface.ts';
-
-const TOKEN = '123456789:AAHdqTcvCH1vGWJxfSeofSAs0K5PALDsawQ';
+import { FAKE_TELEGRAM_TOKEN as TOKEN } from '../helpers/fake-secrets.ts';
 
 const notice: IAlertNotice = {
   alertId: 'a1',

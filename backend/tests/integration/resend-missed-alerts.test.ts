@@ -1,6 +1,7 @@
 import request from 'supertest';
 import type { Express } from 'express';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { FAKE_TELEGRAM_TOKEN as TOKEN } from '../helpers/fake-secrets.ts';
 
 vi.hoisted(() => {
   process.env.SETTINGS_ENCRYPTION_KEY = 'q4P8mY2v0xR5tK9wZ3nB7cF1hJ6lD0sG8aE2uI4oM5k=';
@@ -38,7 +39,6 @@ type Deliver =
 type Resend =
   import('../../src/application/interfaces/use-cases/alert-settings.interface.ts').IResendMissedAlertsUseCase;
 
-const TOKEN = '123456789:AAHdqTcvCH1vGWJxfSeofSAs0K5PALDsawQ';
 const SETTINGS = '/api/settings/alerts';
 const RESEND = `${SETTINGS}/delivery/resend`;
 const CHAT_NOT_FOUND = new TelegramError(

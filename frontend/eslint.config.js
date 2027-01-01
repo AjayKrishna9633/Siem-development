@@ -20,6 +20,8 @@ export default defineConfig([
     },
     rules: {
       'no-empty': ['error', { allowEmptyCatch: true }],
+      '@typescript-eslint/no-explicit-any': 'error',
+      'no-console': 'error',
     },
   },
 ]);

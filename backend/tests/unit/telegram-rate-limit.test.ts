@@ -14,8 +14,8 @@ import type { IAlertChannelCheckRepository } from '../../src/application/interfa
 import type { IAlertNotificationRepository } from '../../src/application/interfaces/repositories/alert-notification.repository.interface.ts';
 import type { ICacheService } from '../../src/application/interfaces/services/cache.service.interface.ts';
 import type { ILogger } from '../../src/application/interfaces/services/logger.interface.ts';
+import { FAKE_TELEGRAM_TOKEN as TOKEN } from '../helpers/fake-secrets.ts';
 
-const TOKEN = '123456789:AAHdqTcvCH1vGWJxfSeofSAs0K5PALDsawQ';
 const NOW = new Date('2026-12-01T10:00:00Z');
 const after = (seconds: number) => new Date(NOW.getTime() + seconds * 1000);
 

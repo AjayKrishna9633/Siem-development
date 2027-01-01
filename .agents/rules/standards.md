@@ -1,234 +1,192 @@
-# Sentinel Development Standards
+# SIEMple Development Standards
 
-You are working on Sentinel, a multi-tenant SIEM (Node.js + TypeScript + Express 5 backend, React 19 + Vite + Tailwind frontend, PostgreSQL, Redis/BullMQ, Wazuh agents, Microsoft Entra ID auth). Follow every rule in this document. When generating code:
+You are working on SIEMple, a self-hosted, single-organization SIEM built on Wazuh: a Node.js +
+TypeScript + Express 5 backend, a React 19 + Vite + Tailwind 4 frontend, PostgreSQL, and Redis with an
+in-memory fallback. Sign-in is local (email and password, bcrypt, JWT access tokens and refresh
+sessions); roles are admin, t2 and t1, mapped to named permissions. When generating code:
 
-- Place every file in the exact folder and with the exact file name pattern defined here. Never invent a new top-level folder.
-- Respect the dependency rule (§1). If a change would make domain or application import from infrastructure or presentation, stop and restructure.
-- For a new backend feature, produce files in the order of the checklist in §12 — don't skip the interface, DTO, token, or DI registration.
-- No `any`, no `console.*`, no hard-coded user-facing strings, no secrets with fallback defaults.
-- If an instruction here conflicts with existing code, follow this document and mention the conflict.
+- Put every file in the folder and under the name pattern defined here. Never invent a new top-level folder.
+- Respect the dependency rule (§1). If a change would make domain or application import from
+  infrastructure or presentation, stop and restructure.
+- For a new backend feature, follow the checklist in §10.
+- No `any`, no `console.*` outside `src/cli/`, no hard-coded user-facing strings, no secrets with fallback defaults.
+- If an instruction here conflicts with existing code, follow the code, and mention the conflict.
 
-## 1. Architecture — Clean Architecture, layer-first
+The full picture (tables, security model, API) is in [docs/PROJECT_GUIDE.md](../../docs/PROJECT_GUIDE.md);
+the checks are in [docs/ENGINEERING_GATES.md](../../docs/ENGINEERING_GATES.md).
 
-presentation → application → domain
-↘ ↑
-infrastructure ┘ (implements application interfaces)
+## 1. Architecture: Clean Architecture, layer-first
 
-| Layer          | May import from                                                            | Must NOT import from                                     |
-| -------------- | -------------------------------------------------------------------------- | -------------------------------------------------------- |
-| domain         | nothing (pure TS)                                                          | everything else, any npm package                         |
-| application    | domain, shared                                                             | infrastructure, presentation, Express, ORM, Redis        |
-| infrastructure | application, domain, shared                                                | presentation (except DI container resolving controllers) |
-| presentation   | application (interfaces/DTOs), domain (enums/errors), shared, DI container | repositories, ORM, models directly                       |
+| Layer          | May import                         | Must not import                                       |
+| -------------- | ---------------------------------- | ----------------------------------------------------- |
+| domain         | only the domain                    | any other layer, any npm package                      |
+| application    | domain                             | infrastructure, presentation, Express, TypeORM, Redis |
+| infrastructure | application (ports), domain        | presentation                                          |
+| presentation   | application (ports, types), domain | infrastructure (repositories, models, services)       |
 
-Folders are layer-first, then feature subfolders inside each layer (`use-cases/agent/`, `dtos/agent/`, …).
-Dependency injection: tsyringe with string tokens. Every use case, repository, and service is injected through its interface.
-Tokens live in `src/shared/di/`.
+- [layer-boundaries.test.ts](../../backend/tests/unit/layer-boundaries.test.ts) enforces these rules.
+- Folders are layer-first, then feature subfolders inside each layer (`use-cases/alerts/`, `dtos/alerts/`).
+- Dependency injection: **Inversify**. Tokens are `Symbol.for('<Name>')` entries of `TYPES` in
+  `src/domain/constants/types.ts`; bindings live in `src/infrastructure/di/index.ts`; the container
+  (`defaultScope: 'Singleton'`) is in `di/container.ts`. Classes are `@injectable()` and take
+  `@inject(TYPES.X)` constructor parameters typed by interface.
+- Composition roots: `server.ts`, `enroll/server.ts`, `ingest/`, and the `cli/` commands.
 
-## 2. Backend folder structure (`server/`)
+## 2. Backend folder structure (`backend/`)
 
 ```text
-server/
+backend/
 ├── src/
-│   ├── server.ts                      # bootstrap: reflect-metadata, env, DB connect, http + socket, workers
-│   ├── app.ts                         # express app: middleware, route mounting, errorHandler (last)
-│   ├── config/
-│   │   └── env.config.ts              # zod-validated env, exported as `envConfig`
+│   ├── server.ts, app.ts            # start-up; Express app, middleware, routes, errorHandler last
+│   ├── config/env.config.ts         # Zod-validated env; logs through Pino and exits if invalid
+│   ├── cli/                         # setup-token, reset-admin, seed, migrate (console allowed)
+│   ├── ingest/                      # ingest service: Wazuh alerts.json → security_events
+│   ├── enroll/                      # enrollment service (own entry, own DB role)
 │   ├── domain/
-│   │   ├── entities/                  # <entity>.entity.ts  — classes with behaviour
-│   │   ├── enums/                     # PascalCase.ts — enums + ErrorMessage/SuccessMessage const objects
-│   │   ├── errors/                    # AppError.ts
-│   │   ├── types/                     # <name>.ts — domain type aliases/value shapes
-│   │   ├── utils/                     # <name>.ts — pure domain helpers
-│   │   └── constants.ts               # AppConstants
+│   │   ├── entities/                # <entity>.entity.ts: classes with behaviour
+│   │   ├── enums/                   # PascalCase.ts: enums, AppErrorCode, ErrorMessage, SuccessMessage
+│   │   ├── policies/                # <topic>.policy.ts: pure rules (permissions, grouping, severity…)
+│   │   ├── constants/               # <topic>.ts; types.ts holds the DI tokens
+│   │   ├── types/                   # domain shapes
+│   │   └── errors/                  # AppError, DomainError
 │   ├── application/
-│   │   ├── dtos/<feature>/request/    # <action>-<entity>.request.dto.ts
-│   │   ├── dtos/<feature>/response/   # <entity>.response.dto.ts
-│   │   ├── dtos/common/               # pagination-query-params.dto.ts, paginated-response.dto.ts
-│   │   ├── interfaces/
-│   │   │   ├── repositories/          # <entity>.repository.interface.ts
-│   │   │   ├── services/              # <capability>.service.interface.ts
-│   │   │   ├── use-cases/<feature>/   # <action>-<entity>.usecase.interface.ts
-│   │   │   ├── use-cases/base.usecase.interface.ts
-│   │   │   └── IMapper.ts
-│   │   ├── mappers/                   # <entity>.mapper.ts — domain → response DTO functions
-│   │   ├── helpers/                   # cross-use-case application helpers
-│   │   └── use-cases/<feature>/       # <action>-<entity>.usecase.ts
+│   │   ├── use-cases/<feature>/     # <verb>-<entity>.usecase.ts, or <feature>.usecases.ts for a group
+│   │   ├── use-cases/shared/        # assertPermission, session building
+│   │   ├── interfaces/repositories/ # <entity>.repository.interface.ts
+│   │   ├── interfaces/services/     # <capability>.interface.ts
+│   │   ├── interfaces/use-cases/    # <feature>.interface.ts
+│   │   ├── dtos/<feature>/          # request and response shapes
+│   │   └── types/use-case/          # <feature>.types.ts
 │   ├── infrastructure/
-│   │   ├── database/
-│   │   │   ├── postgres.ts            # pool/client + connectDatabase()
-│   │   │   ├── models/                # <entity>.model.ts — table/row types (snake_case)
-│   │   │   ├── migrations/            # timestamped SQL/ORM migrations
-│   │   │   ├── mappers/               # <entity>.mapper.ts — row ↔ domain (implements IMapper)
-│   │   │   └── repositories/          # <entity>.repository.ts + base.repository.ts
-│   │   ├── queue/                     # BullMQ
-│   │   │   ├── queue.names.ts         # QUEUE_NAMES, JOB_NAMES
-│   │   │   ├── queues/                # <name>.queue.ts
-│   │   │   └── workers/               # <name>.worker.ts
-│   │   ├── integrations/              # external systems
-│   │   │   ├── wazuh/                 # wazuh-api.service.ts, wazuh-alert.parser.ts
-│   │   │   ├── nvd/                   # nvd-cve.service.ts
-│   │   │   └── entra-id/              # entra-id-auth.service.ts
-│   │   ├── services/                  # <vendor>-<capability>.service.ts (winston-logger, jwt, bcrypt-hash…)
-│   │   ├── ai/                        # Scout: graph/, tools/, constants/, utils/
-│   │   ├── socket/                    # socket.service.ts
-│   │   └── di/
-│   │       ├── container.ts           # registers everything, resolves & exports controllers + logger
-│   │       ├── repositories.dependency.ts
-│   │       ├── services.dependency.ts
-│   │       └── usecases/              # <feature>.dependency.ts + index.ts (registerAllUseCases)
+│   │   ├── database/models/         # <entity>.model.ts: TypeORM tables
+│   │   ├── database/migrations/     # <timestamp>-<Name>.ts: every schema change
+│   │   ├── database/repositories/   # <entity>.repository.ts
+│   │   ├── database/mappers/        # <entity>.mapper.ts: row ↔ domain
+│   │   ├── database/queries/        # <topic>.query.ts: pure SQL builders (EXPLAIN-tested)
+│   │   ├── services/                # <vendor>-<capability>.service.ts (bcrypt-hash, pino-logger…)
+│   │   ├── integrations/            # wazuh/, telegram/
+│   │   ├── jobs/                    # <name>.job.ts: locked, periodic
+│   │   ├── logging/, redis/, context/
+│   │   └── di/                      # container.ts, index.ts
 │   ├── presentation/
-│   │   ├── controllers/               # <feature>.controller.ts
-│   │   ├── routes/                    # <feature>.routes.ts
-│   │   ├── validators/                # <feature>.schema.ts + common.schema.ts (zod)
-│   │   ├── middlewares/               # <name>.middleware.ts
-│   │   ├── http/helpers/              # IAPIResponse.ts, implementation/apiResponse.ts
-│   │   └── utils/                     # catch-async.ts, require-user-id.ts, require-company-id.ts
-│   └── shared/
-│       ├── di/                        # repository.tokens.ts, service.tokens.ts, usecase.tokens.ts
-│       └── utils/                     # <topic>.util.ts — pure, framework-free
-├── tests/                             # tests/unit/application/use-cases/<feature>/...
-├── scripts/
-├── eslint.config.js
-├── tsconfig.json
-├── Dockerfile
-└── .env.example
+│   │   ├── routes/                  # <feature>.routes.ts exporting <feature>Routes(controller, auth)
+│   │   ├── controllers/             # <feature>.controller.ts
+│   │   ├── validators/              # <feature>.schema.ts (Zod)
+│   │   ├── middlewares/             # auth, validate, catch-async, errorHandler…
+│   │   └── http/                    # ApiResponse, rate limiters, cookie and request helpers
+│   └── shared/                      # framework-free helpers shared by services
+└── tests/
+    ├── unit/                        # <subject>.test.ts; fuzz/ holds fast-check properties
+    ├── integration/                 # real app, real Postgres (TEST_DATABASE_URL)
+    ├── helpers/, fixtures/
+    └── setup-env.ts
 ```
 
-Sentinel feature folder names: `auth` · `user` · `company` · `agent` · `alert` · `fim` · `vulnerability` · `malware` · `config-assessment` · `mitre` · `threat-hunting` · `scout` · `super-admin` · `common`
+## 3. Naming
 
-## 3. File naming (backend)
+| Thing                 | Convention                                            | Example                                           |
+| --------------------- | ----------------------------------------------------- | ------------------------------------------------- |
+| Files                 | kebab-case with a role suffix; enums PascalCase.ts    | `alert-grouping.policy.ts`, `AlertStatus.ts`      |
+| Interfaces            | `I` + PascalCase (`verify-standards.cjs` enforces it) | `IUserRepository`, `ILogger`                      |
+| Use case class        | `<Verb><Entity>UseCase`                               | `ChangeUserRoleUseCase`                           |
+| Repository class      | `<Technology><Entity>Repository`                      | `TypeOrmUserRepository`                           |
+| Service class         | `<Vendor><Capability>Service`                         | `BcryptHashService`                               |
+| DI token              | `TYPES.<Name>` = `Symbol.for('<Name>')`               | `TYPES.UserRepository`                            |
+| Zod schema            | camelCase + `Schema`                                  | `changeRoleSchema`                                |
+| Enum name / members   | PascalCase / UPPER_SNAKE with lowercase string values | `AlertStatus.FALSE_POSITIVE = 'false_positive'`   |
+| Messages              | `ErrorMessage` / `SuccessMessage` const objects       | `ErrorMessage.TOO_MANY_ALERT_CHANGES`             |
+| Constants             | UPPER_SNAKE                                           | `MAX_RETRIES`                                     |
+| Booleans              | is/has/can/should prefix                              | `isActive`                                        |
+| DB tables / columns   | snake_case, tables plural                             | `alert_notes.created_at`                          |
+| Domain and DTO fields | camelCase                                             | `createdAt`                                       |
+| URL paths             | kebab-case, plural resources, `:camelCaseId` params   | `/api/settings/alerts`, `/api/users/:userId/role` |
+| Permissions           | `<area>.<action>`                                     | `alerts.work_escalated`                           |
+| Audit actions         | `<area>.<object>.<verb past tense>`                   | `alert.status.changed`                            |
 
-| Kind                  | Pattern                                | Example                                             |
-| --------------------- | -------------------------------------- | --------------------------------------------------- |
-| Entity                | `kebab-case.entity.ts`                 | `agent.entity.ts`, `fim-event.entity.ts`            |
-| Enum / message object | `PascalCase.ts` in `domain/enums/`     | `Severity.ts`, `AgentStatus.ts`, `ErrorMessage.ts`  |
-| Domain type           | `kebab-case.ts` in `domain/types/`     | `cve-version-range.ts`                              |
-| Request DTO           | `<action>-<entity>.request.dto.ts`     | `register-agent.request.dto.ts`                     |
-| Response DTO          | `<entity>.response.dto.ts`             | `agent.response.dto.ts`                             |
-| Use case              | `<verb>-<entity>.usecase.ts`           | `get-company-agents.usecase.ts`                     |
-| Use case interface    | `<verb>-<entity>.usecase.interface.ts` | `get-company-agents.usecase.interface.ts`           |
-| Repository interface  | `<entity>.repository.interface.ts`     | `vulnerability.repository.interface.ts`             |
-| Repository impl       | `<entity>.repository.ts`               | `vulnerability.repository.ts`                       |
-| Service interface     | `<capability>.service.interface.ts`    | `siem-agent.service.interface.ts`                   |
-| Service impl          | `<vendor>-<capability>.service.ts`     | `wazuh-api.service.ts`, `winston-logger.service.ts` |
-| Model (row types)     | `<entity>.model.ts`                    | `alert.model.ts`                                    |
-| Mapper                | `<entity>.mapper.ts`                   | `alert.mapper.ts`                                   |
-| Controller            | `<feature>.controller.ts`              | `agent.controller.ts`                               |
-| Routes                | `<feature>.routes.ts`                  | `threat-hunting.routes.ts`                          |
-| Zod schemas           | `<feature>.schema.ts`                  | `agent.schema.ts`                                   |
-| Middleware            | `<name>.middleware.ts`                 | `auth.middleware.ts`, `role.middleware.ts`          |
-| DI registration       | `<feature>.dependency.ts`              | `agent.dependency.ts`                               |
-| Queue / worker        | `<name>.queue.ts` / `<name>.worker.ts` | `alert-ingest.queue.ts`                             |
-| Shared util           | `<topic>.util.ts`                      | `semver-range.util.ts`                              |
-| Test                  | `<file-under-test>.spec.ts`            | `register-agent.usecase.spec.ts`                    |
+## 4. Domain rules
 
-## 4. Identifier naming
+- Pure TypeScript, no packages. Rules that decide something live in `policies/` as pure functions.
+- State changes are methods on the entity, not property writes in use cases.
+- Fixed value sets are enums in `domain/enums/`; user-facing text is in `ErrorMessage` / `SuccessMessage`.
+- Expected failures throw `new AppError(AppErrorCode.X, ErrorMessage.Y)`; the HTTP status comes from
+  the code's entry in `errorHandler`. Rule violations inside entities throw `DomainError`.
 
-| Thing                       | Convention                                                    | Example                                                |
-| --------------------------- | ------------------------------------------------------------- | ------------------------------------------------------ |
-| Entity class                | PascalCase, no suffix                                         | `Agent`, `FimEvent`, `Vulnerability`                   |
-| Interfaces (contracts)      | `I` + PascalCase                                              | `IAgentRepository`, `ILogger`, `IRegisterAgentUseCase` |
-| Use case class              | `<Verb><Entity>UseCase`                                       | `RegisterAgentUseCase`                                 |
-| Repository class            | `<Entity>Repository`                                          | `AgentRepository`                                      |
-| Service class               | `<Vendor><Capability>Service`                                 | `WazuhApiService`, `BcryptHashService`                 |
-| Controller class / instance | `<Feature>Controller` / `<feature>Controller`                 | `AgentController` / `agentController`                  |
-| Router export               | `<feature>Router` (named)                                     | `export const agentRouter = router;`                   |
-| DTO type                    | `<Action><Entity>RequestDto`, `<Entity>ResponseDto`           | `RegisterAgentRequestDto`, `AgentResponseDto`          |
-| Row/model type              | `I<Entity>Row`                                                | `IAgentRow`                                            |
-| Infra mapper class          | `<Entity>Mapper implements IMapper<…>`                        | `AgentMapper`                                          |
-| App mapper fn               | `to<Entity>ResponseDto`                                       | `toAgentResponseDto`                                   |
-| Zod schema                  | camelCase + `BodySchema` / `ParamsSchema` / `QuerySchema`     | `registerAgentBodySchema`, `agentParamsSchema`         |
-| Enum name / members         | PascalCase / UPPER_SNAKE with lowercase string values         | `Severity.CRITICAL = "critical"`                       |
-| Message constants           | as const objects, UPPER_SNAKE keys                            | `ErrorMessage.AGENT_NOT_FOUND`                         |
-| DI tokens                   | UPPER_SNAKE object, key = interface name, value = same string | `REPOSITORY_TOKENS.IAgentRepository`                   |
-| Private injected fields     | `private readonly _camelCase`                                 | `private readonly _agentRepository`                    |
-| Constants                   | UPPER_SNAKE                                                   | `MAX_ALERT_PAGE_SIZE`                                  |
-| Variables / functions       | camelCase, verbs for functions                                | `normalizeHostname()`, `isValidCidr()`                 |
-| Booleans                    | is/has/can/should prefix                                      | `isActive`, `hasPendingScan`                           |
-| DB tables / columns         | snake_case, tables plural                                     | `fim_events.agent_id`, `created_at`                    |
-| Domain/DTO fields           | camelCase (mapper translates)                                 | `agentId`, `createdAt`                                 |
-| URL paths                   | kebab-case, plural resources, `:camelCaseId` params           | `/api/agents/:agentId/fim-events`                      |
-| Queue / job names           | kebab-case strings in constants                               | `QUEUE_NAMES.ALERT_INGEST = "alert-ingest"`            |
-| Socket events               | snake_case past tense                                         | `alert_created`, `agent_status_changed`                |
+## 5. Application rules
 
-## 5. Domain layer rules
+- One class per action, `execute(input)`, injected by interface; a `*.usecases.ts` file may group
+  small related use cases of one feature.
+- No Express types, no TypeORM, no `process.env`.
+- Check permissions again in the use case with `assertPermission`, even when the route did.
+- Every change writes an audit record (`insertAuditRecord` in the same transaction for writes that
+  must not happen unaudited).
+- Side effects (email, Telegram, Wazuh) go through a service interface.
 
-- Entities are classes with public constructor parameter properties; required fields first, optional/defaulted after, then `id?`, `createdAt?`, `updatedAt?` last.
-- State changes are methods on the entity (e.g. `archive()`), not ad-hoc property writes in use cases.
-- Fixed value sets → enums in `domain/enums/`.
-- All user-facing text lives in `ErrorMessage` / `SuccessMessage` const objects.
-- `AppError(message, HttpStatusCode)` is the only error type thrown for expected failures.
+## 6. Infrastructure rules
 
-## 6. Application layer rules
+- PostgreSQL: parameterised queries only (`$1`), never SQL built from strings; Semgrep
+  (`.semgrep/sql.yml`) fails the gate on it. Schema changes only through migrations; `migration:check`
+  must pass.
+- UUID primary keys, `created_at`/`updated_at` timestamptz. Event data (`security_events`,
+  `alert_events`) is raw SQL without TypeORM models.
+- Optimistic concurrency uses a `version` column and a conditional `UPDATE … WHERE version = $n`;
+  no row back means 404 or 409.
+- Secrets at rest are encrypted with `TYPES.SecretCipher` (AES-GCM). Errors from integrations are
+  rebuilt without tokens or URLs that hold them.
+- Jobs take a lock so they run once across replicas, and call use cases, not repositories.
 
-- Use cases: One class per action, one file per class, one public method: `execute(payload)`. Returns response DTO or throws AppError.
-- Builds response DTOs with `application/mappers/<entity>.mapper.ts` functions.
-- Depends only on interfaces injected by token. No Express types, no ORM, no process.env.
-- Side effects go through a service interface, never SocketService.getInstance().
-- DTOs: plain interfaces, camelCase fields. Request DTOs include trusted context (companyId, requestUserId).
-- Repository interfaces: extend `IBaseRepository<TDomain, TTx>`; every tenant-scoped finder takes `companyId` as first argument.
+## 7. Presentation rules
 
-## 7. Infrastructure layer rules
+- Routes: one router function per feature. Order: `authMiddleware` → `authorize(Permission.X)` →
+  rate limiter → `validate(schema)` → controller handler.
+- Controllers: read validated input → call one use case → `res.status(s).json(new ApiResponse(s, data, message))`.
+  Handlers are wrapped in `catchAsync`. No business logic.
+- Validation: Zod at the request boundary.
+- Response envelope: `{ statusCode, success, message, data, code? }`.
+- One `errorHandler`, registered last in `app.ts`. Never send stack traces.
 
-- Every repository extends the base repository and goes through its mapper.
-- Mappers implement `IMapper<TDomain, TRow>` with `toDomain` and `toPersistence`.
-- Postgres: parameterised queries only, UUID primary keys, created_at/updated_at timestamptz.
-- Services implement an application interface and are named by vendor.
-- Registration: repositories & services → `registerSingleton`; use cases → `register(TOKEN, { useClass })` in `<feature>.dependency.ts`.
-- Workers resolve and call use cases, never repositories.
+## 8. Config, logging, security
 
-## 8. Presentation layer rules
+- `config/env.config.ts` parses `process.env` with Zod at boot and exits on failure. No fallbacks for secrets.
+- Logging: `ILogger` (`TYPES.Logger`) implemented with Pino. `console.*` is a lint error outside `src/cli/`.
+- Never log, return or store (in plaintext) a password, token or key.
+- Cookies: httpOnly, secure in production. Rate-limit sign-in and other sensitive routes; helmet and CORS are set in `app.ts`.
 
-- Controllers: `@injectable()` class, constructor-injected use case interfaces only.
-- Each handler is an arrow-function property wrapped in `catchAsync`, named `<verb><Resource>`.
-- Handler body: read validated input → build DTO → execute → `res.status().json(ApiResponse.success(..., data))`. No business logic.
-- Get identity via `requireUserId(req)` / `requireCompanyId(req)`.
-- Routes: one router per feature. Middleware order: authMiddleware → requireRole(...) → feature guards → validate(...) → controller.handler.
-- Validation: zod at the request boundary only. Uses `.strict()` on body schemas.
-- Response envelope: `{ success: true, message: string, data?: T }` or `{ success: false, message: string, error: { message: string, code: string } }`.
-- Error handling: single `errorHandler` registered last in `app.ts`. Never send stack traces to client.
+## 9. Frontend (`frontend/src`)
 
-## 9. Config, logging, security
+- Feature-first: `features/<feature>/` with `api/`, `components/`, `hooks/`, `pages/`, `types/`,
+  `utils/` and an `index.ts`. Shared building blocks in `components/ui/` and `components/common/`.
+- App shell and routing in `app/` (`router.tsx`, `layout/`). Session state is a Zustand store in
+  `features/auth/store/`; page data comes from feature hooks.
+- `can(user, permission)` hides what a user can't do; the API still checks every call.
+- `apiErrorMessage` in `lib/errors.ts`; severity colours in one map (`lib/severity.ts`).
+- Render untrusted strings as text. No `any`.
+- Tests sit next to the code as `<Name>.test.tsx`; network calls go through MSW (`src/test/server.ts`).
 
-- `config/env.config.ts` parses process.env with a zod schema at boot and process.exit(1) on failure. No fallbacks for secrets.
-- Logging: `ILogger` implemented by `WinstonLogger`. `console.*` is a lint error.
-- Multi-tenancy: `companyId` always comes from authenticated principal. Repositories filter every tenant query by `company_id`.
-- Auth: Entra ID tokens verified in `entra-id-auth.service.ts`; app roles map to `Role`.
-- Cookies: httpOnly, secure in prod, sameSite from config. Rate-limit auth endpoints, set helmet, CORS.
+## 10. Tooling, CI, git
 
-## 10. Frontend structure & naming (`frontend/`)
+- Prettier in both packages: 2 spaces, single quotes, semicolons, trailing commas, width 100.
+- ESLint: `no-explicit-any` and `no-console` are errors; fuzz tests also forbid floating promises.
+- `npm run check` before every commit, `npm run check:full` before a pull request (see ENGINEERING_GATES).
+- CI ([tests.yml](../../.github/workflows/tests.yml)): backend, integration, frontend, format and
+  security (secrets, Semgrep, `npm audit`); mutation tests weekly ([mutation.yml](../../.github/workflows/mutation.yml)).
+- Commits: Conventional Commits; commitlint allows the scopes auth, audit, agents, api, db, ui,
+  ingest, deps, ci, security, docker. Branches: `feat/<short-desc>`, `fix/…`, `chore/…`.
 
-(Applies to the frontend Vite React app)
+## 11. Checklist: adding a backend feature
 
-- Global/shared state → Zustand store; Server data that's page-local → custom hook.
-- Helper `apiErrorMessage(err: unknown, fallback: string)` in `src/lib/errors.ts`.
-- No `any`.
-- Severity colours live in one map (`src/lib/severity.ts`). Render untrusted strings as text or sanitize with DOMPurify.
+1. `domain/enums/` and `ErrorMessage` / `SuccessMessage` / `AppErrorCode` keys; `AuditAction` entries
+2. `domain/policies/<topic>.policy.ts` for the rules, with unit and fuzz tests
+3. `infrastructure/database/migrations/` + `models/<entity>.model.ts`; `migration:check`
+4. `application/interfaces/repositories/<entity>.repository.interface.ts` → `infrastructure/database/repositories/<entity>.repository.ts`
+5. `application/types/use-case/<feature>.types.ts` and `dtos/<feature>/`
+6. `application/interfaces/use-cases/<feature>.interface.ts` → `application/use-cases/<feature>/…`
+7. Tokens in `domain/constants/types.ts`, bindings in `infrastructure/di/index.ts`
+8. `presentation/validators/<feature>.schema.ts`, `controllers/<feature>.controller.ts`,
+   `routes/<feature>.routes.ts` → mount in `app.ts`; map new error codes in `errorHandler`
+9. Tests: unit (fakes), integration (every route × role, audit rows), and a row in
+   `docs/CRITICAL_RULES.md` for every new security or data rule
+10. Document it in `docs/PROJECT_GUIDE.md` (routes in section 15)
 
-## 11. Tooling, CI, git
-
-- ESLint with `@typescript-eslint/no-explicit-any: "error"`, `no-console: "error"`, `no-unused-vars` with `argsIgnorePattern: "^_"`.
-- Indentation: 4 spaces server, 2 spaces client. Double quotes server, single quotes client. Enforce with Prettier.
-- CI Pipeline: `npm ci` → `lint` → `typecheck` → `unit tests` → `npm audit` → `secret scan` → `build` → `Docker image`.
-- Commits: Conventional Commits with feature-folder scopes: `feat(agent)`, `fix(fim)`. Branches: `feat/<scope>-<short-desc>`.
-
-## 12. Checklist — adding a backend feature
-
-1. `domain/enums/` — new enum(s) + ErrorMessage / SuccessMessage keys
-2. `domain/entities/<entity>.entity.ts`
-3. `infrastructure/database/migrations/` + `models/<entity>.model.ts`
-4. `application/interfaces/repositories/<entity>.repository.interface.ts`
-5. `infrastructure/database/mappers/<entity>.mapper.ts` → `repositories/<entity>.repository.ts`
-6. `shared/di/repository.tokens.ts` + `infrastructure/di/repositories.dependency.ts`
-7. `application/dtos/<feature>/request|response/…dto.ts`
-8. `application/mappers/<entity>.mapper.ts`
-9. `application/interfaces/use-cases/<feature>/<action>-<entity>.usecase.interface.ts`
-10. `application/use-cases/<feature>/<action>-<entity>.usecase.ts`
-11. `shared/di/usecase.tokens.ts` + `infrastructure/di/usecases/<feature>.dependency.ts`
-12. `presentation/validators/<feature>.schema.ts`
-13. `presentation/controllers/<feature>.controller.ts` → resolve in `infrastructure/di/container.ts`
-14. `presentation/routes/<feature>.routes.ts` → mount in `app.ts`
-15. `tests/unit/application/use-cases/<feature>/<action>-<entity>.usecase.spec.ts`
-
-Before finishing any change, verify: no layer-rule violation · no any / console · all strings from message constants · tenant filter present · zod schema on every route input · new env vars in `.env.example` · lint + typecheck pass.
+Before finishing any change: no layer-rule violation · no `any` / `console` · strings from message
+constants · permission checked at route and use case · change audited · Zod on every route input ·
+new env vars in `.env.example` · `npm run check` passes.

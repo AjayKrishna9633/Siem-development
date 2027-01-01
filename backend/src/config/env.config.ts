@@ -6,6 +6,7 @@ import {
   normalizeVersion,
 } from '../domain/policies/agent-identifier.policy.ts';
 import { DEFAULT_WAZUH_AGENT_VERSION } from '../shared/agent-install/wazuh-packages.ts';
+import { createRootLogger, PinoLogger } from '../infrastructure/logging/pino-logger.ts';
 import { isEncryptionKey } from '../infrastructure/services/aes-gcm-secret-cipher.service.ts';
 import { ENROLL_DB_PASSWORD_PATTERN } from '../infrastructure/database/enroll-role.ts';
 import { SERVICE_ROLE_PASSWORD_PATTERN } from '../infrastructure/database/service-role.ts';
@@ -124,7 +125,12 @@ const envSchema = z.object({
 
 const parsed = envSchema.safeParse(process.env);
 if (!parsed.success) {
-  console.error('Invalid environment variables:', z.flattenError(parsed.error).fieldErrors);
+  // The config sets the log level, so this one message uses a plain logger.
+  new PinoLogger(
+    createRootLogger({ service: 'siemple-backend', level: 'error', pretty: false }),
+  ).error('Invalid environment variables', {
+    errors: z.flattenError(parsed.error).fieldErrors,
+  });
   process.exit(1);
 }
 

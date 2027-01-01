@@ -57,22 +57,23 @@ Defined in [UserRole.ts](../backend/src/domain/enums/UserRole.ts); what each can
 
 ## 2. Tech stack
 
-| Part                 | Technology                                                                | Why                                                   |
-| -------------------- | ------------------------------------------------------------------------- | ----------------------------------------------------- |
-| Backend              | Node.js + TypeScript (strict), run by `tsx`                               | Type safety; no build step in development             |
-| HTTP                 | Express 5                                                                 | Routing and middleware                                |
-| Validation           | Zod 4                                                                     | Request schemas that also clean the data              |
-| Dependency injection | Inversify 8                                                               | Classes depend on interfaces, wired in one place      |
-| Database             | PostgreSQL via TypeORM 1, **schema managed by migrations**                | Users, settings, links, audit log                     |
-| Cache                | Redis via `ioredis` (in-memory fallback)                                  | Refresh sessions, email-change codes                  |
-| Passwords            | bcrypt, cost 12                                                           | Slow, salted hashing                                  |
-| Tokens               | JWT (`jsonwebtoken`, HS256) + opaque random tokens                        | Access tokens; refresh, setup, invite and reset links |
-| Email                | Nodemailer, **optional** (any SMTP server)                                | Invitations, reset links, notices                     |
-| Frontend             | React 19, Vite, Tailwind CSS 4, Zustand, Axios, React Router              | UI                                                    |
-| Tests                | Vitest + Supertest against a real Postgres                                | Unit and integration                                  |
-| Quality gates        | ESLint, Prettier, Husky + lint-staged, commitlint, `verify-standards.cjs` | Run on every commit                                   |
-| Health logs          | Grafana Alloy 1.21 (collector), Loki 3.7 (storage), Grafana 13 (viewer)   | Is SIEMple itself healthy? Its own containers' logs   |
-| Packaging            | Docker (Node and nginx on Alpine), Compose, Caddy, GitHub Actions + GHCR  | One-command self-hosted install (section 18)          |
+| Part                 | Technology                                                                | Why                                                           |
+| -------------------- | ------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| Backend              | Node.js + TypeScript (strict), run by `tsx`                               | Type safety; no build step in development                     |
+| HTTP                 | Express 5                                                                 | Routing and middleware                                        |
+| Validation           | Zod 4                                                                     | Request schemas that also clean the data                      |
+| Dependency injection | Inversify 8                                                               | Classes depend on interfaces, wired in one place              |
+| Database             | PostgreSQL via TypeORM 1, **schema managed by migrations**                | Users, settings, links, audit log                             |
+| Cache                | Redis via `ioredis` (in-memory fallback)                                  | Refresh sessions, email-change codes                          |
+| Passwords            | bcrypt, cost 12                                                           | Slow, salted hashing                                          |
+| Tokens               | JWT (`jsonwebtoken`, HS256) + opaque random tokens                        | Access tokens; refresh, setup, invite and reset links         |
+| Email                | Nodemailer, **optional** (any SMTP server)                                | Invitations, reset links, notices                             |
+| Frontend             | React 19, Vite, Tailwind CSS 4, Zustand, Axios, React Router              | UI                                                            |
+| Tests                | Vitest + Supertest against a real Postgres                                | Unit and integration                                          |
+| Quality gates        | ESLint, Prettier, Husky + lint-staged, commitlint, `verify-standards.cjs` | Run on every commit                                           |
+| Deeper checks        | fast-check (fuzz), Stryker (mutation), secretlint, Semgrep, `npm audit`   | `npm run check` / `check:full`, CI, the Claude Code Stop hook |
+| Health logs          | Grafana Alloy 1.21 (collector), Loki 3.7 (storage), Grafana 13 (viewer)   | Is SIEMple itself healthy? Its own containers' logs           |
+| Packaging            | Docker (Node and nginx on Alpine), Compose, Caddy, GitHub Actions + GHCR  | One-command self-hosted install (section 18)                  |
 
 ---
 
@@ -1139,15 +1140,19 @@ The audit log's guarantees are tested at the database, not just in code: [audit-
 
 The concurrency guarantees each have a test: setup ([setup-race.test.ts](../backend/tests/integration/setup-race.test.ts), 10 simultaneous requests → exactly one admin), single-use invite and reset links (two simultaneous submissions → exactly one succeeds), and the last-admin lock ([admin-race.test.ts](../backend/tests/integration/admin-race.test.ts), which calls the use case directly so only the lock can decide).
 
-**In CI** ([tests.yml](../.github/workflows/tests.yml)), four checks run on every pull request:
+Locally, `npm run check` and `npm run check:full` run the same steps as CI in one command; see [ENGINEERING_GATES.md](ENGINEERING_GATES.md).
 
-| Check         | Runs                                                                                  |
-| ------------- | ------------------------------------------------------------------------------------- |
-| `backend`     | `verify-standards.cjs`, ESLint, types (tests included), unit tests                    |
-| `integration` | The migrations on an empty Postgres 16, `migration:check`, then the integration tests |
-| `frontend`    | ESLint, build, tests                                                                  |
-| `format`      | `prettier --check .`                                                                  |
+**In CI** ([tests.yml](../.github/workflows/tests.yml)), five checks run on every pull request:
 
+| Check         | Runs                                                                                     |
+| ------------- | ---------------------------------------------------------------------------------------- |
+| `backend`     | `verify-standards.cjs`, ESLint, types (tests included), unit tests                       |
+| `integration` | The migrations on an empty Postgres 16, `migration:check`, then the integration tests    |
+| `frontend`    | ESLint, build, tests                                                                     |
+| `format`      | `prettier --check .`                                                                     |
+| `security`    | secretlint, Semgrep (with `.semgrep/sql.yml`), `npm audit --omit=dev --audit-level=high` |
+
+- [mutation.yml](../.github/workflows/mutation.yml) runs the Stryker mutation tests every Monday and on demand.
 - [docker.yml](../.github/workflows/docker.yml) runs the same four on `main` and on release tags, and publishes no image unless they pass.
 - They need no secrets and no `backend/.env`. The database is kept in memory, and there is no Redis, so the API uses its in-memory cache.
 - Nothing is retried. A test that fails now and then has a cause worth finding.

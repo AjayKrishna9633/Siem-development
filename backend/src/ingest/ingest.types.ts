@@ -17,7 +17,7 @@ export interface IEventRow {
   srcIp: string | null;
   srcUser: string | null;
   dstUser: string | null;
-  // The whole alert as Wazuh wrote it (minus NUL characters, which Postgres can't store).
+  // The whole alert as Wazuh wrote it, with NUL and lone surrogates (Postgres refuses both) replaced.
   event: Record<string, unknown>;
 }
 

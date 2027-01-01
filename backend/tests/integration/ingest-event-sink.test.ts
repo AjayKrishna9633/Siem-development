@@ -1,10 +1,14 @@
 import { readFileSync } from 'node:fs';
+import { link, mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
 import pg from 'pg';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { AppDataSource } from '../../src/infrastructure/database/data-source.ts';
 import { syncIngestRolePassword } from '../../src/infrastructure/database/ingest-role.ts';
 import { PinoLogger, createRootLogger } from '../../src/infrastructure/logging/pino-logger.ts';
 import { PostgresEventSink } from '../../src/ingest/event-sink.ts';
+import { Ingester } from '../../src/ingest/ingester.ts';
 import { parseAlertLine } from '../../src/ingest/alert-parser.ts';
 import { closeDatabase, recreateDatabase } from '../helpers/database.ts';
 import type { IEventRow } from '../../src/ingest/ingest.types.ts';
@@ -21,15 +25,15 @@ const ingestUrl = (): string => {
   return url.toString();
 };
 
-// Every fixture alert, moved to today and yesterday so their partitions are in range.
-const fixtureRows = (): IEventRow[] => {
-  const lines = readFileSync(
-    new URL('../fixtures/wazuh-alerts/linux.jsonl', import.meta.url),
-    'utf8',
-  )
+const linesOf = (file: string): string[] =>
+  readFileSync(new URL(`../fixtures/wazuh-alerts/${file}`, import.meta.url), 'utf8')
     .split('\n')
     .map((l) => l.replace(/\r$/, ''))
     .filter(Boolean);
+
+// Every fixture alert, moved to today and yesterday so their partitions are in range.
+const fixtureRows = (): IEventRow[] => {
+  const lines = linesOf('linux.jsonl');
   return lines.map((line, n) => {
     const result = parseAlertLine(line);
     if (!result.ok) throw new Error(result.reason);
@@ -121,6 +125,56 @@ describe('PostgresEventSink as siemple_ingest', () => {
       'SELECT count(*) AS n FROM security_events',
     );
     expect(row?.n).toBe('0');
+  });
+
+  // One bad line used to fail the batch, and the ingester retried the same offset forever.
+  it.each([
+    ['NUL in a key', 0],
+    ['a lone surrogate in a value', 1],
+    ['a lone surrogate in a key', 2],
+  ])('stores all four lines when line 2 has %s', async (_name, badIndex) => {
+    const dir = await mkdtemp(path.join(tmpdir(), 'siemple-ingest-bad-'));
+    const ingester = new Ingester(sink, {
+      alertsDir: dir,
+      batchSize: 500,
+      retentionDays: 90,
+      now: () => new Date(),
+      logger: silent,
+    });
+    try {
+      const now = new Date().toISOString();
+      const template = linesOf('linux.jsonl').find((l) => l.includes('"id":"5712"'));
+      const bad = linesOf('bad-characters.jsonl')[badIndex];
+      if (!template || !bad) throw new Error('missing fixture');
+      const good = (id: string) => JSON.stringify({ ...JSON.parse(template), id, timestamp: now });
+      // The bad line is kept byte for byte; only its leading timestamp moves to today.
+      const lines = [
+        good('1796600000.1'),
+        bad.replace(/"timestamp":"[^"]+"/, `"timestamp":"${now}"`),
+        good('1796600000.3'),
+        good('1796600000.4'),
+      ];
+
+      // toUTCString gives e.g. "Fri, 01 Jan 2027 ...", the parts Wazuh's folder names use.
+      const [, day, month, year] = new Date().toUTCString().match(/(\d{2}) (\w{3}) (\d{4})/) ?? [];
+      const file = path.join(dir, String(year), String(month), `ossec-alerts-${day}.json`);
+      await mkdir(path.dirname(file), { recursive: true });
+      await writeFile(file, lines.map((l) => `${l}\n`).join(''));
+      await link(file, path.join(dir, 'alerts.json'));
+
+      for (let n = 0; n < 20 && (await ingester.step()) === 'progress'; n++);
+
+      const [row] = await AppDataSource.query<{ n: string }[]>(
+        'SELECT count(*) AS n FROM security_events',
+      );
+      expect(row?.n).toBe('4');
+      expect((await sink.loadCheckpoint())?.offset).toBe(
+        Buffer.byteLength(lines.join('\n') + '\n'),
+      );
+    } finally {
+      await ingester.close();
+      await rm(dir, { recursive: true, force: true });
+    }
   });
 
   it('moves the checkpoint with no events', async () => {

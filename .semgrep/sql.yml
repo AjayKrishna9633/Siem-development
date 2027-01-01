@@ -1,0 +1,37 @@
+rules:
+  # Values go into SQL as $n parameters. Code-built fragments (columns, placeholders, constants)
+  # use template literals, so those are allowed; joining strings with + is not.
+  - id: sql-built-by-concatenation
+    languages: [typescript, javascript]
+    severity: ERROR
+    message: >-
+      SQL built by joining strings. Put a $n placeholder in the SQL and pass the value in the
+      parameters array.
+    pattern-either:
+      - pattern: $DB.query($A + $B, ...)
+      - pattern: $DB.query($A.concat(...), ...)
+
+  - id: sql-from-request
+    languages: [typescript, javascript]
+    severity: ERROR
+    mode: taint
+    message: >-
+      Request input reaches SQL text. Put a $n placeholder in the SQL and pass the value in the
+      parameters array.
+    pattern-sources:
+      # Handlers here name the request req (or _req); matching any object would also catch db.query.
+      - patterns:
+          - pattern-either:
+              - pattern: $REQ.query
+              - pattern: $REQ.body
+              - pattern: $REQ.params
+              - pattern: $REQ.headers
+              - pattern: $REQ.cookies
+          - metavariable-regex:
+              metavariable: $REQ
+              regex: ^_?(req|request)$
+    pattern-sinks:
+      - patterns:
+          # pg and TypeORM both take SQL through query(); use cases have execute().
+          - pattern: $DB.query($SQL, ...)
+          - focus-metavariable: $SQL

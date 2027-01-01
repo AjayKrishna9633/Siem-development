@@ -145,6 +145,42 @@ describe('parseAlertLine on bad input', () => {
     expect(row.event.full_log).toBe('before�after');
   });
 
+  it('replaces NUL in keys, which jsonb cannot store either', () => {
+    const a = base();
+    (a.data as Record<string, unknown>)['user\u0000name'] = 'root';
+    const data = parseOk(JSON.stringify(a)).event.data as Record<string, unknown>;
+    expect(data['user\uFFFDname']).toBe('root');
+    expect(Object.keys(data).join('')).not.toContain('\u0000');
+  });
+
+  it('replaces a lone surrogate in a value, which jsonb rejects', () => {
+    const a = base();
+    a.full_log = 'bad \ud800 byte';
+    expect(parseOk(JSON.stringify(a)).event.full_log).toBe('bad \uFFFD byte');
+  });
+
+  it('replaces a lone surrogate in a key', () => {
+    const a = base();
+    (a.data as Record<string, unknown>)['key\udfff'] = 'x';
+    const data = parseOk(JSON.stringify(a)).event.data as Record<string, unknown>;
+    expect(data['key\uFFFD']).toBe('x');
+  });
+
+  it('keeps a valid surrogate pair, such as an emoji', () => {
+    const a = base();
+    a.full_log = 'ok \u{1F600}';
+    expect(parseOk(JSON.stringify(a)).event.full_log).toBe('ok \u{1F600}');
+  });
+
+  it('accepts every line of the bad-characters fixture with nothing jsonb refuses', () => {
+    const lines = linesOf('bad-characters.jsonl');
+    expect(lines).toHaveLength(3);
+    for (const line of lines) {
+      const stored = JSON.stringify(parseOk(line).event);
+      expect(stored).not.toMatch(/\\u0000|\\ud[89a-f][0-9a-f]{2}/i);
+    }
+  });
+
   it('cuts long names to their column size', () => {
     const a = base();
     (a.agent as Record<string, unknown>).name = 'n'.repeat(300);

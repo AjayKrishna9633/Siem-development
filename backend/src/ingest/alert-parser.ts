@@ -62,13 +62,17 @@ const cut = (value: string | undefined, max: number): string | null =>
 const windowsValue = (value: string | undefined): string | undefined =>
   value?.trim() === '-' ? undefined : value;
 
-// Postgres text and jsonb can't hold U+0000. Logs occasionally contain it; replace it rather than
-// lose the alert.
-const withoutNul = (value: unknown): unknown => {
-  if (typeof value === 'string') return value.includes('\0') ? value.replaceAll('\0', '�') : value;
-  if (Array.isArray(value)) return value.map(withoutNul);
+// Postgres text and jsonb refuse U+0000 and lone surrogates; a rejected row would stall ingest.
+const storable = (text: string): string =>
+  text.replaceAll('\0', '\uFFFD').replace(/\p{Surrogate}/gu, '\uFFFD');
+
+const storableJson = (value: unknown): unknown => {
+  if (typeof value === 'string') return storable(value);
+  if (Array.isArray(value)) return value.map(storableJson);
   if (value !== null && typeof value === 'object') {
-    return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, withoutNul(v)]));
+    return Object.fromEntries(
+      Object.entries(value).map(([k, v]) => [storable(k), storableJson(v)]),
+    );
   }
   return value;
 };
@@ -84,7 +88,7 @@ export const parseAlertLine = (line: string): ParseResult => {
   if (json === null || typeof json !== 'object' || Array.isArray(json)) {
     return { ok: false, reason: 'not a JSON object' };
   }
-  const event = withoutNul(json) as Record<string, unknown>;
+  const event = storableJson(json) as Record<string, unknown>;
   const parsed = alertSchema.safeParse(event);
   if (!parsed.success) {
     const issue = parsed.error.issues[0];

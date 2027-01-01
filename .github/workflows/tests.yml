@@ -157,3 +157,32 @@ jobs:
 
       - name: Check formatting
         run: npx prettier --check .
+
+  # The same steps as npm run check:full, from scripts/check.mjs, so CI and local runs agree.
+  security:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      # Without scripts: the only one sets up git hooks. secretlint comes from the root package.
+      - name: Install
+        run: npm ci --no-audit --no-fund --ignore-scripts
+
+      - name: Scan for secrets
+        run: node scripts/check.mjs --only=secrets
+
+      - name: Scan the code (Semgrep, SQL built from strings included)
+        run: node scripts/check.mjs --full --only=code-scan
+
+      # Reads the lockfiles only, so the packages need no install.
+      - name: Check production dependencies for known vulnerabilities
+        run: node scripts/check.mjs --full --only=audit:backend,audit:frontend
