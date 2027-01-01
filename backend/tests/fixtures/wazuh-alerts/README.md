@@ -151,6 +151,18 @@ the end after `alerts.json` changes inode (an open file stays readable even once
 removes it), then opens the new one. Its saved position should name the **dated file** plus a byte
 offset, so that after a long stop it can find the file again, or its `.gz`, and continue in order.
 
+## Characters Postgres refuses (`bad-characters.jsonl`)
+
+Not captured: the rule 5712 alert from `linux.jsonl`, each line with one character that Postgres
+`jsonb` rejects, written as a JSON escape so the file stays plain ASCII. Before the fix, one such
+line failed its whole batch and the ingester retried the same offset forever.
+
+| Line | What is wrong                                     |
+| ---- | ------------------------------------------------- |
+| 1    | NUL (`\u0000`) in a key under `data`              |
+| 2    | A lone surrogate (`\ud800`) in `full_log`         |
+| 3    | A lone surrogate (`\udfff`) in a key under `data` |
+
 ## Size
 
 594 to 4,641 bytes per line, median 762. An idle agent produces a few alerts a day; package
