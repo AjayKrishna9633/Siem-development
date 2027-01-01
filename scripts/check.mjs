@@ -8,7 +8,10 @@ import { availableParallelism } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
-const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
+// Vitest loads itself twice when a Windows drive letter is lowercase, as CLAUDE_PROJECT_DIR can be.
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..').replace(/^[a-z]:/, (drive) =>
+  drive.toUpperCase(),
+);
 const BACKEND = join(ROOT, 'backend');
 const FRONTEND = join(ROOT, 'frontend');
 const FULL = process.argv.includes('--full');
