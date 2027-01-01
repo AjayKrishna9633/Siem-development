@@ -27,4 +27,12 @@ export default tseslint.config(
       ],
     },
   },
+  {
+    // fc.assert returns a promise: one not returned or awaited turns a failed property into a pass.
+    files: ['tests/unit/fuzz/**/*.ts'],
+    languageOptions: {
+      parserOptions: { project: './tsconfig.test.json', tsconfigRootDir: import.meta.dirname },
+    },
+    rules: { '@typescript-eslint/no-floating-promises': 'error' },
+  },
 );
