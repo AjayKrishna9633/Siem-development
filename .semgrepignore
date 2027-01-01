@@ -1,0 +1,2 @@
+# Fake secrets for tests. Adding an entry needs the owner's approval: docs/ENGINEERING_GATES.md.
+frontend/src/test/fake-secrets.ts

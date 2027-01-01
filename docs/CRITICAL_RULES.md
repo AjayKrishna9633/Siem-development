@@ -45,11 +45,11 @@ Paths are under `backend/tests/` unless they start with a folder of their own.
 
 ## Secrets
 
-| Rule                                                                                             | Enforced by                                                                       | Layer |
-| ------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------- | ----- |
-| The SMTP password never reaches a response, a log line or the audit log                          | `integration/email-settings.api.test.ts` › never puts the password in a response… | code  |
-| The Telegram token is stored encrypted and never reaches a response, a log line or the audit log | `integration/alert-settings.api.test.ts` › stores the Telegram token encrypted…   | code  |
-| No secret is committed                                                                           | **GAP** until the secret scan runs in CI (Phase 5 of the engineering gates)       | CI    |
+| Rule                                                                                             | Enforced by                                                                                                                             | Layer |
+| ------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------- | ----- |
+| The SMTP password never reaches a response, a log line or the audit log                          | `integration/email-settings.api.test.ts` › never puts the password in a response…                                                       | code  |
+| The Telegram token is stored encrypted and never reaches a response, a log line or the audit log | `integration/alert-settings.api.test.ts` › stores the Telegram token encrypted…                                                         | code  |
+| No secret is committed                                                                           | secretlint over every file git sees (`npm run check`, CI `security` job); fake test secrets only in the files `.secretlintignore` names | CI    |
 
 ## Isolation and least privilege
 
@@ -63,9 +63,10 @@ Paths are under `backend/tests/` unless they start with a folder of their own.
 
 ## Untrusted input
 
-| Rule                                                                  | Enforced by                                                      | Layer |
-| --------------------------------------------------------------------- | ---------------------------------------------------------------- | ----- |
-| A detection rule's values are always bound parameters, never SQL text | `unit/fuzz/rule-condition-query.fuzz.test.ts`                    | code  |
-| No exported CSV cell can start a spreadsheet formula                  | `unit/audit-csv.test.ts`, `unit/fuzz/audit-csv.fuzz.test.ts`     | code  |
-| No production dependency has a known high or critical vulnerability   | **GAP** until `npm audit` runs in CI (Phase 5)                   | CI    |
-| No `console` outside the CLI and no explicit `any`                    | ESLint (`backend/eslint.config.js`, `frontend/eslint.config.js`) | CI    |
+| Rule                                                                      | Enforced by                                                                                                                                                                       | Layer |
+| ------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----- |
+| A detection rule's values are always bound parameters, never SQL text     | `unit/fuzz/rule-condition-query.fuzz.test.ts`                                                                                                                                     | code  |
+| No SQL is built by joining strings, and no request input reaches SQL text | `.semgrep/sql.yml` (`npm run check:full`, CI `security` job). It can't follow a value into another function: a repository that interpolates its argument is caught only in review | CI    |
+| No exported CSV cell can start a spreadsheet formula                      | `unit/audit-csv.test.ts`, `unit/fuzz/audit-csv.fuzz.test.ts`                                                                                                                      | code  |
+| No production dependency has a known high or critical vulnerability       | `npm audit --omit=dev --audit-level=high` in both packages (`npm run check:full`, CI `security` job)                                                                              | CI    |
+| No `console` outside the CLI and no explicit `any`                        | ESLint (`backend/eslint.config.js`, `frontend/eslint.config.js`)                                                                                                                  | CI    |

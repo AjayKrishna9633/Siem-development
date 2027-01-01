@@ -1,6 +1,10 @@
 import request from 'supertest';
 import type { Express } from 'express';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  FAKE_TELEGRAM_TOKEN as TOKEN,
+  OTHER_FAKE_TELEGRAM_TOKEN as OTHER_TOKEN,
+} from '../helpers/fake-secrets.ts';
 
 vi.hoisted(() => {
   process.env.SETTINGS_ENCRYPTION_KEY = 'q4P8mY2v0xR5tK9wZ3nB7cF1hJ6lD0sG8aE2uI4oM5k=';
@@ -37,8 +41,6 @@ const { AppDataSource } = await import('../../src/infrastructure/database/data-s
 const { addActiveUser, setupFirstAdmin } = await import('../helpers/users.ts');
 type ISignedInUser = Awaited<ReturnType<typeof setupFirstAdmin>>;
 
-const TOKEN = '123456789:AAHdqTcvCH1vGWJxfSeofSAs0K5PALDsawQ';
-const OTHER_TOKEN = '987654321:BBHdqTcvCH1vGWJxfSeofSAs0K5PALDsawQ';
 const SETTINGS = '/api/settings/alerts';
 const CHATS = `${SETTINGS}/telegram/chats`;
 const as = (user: ISignedInUser) => ({ Authorization: `Bearer ${user.token}` });

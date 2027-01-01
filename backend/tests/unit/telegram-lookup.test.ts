@@ -4,8 +4,7 @@ import { parseTelegramChats } from '../../src/infrastructure/integrations/telegr
 import { TelegramError, isTokenRejection } from '../../src/domain/errors/TelegramError.ts';
 import { explainDeliveryError } from '../../src/domain/policies/alert-delivery-error.policy.ts';
 import { DELIVERY_ERROR_TEXT } from '../../src/domain/constants/delivery-errors.ts';
-
-const TOKEN = '123456789:AAHdqTcvCH1vGWJxfSeofSAs0K5PALDsawQ';
+import { FAKE_TELEGRAM_TOKEN as TOKEN } from '../helpers/fake-secrets.ts';
 
 type Fetch = (url: string, init: RequestInit) => Promise<Response>;
 const clientFor = (fn: Fetch) => new FetchTelegramClient(fn as typeof fetch);

@@ -1,6 +1,7 @@
 import request from 'supertest';
 import type { Express } from 'express';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { FAKE_TELEGRAM_TOKEN as TOKEN } from '../helpers/fake-secrets.ts';
 
 vi.hoisted(() => {
   process.env.SETTINGS_ENCRYPTION_KEY = 'q4P8mY2v0xR5tK9wZ3nB7cF1hJ6lD0sG8aE2uI4oM5k=';
@@ -37,7 +38,6 @@ type Resend =
 type Process =
   import('../../src/application/interfaces/use-cases/alerts.interface.ts').IProcessAlertEventsUseCase;
 
-const TOKEN = '123456789:AAHdqTcvCH1vGWJxfSeofSAs0K5PALDsawQ';
 const SETTINGS = '/api/settings/alerts';
 const as = (user: ISignedInUser) => ({ Authorization: `Bearer ${user.token}` });
 const deliver = () => container.get<Deliver>(TYPES.DeliverAlertNotificationsUseCase).execute();

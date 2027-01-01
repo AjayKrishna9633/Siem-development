@@ -11,6 +11,7 @@ import type {
   IAlertDeliveryStatus,
   IAlertSettings,
 } from '../types/alertSettings.types.ts';
+import { FAKE_TELEGRAM_TOKEN } from '@/test/fake-secrets.ts';
 
 const ok = <T,>(data: T) => HttpResponse.json({ statusCode: 200, message: 'ok', data });
 
@@ -676,17 +677,14 @@ describe('AlertSettingsPage', () => {
       mockApi(defaults);
       answer(chats, bodies);
       renderPage();
-      await user.type(
-        await screen.findByLabelText('Bot token'),
-        '123456789:AAHdqTcvCH1vGWJxfSeofSAs0K5PALDsawQ',
-      );
+      await user.type(await screen.findByLabelText('Bot token'), FAKE_TELEGRAM_TOKEN);
       await user.click(screen.getByRole('button', { name: 'Find chat ID' }));
 
       const list = await screen.findByRole('list', { name: 'Chats the bot has seen' });
       expect(within(list).getByText('SOC alerts')).toBeInTheDocument();
       expect(within(list).getByText(/Supergroup · -1001234567890/)).toBeInTheDocument();
       expect(within(list).getByText(/Private chat · 42/)).toBeInTheDocument();
-      expect(bodies).toEqual([{ telegramToken: '123456789:AAHdqTcvCH1vGWJxfSeofSAs0K5PALDsawQ' }]);
+      expect(bodies).toEqual([{ telegramToken: FAKE_TELEGRAM_TOKEN }]);
 
       await user.click(within(list).getByRole('button', { name: 'Use SOC alerts' }));
       expect(screen.getByPlaceholderText('-1001234567890')).toHaveValue('-1001234567890');
