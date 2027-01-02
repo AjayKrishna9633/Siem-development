@@ -71,6 +71,9 @@ const statusByCode: Record<AppErrorCode, number> = {
   [AppErrorCode.RULE_FIELDS_FIXED]: HttpStatusCode.CONFLICT,
   [AppErrorCode.RULE_ARCHIVED]: HttpStatusCode.CONFLICT,
   [AppErrorCode.RULE_LIMIT]: HttpStatusCode.CONFLICT,
+  [AppErrorCode.SAVED_HUNT_NOT_FOUND]: HttpStatusCode.NOT_FOUND,
+  [AppErrorCode.SAVED_HUNT_NAME_TAKEN]: HttpStatusCode.CONFLICT,
+  [AppErrorCode.SAVED_HUNT_LIMIT]: HttpStatusCode.CONFLICT,
   // Not a 5xx: the server is fine, and the monitoring counts those as its errors.
   [AppErrorCode.RULE_PREVIEW_TIMEOUT]: HttpStatusCode.UNPROCESSABLE_ENTITY,
   [AppErrorCode.HUNT_TIMEOUT]: HttpStatusCode.UNPROCESSABLE_ENTITY,

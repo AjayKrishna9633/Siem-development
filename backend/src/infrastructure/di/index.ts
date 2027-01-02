@@ -195,6 +195,15 @@ import { EventsController } from '../../presentation/controllers/events.controll
 import { PostgresHuntRepository } from '../database/repositories/hunt.repository.ts';
 import { SearchHuntUseCase } from '../../application/use-cases/hunts/search-hunt.usecase.ts';
 import { HuntsController } from '../../presentation/controllers/hunts.controller.ts';
+import { TypeOrmSavedHuntRepository } from '../database/repositories/saved-hunt.repository.ts';
+import {
+  DeleteSavedHuntUseCase,
+  ListSavedHuntsUseCase,
+  SaveHuntUseCase,
+  UnshareSavedHuntUseCase,
+  UpdateSavedHuntUseCase,
+} from '../../application/use-cases/hunts/saved-hunts.usecases.ts';
+import { SavedHuntsController } from '../../presentation/controllers/saved-hunts.controller.ts';
 import { ApplyCollectionBaselineUseCase } from '../../application/use-cases/agents/apply-collection-baseline.usecase.ts';
 import { CollectionBaselineJob } from '../jobs/collection-baseline.job.ts';
 import { PostgresFimChangeRepository } from '../database/repositories/fim-change.repository.ts';
@@ -534,6 +543,13 @@ container.bind(TYPES.EventsController).to(EventsController);
 container.bind(TYPES.HuntRepository).to(PostgresHuntRepository);
 container.bind(TYPES.SearchHuntUseCase).to(SearchHuntUseCase);
 container.bind(TYPES.HuntsController).to(HuntsController);
+container.bind(TYPES.SavedHuntRepository).to(TypeOrmSavedHuntRepository);
+container.bind(TYPES.ListSavedHuntsUseCase).to(ListSavedHuntsUseCase);
+container.bind(TYPES.SaveHuntUseCase).to(SaveHuntUseCase);
+container.bind(TYPES.UpdateSavedHuntUseCase).to(UpdateSavedHuntUseCase);
+container.bind(TYPES.UnshareSavedHuntUseCase).to(UnshareSavedHuntUseCase);
+container.bind(TYPES.DeleteSavedHuntUseCase).to(DeleteSavedHuntUseCase);
+container.bind(TYPES.SavedHuntsController).to(SavedHuntsController);
 // What agents collect: SIEMple's block in the 'default' group's agent.conf.
 container.bind(TYPES.ApplyCollectionBaselineUseCase).to(ApplyCollectionBaselineUseCase);
 container.bind(TYPES.CollectionBaselineJob).to(CollectionBaselineJob).inSingletonScope();
@@ -582,6 +598,7 @@ export const usersController = container.get<UsersController>(TYPES.UsersControl
 export const auditLogsController = container.get<AuditLogsController>(TYPES.AuditLogsController);
 export const eventsController = container.get<EventsController>(TYPES.EventsController);
 export const huntsController = container.get<HuntsController>(TYPES.HuntsController);
+export const savedHuntsController = container.get<SavedHuntsController>(TYPES.SavedHuntsController);
 export const fimController = container.get<FimController>(TYPES.FimController);
 export const malwareController = container.get<MalwareController>(TYPES.MalwareController);
 export const agentFimController = container.get<AgentFimController>(TYPES.AgentFimController);
@@ -654,6 +671,7 @@ export const di = {
   agentsController,
   eventsController,
   huntsController,
+  savedHuntsController,
   fimController,
   malwareController,
   agentFimController,
