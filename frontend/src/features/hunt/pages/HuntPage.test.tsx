@@ -1,9 +1,10 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Link, MemoryRouter, Route, Routes, useLocation, useNavigate } from 'react-router';
 import { http, HttpResponse } from 'msw';
 import { server } from '@/test/server.ts';
+import { useAuthStore, type Permission } from '@/features/auth';
 import type { IEvent, IEventPage } from '@/features/events';
 import { makeDetail, makeEvent } from '@/features/events/test-fixtures.ts';
 import type { IHuntQuery } from '../types/hunt.types.ts';
@@ -35,9 +36,11 @@ const mockApi = (answer: (query: IHuntQuery, n: number) => Response, details: IE
 
 const Outside: React.FC = () => {
   const navigate = useNavigate();
+  const { pathname, search: query } = useLocation();
   return (
     <>
-      <output data-testid="url">{useLocation().search}</output>
+      <output data-testid="path">{pathname}</output>
+      <output data-testid="url">{query}</output>
       <button onClick={() => navigate(-1)}>Go back</button>
       <Link to="/hunt">Empty hunt</Link>
     </>
@@ -53,6 +56,14 @@ const renderAt = (query = '') =>
       <Outside />
     </MemoryRouter>,
   );
+
+const signInAs = (...permissions: Permission[]) =>
+  useAuthStore.setState({
+    user: { id: 'me', email: 'me@example.com', username: 'me', role: 't2_analyst', permissions },
+    isAuthenticated: true,
+    isLoading: false,
+  });
+afterEach(() => useAuthStore.setState({ user: null, isAuthenticated: false }));
 
 const LEVEL = { field: 'rule_level', op: 'gte', value: 5 } as const;
 const link = (value = 5) =>
@@ -239,5 +250,58 @@ describe('HuntPage', () => {
     await waitFor(() => expect(sent).toHaveLength(2));
     const { from, to } = sent[1]!;
     expect(Date.parse(to!) - Date.parse(from!)).toBe(7 * DAY);
+  });
+});
+
+describe('Save as rule', () => {
+  const saveAsRule = () => screen.getByRole('button', { name: 'Save as rule' });
+
+  it('is offered only to people who can edit rules', async () => {
+    mockApi(() => ok(found(named('Found it'))));
+    signInAs('alerts.view');
+    renderAt(link());
+    await screen.findByText('Found it');
+    expect(screen.queryByRole('button', { name: 'Save as rule' })).not.toBeInTheDocument();
+  });
+
+  it('opens the rule form with the hunt, and Back returns to it', async () => {
+    mockApi(() => ok(found(named('Found it'))));
+    signInAs('alerts.view', 'rules.edit');
+    renderAt(`${link()}&q=root`);
+    await screen.findByText('Found it');
+    await user.click(saveAsRule());
+    expect(screen.getByTestId('path')).toHaveTextContent('/rules');
+    expect(Object.fromEntries(url())).toEqual({
+      rule: 'new',
+      conditions: JSON.stringify([LEVEL]),
+      text: 'root',
+    });
+    await user.click(screen.getByRole('button', { name: 'Go back' }));
+    expect(await screen.findByText('Found it')).toBeVisible();
+  });
+
+  it('waits for a search, and for a new one after an edit', async () => {
+    mockApi(() => ok(found(named('Found it'))));
+    signInAs('alerts.view', 'rules.edit');
+    renderAt();
+    expect(screen.queryByRole('button', { name: 'Save as rule' })).not.toBeInTheDocument();
+    await fill('Condition 1 value', '5710');
+    await search();
+    await screen.findByText('Found it');
+    expect(saveAsRule()).toBeEnabled();
+    await fill('Condition 1 value', '5712');
+    expect(saveAsRule()).toBeDisabled();
+    await search();
+    await waitFor(() => expect(saveAsRule()).toBeEnabled());
+  });
+
+  it('is off for a hunt the server refused', async () => {
+    mockApi(() =>
+      refuse(400, 'Validation failed', [{ field: 'conditions.0.value', message: 'Wrong form' }]),
+    );
+    signInAs('alerts.view', 'rules.edit');
+    renderAt(link());
+    await screen.findByText('Wrong form');
+    expect(saveAsRule()).toBeDisabled();
   });
 });

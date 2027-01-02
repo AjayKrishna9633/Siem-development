@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter, Route, Routes } from 'react-router';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import { http, HttpResponse } from 'msw';
 import { server } from '@/test/server.ts';
 import { useAuthStore, type Permission } from '@/features/auth';
@@ -16,6 +16,7 @@ import {
   WINDOWS_RULE,
 } from '../test-fixtures.ts';
 import type { IRule } from '../types/rule.types.ts';
+import { newRulePath } from '../utils/links.ts';
 
 const T1: Permission[] = ['alerts.view', 'alerts.triage'];
 const T2: Permission[] = [...T1, 'rules.edit'];
@@ -84,12 +85,15 @@ const mockApi = (rules: IRule[]) => {
   return state;
 };
 
+const Address: React.FC = () => <output data-testid="address">{useLocation().search}</output>;
+
 const renderPage = (path = '/rules') =>
   render(
     <MemoryRouter initialEntries={[path]}>
       <Routes>
         <Route path="/rules" element={<RulesPage />} />
       </Routes>
+      <Address />
     </MemoryRouter>,
   );
 
@@ -371,6 +375,75 @@ describe('creating a rule', () => {
     mockApi(BUILTINS);
     renderPage();
     expect(await screen.findByText(/No rules of your own yet/)).toBeInTheDocument();
+  });
+});
+
+describe('creating a rule from a hunt', () => {
+  const CONDITIONS = [
+    { field: 'rule_groups', op: 'contains', value: 'syscheck' },
+    { field: 'mitre_ids', op: 'contains', value: 'T1565.001' },
+  ] as const;
+
+  it('fills in the form, and saves exactly the conditions of the hunt', async () => {
+    const state = mockApi(BUILTINS);
+    renderPage(newRulePath(CONDITIONS));
+    await user.type(await screen.findByLabelText(/^Name/), 'Files changed');
+    expect(screen.getByRole('region', { name: 'This rule in words' })).toHaveTextContent(
+      'grouped by agent',
+    );
+    expect(screen.queryByText(/can match more than the hunt did/)).not.toBeInTheDocument();
+    await click('Create rule');
+    await waitFor(() => expect(state.writes).toHaveLength(1));
+    expect(state.writes[0]?.body).toEqual({
+      name: 'Files changed',
+      description: null,
+      type: 'match',
+      source: 'events',
+      conditions: CONDITIONS,
+      groupBy: 'agent_id',
+      thresholdCount: null,
+      windowMinutes: null,
+      severity: 'medium',
+      mitreIds: ['T1565.001'],
+      enabled: false,
+    });
+    await waitFor(() =>
+      expect(screen.getByTestId('address')).toHaveTextContent(`?rule=${CUSTOM_RULE.id}`),
+    );
+  });
+
+  it("warns that a rule can't search the text of the hunt", async () => {
+    mockApi(BUILTINS);
+    renderPage(newRulePath(CONDITIONS, '<b>root</b>'));
+    expect(await screen.findByText(/also searched for the text “<b>root<\/b>”/)).toBeVisible();
+  });
+
+  it('warns when a condition of the link was left out', async () => {
+    mockApi(BUILTINS);
+    renderPage(newRulePath([CONDITIONS[0], { field: 'gone', op: 'equals', value: 'x' }]));
+    expect(await screen.findByText(/Part of this link wasn't valid/)).toBeVisible();
+    expect(screen.queryByLabelText('Condition 2 value')).not.toBeInTheDocument();
+  });
+
+  it('leaves nothing of the hunt behind for the next new rule', async () => {
+    mockApi(BUILTINS);
+    renderPage(newRulePath(CONDITIONS, 'root'));
+    await screen.findByLabelText(/^Name/);
+    await click('Cancel');
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(screen.getByTestId('address')).toBeEmptyDOMElement();
+    await click('New rule');
+    expect(await screen.findByLabelText('Condition 1 value')).toHaveValue('');
+    expect(screen.getByLabelText(/^Matches/)).toHaveValue('5');
+    expect(screen.queryByText(/also searched for/)).not.toBeInTheDocument();
+  });
+
+  it('shows Tier 1 the rules, and no form', async () => {
+    signInAs(T1);
+    mockApi(BUILTINS);
+    renderPage(newRulePath(CONDITIONS));
+    expect(await screen.findByText('SSH password guessing')).toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 });
 

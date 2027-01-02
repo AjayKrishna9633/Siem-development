@@ -1,5 +1,11 @@
 import type { Severity } from '@/lib/severity.ts';
-import { GROUPS_BY_SOURCE, RULE_FIELDS, RULE_LIMITS, isList } from '../constants/ruleFields.ts';
+import {
+  GROUPS_BY_SOURCE,
+  MITRE_FIELD,
+  RULE_FIELDS,
+  RULE_LIMITS,
+  isList,
+} from '../constants/ruleFields.ts';
 import type {
   IRule,
   IRuleCondition,
@@ -107,6 +113,20 @@ export const conditionDrafts = (conditions: readonly IRuleCondition[]): IConditi
     value: Array.isArray(value) ? value : String(value),
     typed: '',
   }));
+
+// The rule closest to a hunt: every match, as the hunt showed them. By agent, because every event has
+// one: a rule leaves out events without a value to group by, such as those with no source IP.
+export const draftFromHunt = (conditions: readonly IRuleCondition[]): IRuleDraft => {
+  const draft = emptyDraft();
+  const techniques = conditions.filter((c) => c.field === MITRE_FIELD).map((c) => String(c.value));
+  return {
+    ...draft,
+    type: 'match',
+    groupBy: 'agent_id',
+    conditions: conditions.length > 0 ? conditionDrafts(conditions) : draft.conditions,
+    mitreIds: [...new Set(techniques)],
+  };
+};
 
 export const draftOf = (rule: IRule): IRuleDraft => ({
   name: rule.name,

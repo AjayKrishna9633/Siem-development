@@ -6,6 +6,7 @@ import { can, useAuthStore } from '@/features/auth';
 import type { IRuleActions } from '../hooks/useRuleActions.ts';
 import type { IRule } from '../types/rule.types.ts';
 import { ruleAccess } from '../utils/access.ts';
+import type { IRuleStart } from '../utils/links.ts';
 import { RuleDetails } from './RuleDetails.tsx';
 import { DiscardDialog } from './RuleDialogs.tsx';
 
@@ -14,6 +15,8 @@ const RuleForm = lazy(() => import('./RuleForm.tsx').then((m) => ({ default: m.R
 
 interface IRuleDrawerProps {
   isNew: boolean;
+  // What a new rule is filled in with, when it is made from a hunt.
+  start: IRuleStart | null;
   rule: IRule | null;
   loading: boolean;
   error: string | null;
@@ -36,6 +39,7 @@ const Note: React.FC<{ children: React.ReactNode; isError?: boolean }> = ({
 
 export const RuleDrawer: React.FC<IRuleDrawerProps> = ({
   isNew,
+  start,
   rule,
   loading,
   error,
@@ -73,6 +77,7 @@ export const RuleDrawer: React.FC<IRuleDrawerProps> = ({
               // A newer version starts the form again.
               key={rule?.version ?? 'new'}
               rule={isNew ? null : rule}
+              start={start}
               onSaved={(saved) => {
                 setDirty(false);
                 setEditing(false);

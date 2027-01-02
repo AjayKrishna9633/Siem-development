@@ -14,11 +14,11 @@ import { RULE_LIMITS } from '../constants/ruleFields.ts';
 import { useRuleActions } from '../hooks/useRuleActions.ts';
 import { useRule, useRuleList } from '../hooks/useRules.ts';
 import type { IRule } from '../types/rule.types.ts';
+import { NEW_RULE, ruleStartFrom } from '../utils/links.ts';
 
 const TABS = ['active', 'archived'] as const;
 const OPEN_PARAM = 'rule';
 const TAB_PARAM = 'tab';
-const NEW = 'new';
 
 export const RulesPage: React.FC = () => {
   const user = useAuthStore((s) => s.user);
@@ -27,7 +27,7 @@ export const RulesPage: React.FC = () => {
   const tab = searchParams.get(TAB_PARAM) === 'archived' ? 'archived' : 'active';
   const openParam = searchParams.get(OPEN_PARAM);
   const openId = openParam && isUuid(openParam) ? openParam : null;
-  const isNew = openParam === NEW && canEdit;
+  const isNew = openParam === NEW_RULE && canEdit;
 
   // Loaded on both tabs: it is what counts towards the limit.
   const active = useRuleList(false);
@@ -66,7 +66,7 @@ export const RulesPage: React.FC = () => {
       variant="primary"
       icon={<Plus className="size-4" />}
       disabled={!active.loaded || full}
-      onClick={() => show('active', NEW)}
+      onClick={() => show('active', NEW_RULE)}
     >
       New rule
     </Button>
@@ -146,6 +146,7 @@ export const RulesPage: React.FC = () => {
         <RuleDrawer
           key={openParam}
           isNew={isNew}
+          start={isNew ? ruleStartFrom(searchParams) : null}
           rule={opened.rule}
           loading={opened.loading}
           error={opened.error}
