@@ -17,6 +17,7 @@ import { AlertNotificationModel } from './models/alert-notification.model.ts';
 import { AlertChannelCheckModel } from './models/alert-channel-check.model.ts';
 import { AlertChannelStateModel } from './models/alert-channel-state.model.ts';
 import { ScaScoreModel } from './models/sca-score.model.ts';
+import { SavedHuntModel } from './models/saved-hunt.model.ts';
 import { Baseline1793404800000 } from './migrations/1793404800000-Baseline.ts';
 import { RemoveTenancy1793491200000 } from './migrations/1793491200000-RemoveTenancy.ts';
 import { CreateAuditLogs1793577600000 } from './migrations/1793577600000-CreateAuditLogs.ts';
@@ -47,6 +48,7 @@ import { AddAlertDigestSettings1795650000000 } from './migrations/1795650000000-
 import { PrepareRuleAlerts1795736400000 } from './migrations/1795736400000-PrepareRuleAlerts.ts';
 import { CreateDetectionRules1795822800000 } from './migrations/1795822800000-CreateDetectionRules.ts';
 import { CreateScaScores1795909200000 } from './migrations/1795909200000-CreateScaScores.ts';
+import { CreateSavedHunts1795995600000 } from './migrations/1795995600000-CreateSavedHunts.ts';
 
 export const AppDataSource = new DataSource({
   type: 'postgres',
@@ -71,6 +73,7 @@ export const AppDataSource = new DataSource({
     AlertChannelStateModel,
     DetectionRuleModel,
     ScaScoreModel,
+    SavedHuntModel,
   ],
   migrations: [
     Baseline1793404800000,
@@ -103,5 +106,6 @@ export const AppDataSource = new DataSource({
     PrepareRuleAlerts1795736400000,
     CreateDetectionRules1795822800000,
     CreateScaScores1795909200000,
+    CreateSavedHunts1795995600000,
   ],
 });
