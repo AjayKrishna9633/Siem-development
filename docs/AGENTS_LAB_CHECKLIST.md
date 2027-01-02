@@ -396,6 +396,10 @@ You need a connected Linux agent with SSH and a real account on it, and a Tier 1
 
   _Expected:_ the rule form opens with that condition, every match, grouped by agent, and turned off. It warns that rules can't search text. **Test on last 7 days** finds the file changes. As Tier 1, there is no **Save as rule**.
 
+- [ ] **Save and share a hunt.** As Tier 1, search for something, then choose **Save hunt** twice: once as it is, once under another name with **Share with the team** on. Sign in as Tier 2 and open **Threat hunting → Saved hunts → Team**.
+
+  _Expected:_ Tier 2 sees only the shared hunt, and opening it runs the same search. **Stop sharing** takes it off the list; Tier 1 still has both under **Mine**. The audit log shows both saves and the change.
+
 - [ ] **Two people, one rule.** Open the rule's form in two browsers. Save a new severity in the first, then a new description in the second.
 
   _Expected:_ the second is told who changed the rule and what, keeps its text, and can't save until it loads the newer version. Do it again, but turn the rule off and on in the first: the second is told the settings are the same as before.
