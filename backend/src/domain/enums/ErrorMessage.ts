@@ -126,4 +126,9 @@ export enum ErrorMessage {
   HUNT_TIMEOUT = 'This search took too long. Narrow the conditions or time range',
   MALWARE_TIMEOUT = 'Reading the detections took too long. Choose a shorter time range or one agent',
   TOO_MANY_HUNTS = 'Too many searches. Wait a minute and try again',
+  SAVED_HUNT_NOT_FOUND = 'This saved hunt does not exist',
+  SAVED_HUNT_NOT_OWNER = 'Only the person who saved this hunt can change it',
+  SAVED_HUNT_NAME_TAKEN = 'You already have a hunt with this name',
+  SAVED_HUNT_LIMIT = 'You already have 50 saved hunts. Delete one before adding another',
+  TOO_MANY_SAVED_HUNT_REQUESTS = 'Too many requests for saved hunts. Wait a minute and try again',
 }

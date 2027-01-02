@@ -56,6 +56,10 @@ const BACKEND_ACTIONS = [
   'rule.enabled',
   'rule.disabled',
   'rule.archived',
+  'hunt.saved',
+  'hunt.updated',
+  'hunt.unshared',
+  'hunt.deleted',
 ];
 
 describe('actionLabel', () => {

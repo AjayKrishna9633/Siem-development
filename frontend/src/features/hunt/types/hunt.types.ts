@@ -16,6 +16,24 @@ export interface IHuntDraft extends Omit<IHunt, 'conditions' | 'q'> {
   q: string;
 }
 
+// Counted back from now. Fixed dates can't be saved: they soon find nothing.
+export type SavedHuntRange = Exclude<EventRange, 'custom'>;
+
+export interface ISavedHuntContents {
+  name: string;
+  conditions: IRuleCondition[];
+  q: string | null;
+  range: SavedHuntRange;
+  shared: boolean;
+}
+
+export interface ISavedHunt extends ISavedHuntContents {
+  id: string;
+  owner: { id: string; name: string };
+  createdAt: string;
+  updatedAt: string;
+}
+
 // What POST /api/hunts/search takes.
 export interface IHuntQuery {
   conditions: IRuleCondition[];

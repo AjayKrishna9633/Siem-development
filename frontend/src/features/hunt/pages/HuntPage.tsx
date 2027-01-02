@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
-import { ShieldPlus } from 'lucide-react';
+import { Bookmark, BookmarkPlus, ShieldPlus } from 'lucide-react';
 import { Button } from '@/components/ui/Button.tsx';
 import { Page, PageHeader } from '@/components/ui/PageHeader.tsx';
 import { Panel } from '@/components/ui/Panel.tsx';
@@ -9,7 +9,9 @@ import { EventDetailDrawer, isEventId, useEvent } from '@/features/events';
 import { newRulePath, type RuleErrors } from '@/features/rules';
 import { HuntForm } from '../components/HuntForm.tsx';
 import { HuntResults } from '../components/HuntResults.tsx';
-import type { IHuntDraft } from '../types/hunt.types.ts';
+import { SavedHuntDialog } from '../components/SavedHuntDialog.tsx';
+import { SavedHuntsDrawer } from '../components/SavedHuntsDrawer.tsx';
+import type { IHunt, IHuntDraft } from '../types/hunt.types.ts';
 import {
   MAX_LINK_LENGTH,
   draftOf,
@@ -17,6 +19,7 @@ import {
   huntFromParams,
   huntKey,
   huntOf,
+  huntOfSaved,
   huntToParams,
 } from '../utils/hunt.ts';
 
@@ -54,6 +57,8 @@ export const HuntPage: React.FC = () => {
   const [refused, setRefused] = useState<{ key: string; fields: RuleErrors } | null>(null);
   // Searching the same hunt again starts it over.
   const [run, setRun] = useState(0);
+  const [listOpen, setListOpen] = useState(false);
+  const [saving, setSaving] = useState(false);
 
   // Back, Forward or another link: the form follows the URL.
   const [formLink, setFormLink] = useState(link);
@@ -66,6 +71,8 @@ export const HuntPage: React.FC = () => {
 
   const draftKey = huntKey(huntOf(draft));
   const edited = draftKey !== key;
+  // Saved as the hunt whose results are shown, never with edits nobody has searched.
+  const savable = !edited && refused?.key !== key;
   const shownErrors = {
     ...(refused?.key === draftKey && refused.fields),
     ...(!edited && linkErrors),
@@ -78,8 +85,7 @@ export const HuntPage: React.FC = () => {
     setMessage(null);
   };
 
-  const search = () => {
-    const next = huntOf(draft);
+  const searchFor = (next: IHunt) => {
     const problems = huntErrors(next, new Date());
     setErrors(problems);
     if (Object.keys(problems).length > 0) {
@@ -100,6 +106,12 @@ export const HuntPage: React.FC = () => {
     setSearchParams(params, { replace: again });
   };
 
+  const openSaved = (saved: IHunt) => {
+    setListOpen(false);
+    setDraft(draftOf(saved));
+    searchFor(saved);
+  };
+
   const setOpenEvent = (id: string | null) => {
     const params = new URLSearchParams(link);
     if (id) params.set(OPEN_EVENT_PARAM, id);
@@ -112,6 +124,15 @@ export const HuntPage: React.FC = () => {
         crumbs={[{ label: 'Threat hunting' }]}
         title="Threat hunting"
         description="Searches events Wazuh recorded (level 3 and above)."
+        actions={
+          <Button
+            variant="outline"
+            icon={<Bookmark className="size-4" />}
+            onClick={() => setListOpen(true)}
+          >
+            Saved hunts
+          </Button>
+        }
       />
 
       <Panel className="bg-raised/30">
@@ -125,27 +146,35 @@ export const HuntPage: React.FC = () => {
           errors={shownErrors}
           message={message}
           onChange={change}
-          onSearch={search}
+          onSearch={() => searchFor(huntOf(draft))}
         />
       </Panel>
 
       <Panel aria-label="Results" className="bg-raised/30">
         {active ? (
           <>
-            {can(user, 'rules.edit') && (
-              <div className="flex justify-end border-b border-line px-4 py-2.5">
+            <div className="flex flex-wrap justify-end gap-2 border-b border-line px-4 py-2.5">
+              <Button
+                size="sm"
+                variant="outline"
+                icon={<BookmarkPlus className="size-3.5" />}
+                disabled={!savable}
+                onClick={() => setSaving(true)}
+              >
+                Save hunt
+              </Button>
+              {can(user, 'rules.edit') && (
                 <Button
                   size="sm"
                   variant="outline"
                   icon={<ShieldPlus className="size-3.5" />}
-                  // Made from the hunt whose results are shown, never from edits nobody has searched.
-                  disabled={edited || refused?.key === key}
+                  disabled={!savable}
                   onClick={() => navigate(newRulePath(hunt.conditions, hunt.q))}
                 >
                   Save as rule
                 </Button>
-              </div>
-            )}
+              )}
+            </div>
             {edited && <Notice>You changed the hunt. Search to update the results.</Notice>}
             <HuntResults
               key={`${run}:${key}`}
@@ -161,6 +190,14 @@ export const HuntPage: React.FC = () => {
           </p>
         )}
       </Panel>
+
+      {listOpen && (
+        <SavedHuntsDrawer
+          onOpen={(saved) => openSaved(huntOfSaved(saved))}
+          onClose={() => setListOpen(false)}
+        />
+      )}
+      {saving && <SavedHuntDialog hunt={hunt} onClose={() => setSaving(false)} />}
 
       {eventId && (
         <EventDetailDrawer

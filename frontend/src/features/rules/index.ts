@@ -3,6 +3,7 @@ export { ConditionList } from './components/ConditionList.tsx';
 export { useRule } from './hooks/useRules.ts';
 export { fieldErrorsFrom } from './utils/errors.ts';
 export { newRulePath, readConditions } from './utils/links.ts';
+export { conditionText } from './utils/sentence.ts';
 export {
   conditionDrafts,
   conditionErrors,

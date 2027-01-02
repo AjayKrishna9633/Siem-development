@@ -59,6 +59,11 @@ export const AUDIT_CATEGORY_BY_ACTION: Readonly<Record<AuditAction, AuditCategor
   [AuditAction.RULE_ENABLED]: AuditCategory.RULE,
   [AuditAction.RULE_DISABLED]: AuditCategory.RULE,
   [AuditAction.RULE_ARCHIVED]: AuditCategory.RULE,
+  // With the rules, whose conditions they share.
+  [AuditAction.HUNT_SAVED]: AuditCategory.RULE,
+  [AuditAction.HUNT_UPDATED]: AuditCategory.RULE,
+  [AuditAction.HUNT_UNSHARED]: AuditCategory.RULE,
+  [AuditAction.HUNT_DELETED]: AuditCategory.RULE,
 };
 
 export const AUDIT_QUERY_LIMITS = {

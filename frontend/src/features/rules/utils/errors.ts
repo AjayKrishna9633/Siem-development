@@ -1,13 +1,9 @@
 import axios from 'axios';
-import { apiErrorMessage } from '@/lib/errors.ts';
+import { apiErrorCode, apiErrorMessage } from '@/lib/errors.ts';
 
-const codeOf = (err: unknown): string | undefined =>
-  axios.isAxiosError<{ code?: string }>(err) ? err.response?.data?.code : undefined;
-
-// Several problems answer 409, so go by the code, never by the status.
-export const isStale = (err: unknown): boolean => codeOf(err) === 'RULE_CHANGED_ELSEWHERE';
-export const isArchivedError = (err: unknown): boolean => codeOf(err) === 'RULE_ARCHIVED';
-export const isNameTaken = (err: unknown): boolean => codeOf(err) === 'RULE_NAME_TAKEN';
+export const isStale = (err: unknown): boolean => apiErrorCode(err) === 'RULE_CHANGED_ELSEWHERE';
+export const isArchivedError = (err: unknown): boolean => apiErrorCode(err) === 'RULE_ARCHIVED';
+export const isNameTaken = (err: unknown): boolean => apiErrorCode(err) === 'RULE_NAME_TAKEN';
 
 export const actionErrorMessage = (err: unknown): string =>
   isStale(err)

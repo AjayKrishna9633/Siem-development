@@ -54,6 +54,10 @@ export enum AuditAction {
   RULE_ENABLED = 'rule.enabled',
   RULE_DISABLED = 'rule.disabled',
   RULE_ARCHIVED = 'rule.archived',
+  HUNT_SAVED = 'hunt.saved',
+  HUNT_UPDATED = 'hunt.updated',
+  HUNT_UNSHARED = 'hunt.unshared',
+  HUNT_DELETED = 'hunt.deleted',
 }
 
 export enum AuditTargetType {
@@ -64,4 +68,5 @@ export enum AuditTargetType {
   ALERT = 'alert',
   ALERT_SETTINGS = 'alert_settings',
   DETECTION_RULE = 'detection_rule',
+  SAVED_HUNT = 'saved_hunt',
 }

@@ -83,5 +83,9 @@ export enum SuccessMessage {
   RULE_DISABLED = 'Detection rule turned off',
   RULE_ARCHIVED = 'Detection rule archived',
   HUNT_SEARCHED = 'Matching events retrieved successfully',
+  SAVED_HUNTS_FETCHED = 'Saved hunts retrieved successfully',
+  HUNT_SAVED = 'Hunt saved',
+  HUNT_UNSHARED = 'Hunt no longer shared',
+  HUNT_DELETED = 'Hunt deleted',
   MALWARE_FINDINGS_FETCHED = 'Malware findings retrieved successfully',
 }
