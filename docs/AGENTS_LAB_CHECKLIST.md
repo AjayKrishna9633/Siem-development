@@ -392,6 +392,10 @@ You need a connected Linux agent with SSH and a real account on it, and a Tier 1
 
   _Expected:_ the rule is off until you turn it on, and raises an alert within about 15 seconds. As Tier 1, the page shows the rule without **New rule**, switches or buttons.
 
+- [ ] **Turn a hunt into a rule.** As Tier 2, open **Threat hunting**, search for _Rule groups include syscheck_ with the text `checksum`, then choose **Save as rule**.
+
+  _Expected:_ the rule form opens with that condition, every match, grouped by agent, and turned off. It warns that rules can't search text. **Test on last 7 days** finds the file changes. As Tier 1, there is no **Save as rule**.
+
 - [ ] **Two people, one rule.** Open the rule's form in two browsers. Save a new severity in the first, then a new description in the second.
 
   _Expected:_ the second is told who changed the rule and what, keeps its text, and can't save until it loads the newer version. Do it again, but turn the rule off and on in the first: the second is told the settings are the same as before.
