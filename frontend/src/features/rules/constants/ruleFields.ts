@@ -73,6 +73,7 @@ export const RULE_FIELDS: Readonly<Record<RuleSource, Readonly<Record<string, IR
         alert: 'Alert',
         alert_settings: 'Alert settings',
         detection_rule: 'Detection rule',
+        saved_hunt: 'Saved hunt',
       },
     },
   },

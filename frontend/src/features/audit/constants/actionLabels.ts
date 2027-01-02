@@ -55,6 +55,10 @@ export const ACTION_LABELS: Readonly<Record<string, string>> = {
   'rule.enabled': 'Turned on a detection rule',
   'rule.disabled': 'Turned off a detection rule',
   'rule.archived': 'Archived a detection rule',
+  'hunt.saved': 'Saved a hunt',
+  'hunt.updated': 'Changed a saved hunt',
+  'hunt.unshared': 'Stopped sharing a hunt',
+  'hunt.deleted': 'Deleted a saved hunt',
 };
 
 const sentenceCase = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);

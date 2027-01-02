@@ -15,7 +15,7 @@ import {
   toCondition,
   type RuleErrors,
 } from '@/features/rules';
-import type { IHunt, IHuntDraft, IHuntQuery } from '../types/hunt.types.ts';
+import type { IHunt, IHuntDraft, IHuntQuery, ISavedHunt } from '../types/hunt.types.ts';
 
 export const DEFAULT_RANGE: EventRange = '7d';
 // nginx refuses an address over 8 KB, and later requests too, because browsers send the address
@@ -78,6 +78,12 @@ export const huntToParams = (hunt: IHunt): URLSearchParams => {
   }
   return params;
 };
+
+export const huntOfSaved = ({ conditions, q, range }: ISavedHunt): IHunt => ({
+  conditions,
+  range,
+  ...(q && { q }),
+});
 
 // Identifies a hunt.
 export const huntKey = (hunt: IHunt): string => huntToParams(hunt).toString();

@@ -15,6 +15,10 @@ export const shouldToast = (err: unknown): boolean => {
   return status >= 500 || status === 429 || status === 403;
 };
 
+// Several problems share a status, so tell them apart by the code.
+export const apiErrorCode = (err: unknown): string | undefined =>
+  axios.isAxiosError<IApiErrorBody>(err) ? err.response?.data?.code : undefined;
+
 export const apiErrorMessage = (
   err: unknown,
   fallback: string,
