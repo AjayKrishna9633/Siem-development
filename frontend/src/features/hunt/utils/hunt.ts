@@ -8,16 +8,12 @@ import {
   type EventRange,
 } from '@/features/events';
 import {
-  RULE_FIELDS,
-  RULE_LIMITS,
   conditionDrafts,
   conditionErrors,
-  isList,
   newCondition,
+  readConditions,
   toCondition,
-  type IRuleCondition,
   type RuleErrors,
-  type RuleOperator,
 } from '@/features/rules';
 import type { IHunt, IHuntDraft, IHuntQuery } from '../types/hunt.types.ts';
 
@@ -28,41 +24,6 @@ export const MAX_LINK_LENGTH = 6000;
 
 const SOURCE = 'events';
 
-const isTextList = (value: unknown): value is string[] =>
-  Array.isArray(value) && value.every((item) => typeof item === 'string');
-
-// Null when the condition isn't one the form could have made. The server checks the values.
-const readCondition = (raw: unknown): IRuleCondition | null => {
-  if (typeof raw !== 'object' || raw === null) return null;
-  const { field, op, value } = raw as Record<string, unknown>;
-  if (typeof field !== 'string' || !Object.hasOwn(RULE_FIELDS[SOURCE], field)) return null;
-  const spec = RULE_FIELDS[SOURCE][field];
-  if (!spec?.operators.includes(op as RuleOperator)) return null;
-  const operator = op as RuleOperator;
-  const fits = isList(operator)
-    ? isTextList(value)
-    : typeof value === (spec.numeric ? 'number' : 'string');
-  if (!fits) return null;
-  const condition = { field, op: operator, value: value as IRuleCondition['value'] };
-  return Object.keys(conditionErrors([condition])).length === 0 ? condition : null;
-};
-
-const readConditions = (raw: string | null): { conditions: IRuleCondition[]; ok: boolean } => {
-  if (raw === null) return { conditions: [], ok: true };
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(raw);
-  } catch {
-    return { conditions: [], ok: false };
-  }
-  if (!Array.isArray(parsed)) return { conditions: [], ok: false };
-  const conditions = parsed
-    .map(readCondition)
-    .filter((c) => c !== null)
-    .slice(0, RULE_LIMITS.CONDITIONS);
-  return { conditions, ok: conditions.length === parsed.length };
-};
-
 export interface IHuntLink {
   hunt: IHunt;
   // Something in the link wasn't valid and was left out, so this may find more than was meant.
@@ -70,7 +31,7 @@ export interface IHuntLink {
 }
 
 export const huntFromParams = (params: URLSearchParams): IHuntLink => {
-  const { conditions, ok } = readConditions(params.get('conditions'));
+  const { conditions, ok } = readConditions(SOURCE, params.get('conditions'));
 
   const rawText = params.get('q');
   const text = rawText?.trim() ?? '';

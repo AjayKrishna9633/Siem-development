@@ -1,9 +1,12 @@
 import React, { useMemo, useState } from 'react';
-import { useSearchParams } from 'react-router';
+import { useNavigate, useSearchParams } from 'react-router';
+import { ShieldPlus } from 'lucide-react';
+import { Button } from '@/components/ui/Button.tsx';
 import { Page, PageHeader } from '@/components/ui/PageHeader.tsx';
 import { Panel } from '@/components/ui/Panel.tsx';
+import { can, useAuthStore } from '@/features/auth';
 import { EventDetailDrawer, isEventId, useEvent } from '@/features/events';
-import type { RuleErrors } from '@/features/rules';
+import { newRulePath, type RuleErrors } from '@/features/rules';
 import { HuntForm } from '../components/HuntForm.tsx';
 import { HuntResults } from '../components/HuntResults.tsx';
 import type { IHuntDraft } from '../types/hunt.types.ts';
@@ -26,6 +29,8 @@ const Notice: React.FC<{ children: React.ReactNode }> = ({ children }) => (
 );
 
 export const HuntPage: React.FC = () => {
+  const user = useAuthStore((s) => s.user);
+  const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const rawEventId = searchParams.get(OPEN_EVENT_PARAM);
   const eventId = rawEventId && isEventId(rawEventId) ? rawEventId : null;
@@ -60,9 +65,10 @@ export const HuntPage: React.FC = () => {
   }
 
   const draftKey = huntKey(huntOf(draft));
+  const edited = draftKey !== key;
   const shownErrors = {
     ...(refused?.key === draftKey && refused.fields),
-    ...(draftKey === key && linkErrors),
+    ...(!edited && linkErrors),
     ...errors,
   };
 
@@ -126,9 +132,21 @@ export const HuntPage: React.FC = () => {
       <Panel aria-label="Results" className="bg-raised/30">
         {active ? (
           <>
-            {draftKey !== key && (
-              <Notice>You changed the hunt. Search to update the results.</Notice>
+            {can(user, 'rules.edit') && (
+              <div className="flex justify-end border-b border-line px-4 py-2.5">
+                <Button
+                  size="sm"
+                  variant="outline"
+                  icon={<ShieldPlus className="size-3.5" />}
+                  // Made from the hunt whose results are shown, never from edits nobody has searched.
+                  disabled={edited || refused?.key === key}
+                  onClick={() => navigate(newRulePath(hunt.conditions, hunt.q))}
+                >
+                  Save as rule
+                </Button>
+              </div>
             )}
+            {edited && <Notice>You changed the hunt. Search to update the results.</Notice>}
             <HuntResults
               key={`${run}:${key}`}
               hunt={hunt}

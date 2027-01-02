@@ -23,6 +23,7 @@ import { fieldErrorsFrom, isArchivedError, isNameTaken, isStale } from '../utils
 import {
   definitionOf,
   draftErrors,
+  draftFromHunt,
   draftOf,
   emptyDraft,
   isSameDraft,
@@ -31,6 +32,7 @@ import {
   type IRuleDraft,
   type RuleErrors,
 } from '../utils/form.ts';
+import type { IRuleStart } from '../utils/links.ts';
 import { conditionText, ruleSentence } from '../utils/sentence.ts';
 import { ChipInput } from './ChipInput.tsx';
 import { ConditionList } from './ConditionList.tsx';
@@ -49,9 +51,20 @@ const FIXED_LATER = "Can't be changed after the rule is created.";
 const techniqueName = (id: string): string =>
   MITRE_TECHNIQUES[id] ? `${id} ${MITRE_TECHNIQUES[id]}` : id;
 
+const HuntWarning: React.FC<{ children: React.ReactNode }> = ({ children }) => (
+  <p
+    role="status"
+    className="break-words rounded border border-medium/40 bg-medium/10 px-3 py-2 text-sm text-ink"
+  >
+    {children}
+  </p>
+);
+
 interface IRuleFormProps {
   // Null for a new rule.
   rule: IRule | null;
+  // For a new rule made from a hunt.
+  start?: IRuleStart | null;
   onSaved: (rule: IRule) => void;
   // Someone else changed the rule, and the person chose their version.
   onLoadNewest: (rule: IRule) => void;
@@ -61,6 +74,7 @@ interface IRuleFormProps {
 
 export const RuleForm: React.FC<IRuleFormProps> = ({
   rule,
+  start,
   onSaved,
   onLoadNewest,
   onCancel,
@@ -68,7 +82,10 @@ export const RuleForm: React.FC<IRuleFormProps> = ({
 }) => {
   const user = useAuthStore((s) => s.user);
   const techniqueList = useId();
-  const [initial] = useState<IRuleDraft>(() => (rule ? draftOf(rule) : emptyDraft()));
+  const [initial] = useState<IRuleDraft>(() => {
+    if (rule) return draftOf(rule);
+    return start ? draftFromHunt(start.conditions) : emptyDraft();
+  });
   const [draft, setDraft] = useState(initial);
   const [formErrors, setErrors] = useState<RuleErrors>({});
   const [message, setMessage] = useState<string | null>(null);
@@ -169,6 +186,19 @@ export const RuleForm: React.FC<IRuleFormProps> = ({
     <form onSubmit={save} noValidate className="space-y-6">
       {rule && newest && (
         <RuleConflict from={rule} to={newest} onLoad={() => onLoadNewest(newest)} />
+      )}
+
+      {isNew && start?.incomplete && (
+        <HuntWarning>
+          Part of this link wasn&apos;t valid and was left out, so this rule can match more than the
+          hunt did. Check the conditions.
+        </HuntWarning>
+      )}
+      {isNew && start?.text && (
+        <HuntWarning>
+          Your hunt also searched for the text “{start.text}”. Rules can&apos;t search text, so this
+          rule can match more than the hunt did.
+        </HuntWarning>
       )}
 
       {!isBuiltin && (
